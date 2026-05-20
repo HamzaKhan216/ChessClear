@@ -11,68 +11,6 @@ function parsePgnHeaders(pgn: string): Record<string, string> {
   return headers;
 }
 
-// ─── ECO Opening Mapper ───────────────────────────────────────────────────────
-// Maps ECO prefix codes to human-friendly opening names.
-// Used when Chess.com omits the Opening PGN header (very common).
-const ECO_MAP: Array<[RegExp, string]> = [
-  // A: Flank / irregular openings
-  [/^A00$/, "Irregular Opening"],
-  [/^A0[1-9]/, "Nimzo-Larsen Attack"],
-  [/^A1[0-9]/, "English Opening"],
-  [/^A2[0-9]/, "English Opening"],
-  [/^A3[0-9]/, "English / Symmetrical"],
-  [/^A4[0-9]/, "Queen's Indian / Modern"],
-  [/^A5[0-9]/, "Benoni Defense"],
-  [/^A6[0-9]/, "Benoni Defense"],
-  [/^A7[0-9]/, "Benoni / Dutch Defense"],
-  [/^A8[0-9]/, "Dutch Defense"],
-  [/^A9[0-9]/, "Dutch Defense"],
-  // B: Semi-open games (1.e4, not 1...e5)
-  [/^B0[0-9]/, "Scandinavian / Alekhine's Defense"],
-  [/^B1[0-9]/, "Caro-Kann Defense"],
-  [/^B2[0-9]/, "Sicilian Defense"],
-  [/^B3[0-9]/, "Sicilian Defense"],
-  [/^B4[0-9]/, "Sicilian Defense"],
-  [/^B5[0-9]/, "Sicilian Defense"],
-  [/^B6[0-9]/, "Sicilian Defense"],
-  [/^B7[0-9]/, "Sicilian Dragon"],
-  [/^B8[0-9]/, "Sicilian Scheveningen"],
-  [/^B9[0-9]/, "Sicilian Najdorf"],
-  // C: Open games (1.e4 e5)
-  [/^C0[0-9]/, "French Defense"],
-  [/^C1[0-9]/, "French Defense"],
-  [/^C2[0-9]/, "King's Pawn / Bishop's Opening"],
-  [/^C3[0-9]/, "King's Gambit"],
-  [/^C4[0-9]/, "King's Knight Opening"],
-  [/^C5[0-9]/, "Italian / Two Knights"],
-  [/^C6[0-9]/, "Ruy López"],
-  [/^C7[0-9]/, "Ruy López"],
-  [/^C8[0-9]/, "Ruy López"],
-  [/^C9[0-9]/, "Ruy López"],
-  // D: Closed / Semi-closed (1.d4 d5)
-  [/^D0[0-9]/, "Queen's Pawn Game"],
-  [/^D1[0-9]/, "Slav Defense"],
-  [/^D2[0-9]/, "Queen's Gambit Accepted"],
-  [/^D3[0-9]/, "Queen's Gambit Declined"],
-  [/^D4[0-9]/, "Queen's Gambit Declined / Semi-Slav"],
-  [/^D5[0-9]/, "Queen's Gambit Declined"],
-  [/^D6[0-9]/, "Queen's Gambit Declined"],
-  [/^D7[0-9]/, "Grünfeld Defense"],
-  [/^D8[0-9]/, "Grünfeld Defense"],
-  [/^D9[0-9]/, "Grünfeld Defense"],
-  // E: Indian defenses (1.d4 Nf6)
-  [/^E0[0-9]/, "Catalan Opening"],
-  [/^E1[0-9]/, "Queen's Indian Defense"],
-  [/^E2[0-9]/, "Nimzo-Indian Defense"],
-  [/^E3[0-9]/, "Nimzo-Indian Defense"],
-  [/^E4[0-9]/, "Nimzo-Indian Defense"],
-  [/^E5[0-9]/, "King's Indian Defense"],
-  [/^E6[0-9]/, "King's Indian Defense"],
-  [/^E7[0-9]/, "King's Indian Defense"],
-  [/^E8[0-9]/, "King's Indian Defense"],
-  [/^E9[0-9]/, "King's Indian Defense"],
-];
-
 function getOpeningName(eco: string, pgnOpening?: string): string {
   // Use PGN Opening if available and valid
   if (pgnOpening && pgnOpening.trim()) {
