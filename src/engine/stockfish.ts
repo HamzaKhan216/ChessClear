@@ -151,9 +151,9 @@ async function setHashValue(stockfish: Worker, hash: number) {
 }
 
 export async function prepareStockfish(stockfish: Worker, threads: number, hash: number) {
+    stockfish.postMessage("uci")
     await waitTillReady(stockfish)
 
-    stockfish.postMessage("uci")
     stockfish.postMessage(`setoption name Threads value ${threads}`)
     await setHashValue(stockfish, hash)
 }
@@ -753,7 +753,7 @@ export async function parsePosition(stockfish: Worker, chess: Chess, depth: numb
     }
 }
 
-export function parsePGN(stockfish: Worker, rawPgn: string, depth: number, openings: openings, setProgress: React.Dispatch<SetStateAction<number>>, signal: AbortSignal): Promise<{ metadata: { time: number, players: players, result: result }, moves: move[] }> {
+export function parsePGN(stockfish: Worker, rawPgn: string, depth: number, openings: openings, setProgress: React.Dispatch<SetStateAction<number>>, signal: AbortSignal, onMove?: (moves: move[]) => void): Promise<{ metadata: { time: number, players: players, result: result }, moves: move[] }> {
     return new Promise(async (resolve, reject) => {
         function handleAbort() {
             reject(new Error('canceled'))
@@ -824,6 +824,7 @@ export function parsePGN(stockfish: Worker, rawPgn: string, depth: number, openi
                     previousStaticEvals: newPreviousStaticEvals
                 })
 
+                onMove?.([...moves])
                 previousStaticEvals = newPreviousStaticEvals
                 previousSacrifice = false
                 previousBestMoveSan = bestMoveSan
@@ -864,6 +865,7 @@ export function parsePGN(stockfish: Worker, rawPgn: string, depth: number, openi
                 clockTime,
             })
 
+            onMove?.([...moves])
             if (!newPreviousStaticEvals || sacrifice === undefined) continue
 
             previousStaticEvals = newPreviousStaticEvals

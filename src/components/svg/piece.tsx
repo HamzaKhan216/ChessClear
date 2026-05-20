@@ -1,6 +1,8 @@
 "use client"
 
 import { BISHOP, Color, KING, KNIGHT, PAWN, PieceSymbol, QUEEN, ROOK, WHITE } from "chess.js"
+import { useContext } from "react"
+import { ConfigContext, PieceTheme } from "@/context/config"
 
 function Pawn({ color, size }: { color: Color, size: number } ) {
     return color === WHITE ? (
@@ -581,28 +583,25 @@ export function getPropsDataset(dataset: Dataset) {
     return Object.fromEntries(propsDatasetEntries) as Dataset
 }
 
-export default function PieceSVG({ piece, color, size, dataset, className, style, draggable, title }: { piece: PieceSymbol, color: Color, size: number, dataset?: Dataset, className?: string, style?: React.CSSProperties, draggable?: boolean, title?: string }) {
+// Maps chess.js PieceSymbol (lowercase) to the uppercase letter used in Lichess filenames
+const PIECE_FILE_MAP: Record<PieceSymbol, string> = {
+    k: 'K', q: 'Q', r: 'R', b: 'B', n: 'N', p: 'P'
+}
+
+export default function PieceSVG({ piece, color, size, dataset, className, style, draggable, title, themeOverride }: { piece: PieceSymbol, color: Color, size: number, dataset?: Dataset, className?: string, style?: React.CSSProperties, draggable?: boolean, title?: string, themeOverride?: PieceTheme }) {
     const propsDataset = getPropsDataset(dataset ?? {})
-    const pieceProps = {color, size}
+
+    const configContext = useContext(ConfigContext)
+    const [pieceTheme] = configContext.pieceTheme
+    const activeTheme = themeOverride ?? pieceTheme
+
+    const fileName = `${color}${PIECE_FILE_MAP[piece]}.svg`
+    const src = `/pieces/${activeTheme}/${fileName}`
 
     return (
         <div title={title} draggable={draggable} {...propsDataset} className={className} style={style}>
-            {(() => {
-                switch (piece) {
-                    case PAWN:
-                        return <Pawn {...pieceProps} />
-                    case BISHOP:
-                        return <Bishop {...pieceProps} />
-                    case KNIGHT:
-                        return <Knight {...pieceProps} />
-                    case ROOK:
-                        return <Rook {...pieceProps} />
-                    case QUEEN:
-                        return <Queen {...pieceProps} />
-                    case KING:
-                        return <King {...pieceProps} />
-                }
-            })()}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} width={size} height={size} alt={`${color}${piece}`} draggable={false} />
         </div>
     )
 }

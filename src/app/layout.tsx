@@ -22,11 +22,11 @@ const jetbrainsMono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "Brilliant Chess - Free Chess Analyzer",
+  title: "The Chess Room - Free Chess Analyzer",
   description: "Analyze your chess games and improve your skills completely free.",
-  keywords: ["chess", "chess analysis", "free chess analyzer", "free chess.com analyzer", "analyze chess for free", "analyze chess games", "brilliant move chess", "brilliant chess", "brilliant-chess"],
+  keywords: ["chess", "chess analysis", "free chess analyzer", "free chess.com analyzer", "analyze chess for free", "analyze chess games", "brilliant move chess", "the chess room", "the-chess-room"],
   authors: [{ name: 'Delo' }],
-  applicationName: "Brilliant Chess",
+  applicationName: "The Chess Room",
 
   icons: {
     icon: "favicon.ico"

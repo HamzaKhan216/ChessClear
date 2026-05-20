@@ -61,17 +61,17 @@ export default function PlayBots() {
     return (
         <div className="flex flex-col gap-6 p-6 h-full bg-backgroundBox">
             <div className="flex flex-col gap-2">
-                <h2 className="text-2xl font-bold text-white tracking-tight">Choose Your Opponent</h2>
+                <h2 className="text-2xl font-bold text-foreground tracking-tight">Choose Your Opponent</h2>
                 <p className="text-foregroundGrey text-sm">Select a bot to start a new game.</p>
             </div>
 
-            <div className="flex flex-row items-center gap-4 bg-backgroundBoxBoxDisabled p-4 rounded-borderRoundness border border-neutral-800">
-                <span className="text-white font-bold text-sm">Your ELO:</span>
+            <div className="flex flex-row items-center gap-4 bg-backgroundBoxBox p-4 rounded-borderRoundness border border-border">
+                <span className="text-foreground font-bold text-sm">Your ELO:</span>
                 <input 
                     type="number" 
                     value={userElo} 
                     onChange={(e) => setUserElo(e.target.value)}
-                    className="bg-neutral-800 text-white px-3 py-1.5 rounded outline-none border border-neutral-700 focus:border-highlightBrilliant w-24 text-sm"
+                    className="bg-backgroundProfileBlack text-foreground px-3 py-1.5 rounded-borderRoundness outline-none border border-transparent focus:border-borderHighlighted transition-colors w-24 text-sm font-bold"
                     placeholder="1500"
                 />
             </div>
@@ -81,15 +81,15 @@ export default function PlayBots() {
                     <button
                         key={bot.id}
                         onClick={() => selectBot(bot)}
-                        className="group flex flex-row items-center gap-4 p-4 rounded-borderRoundness bg-backgroundBoxBoxDisabled border border-neutral-800 hover:border-highlightBrilliant transition-all text-left shadow-lg hover:shadow-highlightBrilliant/10"
+                        className="group flex flex-row items-center gap-4 p-4 rounded-borderRoundness bg-backgroundBoxBox border border-border hover:border-borderHighlighted hover:bg-backgroundBoxBoxHover transition-all duration-150 ease-out active:scale-[0.98] text-left shadow-lg hover:shadow-shadowBoxBoxHighlighted/10"
                     >
-                        <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-neutral-700 group-hover:border-highlightBrilliant transition-colors flex-shrink-0">
+                        <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-border group-hover:border-borderHighlighted transition-colors flex-shrink-0">
                             <Image src={bot.avatar} alt={bot.name} fill className="object-cover" />
                         </div>
                         <div className="flex flex-col gap-1 flex-grow">
                             <div className="flex flex-row justify-between items-center">
-                                <span className="font-bold text-white group-hover:text-highlightBrilliant transition-colors">{bot.name}</span>
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-neutral-800 text-foregroundGrey font-bold uppercase tracking-wider">Lvl {bot.difficulty}</span>
+                                <span className="font-bold text-foreground group-hover:text-foregroundHighlighted transition-colors">{bot.name}</span>
+                                <span className="text-[10px] px-2 py-0.5 rounded bg-backgroundProfileBlack text-foregroundGrey font-bold uppercase tracking-wider">Lvl {bot.difficulty}</span>
                             </div>
                             <p className="text-xs text-foregroundGrey leading-relaxed">{bot.description}</p>
                         </div>
@@ -97,7 +97,7 @@ export default function PlayBots() {
                 ))}
             </div>
 
-            <div className="mt-auto p-4 rounded-lg bg-highlightBrilliant/5 border border-highlightBrilliant/20 italic text-xs text-center text-foregroundGrey">
+            <div className="mt-auto p-4 rounded-borderRoundness bg-backgroundProfileBlack border border-border italic text-xs text-center text-foregroundGrey">
                 &quot;The AI Coach will provide live feedback based on the bot&apos;s personality!&quot;
             </div>
         </div>

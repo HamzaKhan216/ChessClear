@@ -164,6 +164,16 @@ export default function Game() {
 
     const [botDifficulty] = analyzeContext.botDifficulty
 
+    // Map bot difficulty (1-20) to appropriate search depth for reasonable performance
+    function getBotAnalysisDepth(difficulty: number): number {
+        if (difficulty <= 3) return 3      // Novice: very shallow
+        if (difficulty <= 5) return 5      // Casual: shallow
+        if (difficulty <= 8) return 8      // Intermediate: moderate
+        if (difficulty <= 12) return 10    // Strong: deeper
+        if (difficulty <= 15) return 14    // Very strong: quite deep
+        return 18                          // Grandmaster: full depth
+    }
+
     useEffect(() => {
         if (pageState !== 'playBots') return
         if (analyzingMove) return
@@ -179,24 +189,39 @@ export default function Game() {
         if (isBotTurn && engineReady) {
             const timer = setTimeout(async () => {
                 postMessage(`setoption name Skill Level value ${botDifficulty}`)
-                
+
                 const signal = analyzeController.signal
-                const { bestMove, bestMoveCoronation } = await analyze(engineWorkerRef.current!, lastMove.fen, depth, signal)
-                
-                if (bestMove) {
-                    const from = deformatSquare(bestMove[0])
-                    const to = deformatSquare(bestMove[1])
-                    
-                    postMessage(`setoption name Skill Level value 20`)
-                    analyzeMove(lastMove.fen, { from, to, promotion: bestMoveCoronation }, lastMove.sacrifice ?? false, lastMove.previousStaticEvals ?? [], true, lastMove.bestMoveSan)
+                // Use difficulty-scaled depth instead of full analysis depth
+                const botAnalysisDepth = getBotAnalysisDepth(botDifficulty)
+
+                try {
+                    const { bestMove, bestMoveCoronation } = await analyze(engineWorkerRef.current!, lastMove.fen, botAnalysisDepth, signal)
+
+                    if (bestMove) {
+                        const from = deformatSquare(bestMove[0])
+                        const to = deformatSquare(bestMove[1])
+
+                        postMessage(`setoption name Skill Level value 20`)
+                        analyzeMove(lastMove.fen, { from, to, promotion: bestMoveCoronation }, lastMove.sacrifice ?? false, lastMove.previousStaticEvals ?? [], true, lastMove.bestMoveSan)
+                    }
+                } catch (e: any) {
+                    if (e?.message === 'cancelled' || e?.message === 'canceled') return
+                    console.error('Bot analysis failed', e)
                 }
             }, 1000)
 
             return () => clearTimeout(timer)
         }
-    }, [game, moveNumber, pageState, analyzingMove, white, botDifficulty, engineReady])
+    }, [game.length, moveNumber, pageState, analyzingMove, white, botDifficulty, engineReady])
 
     const requestedAiMoves = useRef<Set<number>>(new Set())
+
+    // Clear requestedAiMoves when starting a new game
+    useEffect(() => {
+        if (pageState !== 'playBots') {
+            requestedAiMoves.current.clear()
+        }
+    }, [pageState])
 
     useEffect(() => {
         if (pageState !== 'playBots' || analyzingMove || moveNumber === 0) return
@@ -213,11 +238,14 @@ export default function Game() {
 
         const hardcodedComment = getBotCommentary(botName, lastMove.moveRating, isBotMove, lastMove.comment || '')
 
-        setGame(prev => {
-            const newGame = [...prev]
-            newGame[moveNumber] = { ...newGame[moveNumber], aiComment: hardcodedComment }
-            return newGame
-        })
+        // Only update if aiComment actually changed to avoid unnecessary re-renders
+        if (game[moveNumber].aiComment !== hardcodedComment) {
+            setGame(prev => {
+                const newGame = [...prev]
+                newGame[moveNumber] = { ...newGame[moveNumber], aiComment: hardcodedComment }
+                return newGame
+            })
+        }
 
     }, [game, moveNumber, pageState, analyzingMove, players])
 
@@ -316,6 +344,8 @@ export default function Game() {
         const PGN_ERROR = ['Error reading PGN', 'Please, provide a valid PGN.']
 
         setPageState('loading')
+        setTab('moves')
+        setGame([])
 
         if (!pgn) {
             pushPageError(setErrors, PGN_ERROR[0], PGN_ERROR[1])
@@ -333,7 +363,9 @@ export default function Game() {
         if (!stockfish) return
 
         try {
-            const { metadata, moves } = await parsePGN(stockfish, pgn, depth, openings, setProgress, analyzeController.signal)
+            const { metadata, moves } = await parsePGN(stockfish, pgn, depth, openings, setProgress, analyzeController.signal, (partialMoves) => {
+                setGame(partialMoves)
+            })
 
             setTime(metadata.time)
             setPlayers(metadata.players)
@@ -709,6 +741,7 @@ export default function Game() {
                     drag={drag}
                     setDrag={setDrag}
                     bestMoveSan={move?.bestMoveSan}
+                    playBots={pageState === 'playBots'}
                 />
                 <div style={{ width: boardSize }} className="flex flex-row justify-between">
                     <Name materialAdvantage={materialAdvantage} captured={captured[white ? 'white' : 'black']} white={white}>{`${players[white ? 0 : 1].name} ${players[white ? 0 : 1].elo !== 'NOELO' ? `(${players[white ? 0 : 1].elo})` : ''}`}</Name>

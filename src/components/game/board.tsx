@@ -290,8 +290,8 @@ function Coronation(props: { white: boolean, column: number, coroningWhite: bool
     )
 }
 
-function Piece(props: { squareSize: number, pieceRef: RefObject<HTMLDivElement>, castleRookRef: RefObject<HTMLDivElement>, moved: boolean, isCastleRook: boolean, pieceColor: Color, pieceSymbol: PieceSymbol, drag: drag, setDrag: (dragging: drag) => void, id: string, boardRef: RefObject<HTMLDivElement>, setPlaying: (playing: boolean) => void, isCoronating: boolean }) {
-    const { boardRef, pieceRef, castleRookRef, moved, isCastleRook, pieceColor, pieceSymbol, drag, setDrag, id, squareSize, setPlaying, isCoronating } = props
+function Piece(props: { squareSize: number, pieceRef: RefObject<HTMLDivElement>, castleRookRef: RefObject<HTMLDivElement>, moved: boolean, isCastleRook: boolean, pieceColor: Color, pieceSymbol: PieceSymbol, drag: drag, setDrag: (dragging: drag) => void, id: string, boardRef: RefObject<HTMLDivElement>, setPlaying: (playing: boolean) => void, isCoronating: boolean, disabled?: boolean }) {
+    const { boardRef, pieceRef, castleRookRef, moved, isCastleRook, pieceColor, pieceSymbol, drag, setDrag, id, squareSize, setPlaying, isCoronating, disabled } = props
 
     const [movement, setMovement] = useState({ x: 0, y: 0 })
     const wasSelectedRef = useRef(false)
@@ -300,6 +300,7 @@ function Piece(props: { squareSize: number, pieceRef: RefObject<HTMLDivElement>,
 
     function handlePieceDragStart(e: React.MouseEvent) {
         if (e.button !== 0) return
+        if (disabled) return
 
         wasSelectedRef.current = drag.id === id
 
@@ -397,7 +398,7 @@ function Piece(props: { squareSize: number, pieceRef: RefObject<HTMLDivElement>,
             data-dontcleandrag={true}
             onMouseDown={handlePieceDragStart}
             ref={moved ? pieceRef : (isCastleRook ? castleRookRef : null)}
-            className="w-full relative h-full z-[20] cursor-grab"
+            className={`w-full relative h-full z-[20] ${disabled ? '' : 'cursor-grab'}`}
             style={{ top: movement.y || '', left: movement.x || '', zIndex: drag.is && drag.id === id ? 100 : '' }}
         >
             <PieceSVG className="*:pointer-events-none" dataset={{"dontcleandrag": true}} piece={pieceSymbol} color={pieceColor} size={squareSize} />
@@ -405,7 +406,7 @@ function Piece(props: { squareSize: number, pieceRef: RefObject<HTMLDivElement>,
     )
 }
 
-export default function Board(props: { cleanArrows: () => void, sacrifice?: boolean, previousStaticEvals?: string[][], boardSize: number, fen: string, nextFen: string, move?: square[], nextMove?: square[], bestMove?: square[], bestMoveSan?: string, previousBestMove?: square[], moveRating?: moveRating, forward: boolean, white: boolean, animation: boolean, gameEnded: boolean, capture?: PieceSymbol, nextCapture?: PieceSymbol, castle?: 'k' | 'q', nextCastle?: 'k' | 'q', setAnimation: (animation: boolean) => void, result: result, arrows: arrow[], pushArrow: (arrow: arrow) => void, analyzeMove: (previousFen: string, movement: { from: string, to: string, promotion?: PieceSymbol }, previousSacrifice: boolean, previousStaticEvals: string[][], animation: boolean, previousBestMoveSan?: string) => void, analyzingMove: boolean, setMaterialAdvantage: (materialAdvantage: number) => void, drag: drag, setDrag: (dragging: drag) => void, setPlaying: (playing: boolean) => void }) {
+export default function Board(props: { cleanArrows: () => void, sacrifice?: boolean, previousStaticEvals?: string[][], boardSize: number, fen?: string, nextFen?: string, move?: square[], nextMove?: square[], bestMove?: square[], bestMoveSan?: string, previousBestMove?: square[], moveRating?: moveRating, forward: boolean, white: boolean, animation: boolean, gameEnded: boolean, capture?: PieceSymbol, nextCapture?: PieceSymbol, castle?: 'k' | 'q', nextCastle?: 'k' | 'q', setAnimation: (animation: boolean) => void, result: result, arrows: arrow[], pushArrow: (arrow: arrow) => void, analyzeMove: (previousFen: string, movement: { from: string, to: string, promotion?: PieceSymbol }, previousSacrifice: boolean, previousStaticEvals: string[][], animation: boolean, previousBestMoveSan?: string) => void, analyzingMove: boolean, setMaterialAdvantage: (materialAdvantage: number) => void, drag: drag, setDrag: (dragging: drag) => void, setPlaying: (playing: boolean) => void, playBots?: boolean }) {
     const [hoverDrag, setHoverDrag] = useState('')
     const [coronation, setCoronation] = useState<coronation>({ choosing: false, movement: [] })
 
@@ -426,9 +427,9 @@ export default function Board(props: { cleanArrows: () => void, sacrifice?: bool
 
     const currentArrowRef = useRef<square[]>([])
 
-    const { drag, bestMoveSan, setDrag, pushArrow, cleanArrows, setMaterialAdvantage, setPlaying, analyzingMove, arrows, previousStaticEvals, sacrifice, boardSize, bestMove, previousBestMove, moveRating, forward, white, animation, gameEnded, capture, nextCapture, castle, nextCastle, setAnimation, result, analyzeMove } = props
-    const fen = props.fen
-    const nextFen = props.nextFen
+    const { drag, bestMoveSan, setDrag, pushArrow, cleanArrows, setMaterialAdvantage, setPlaying, analyzingMove, arrows, previousStaticEvals, sacrifice, boardSize, bestMove, previousBestMove, moveRating, forward, white, animation, gameEnded, capture, nextCapture, castle, nextCastle, setAnimation, result, analyzeMove, playBots } = props
+    const fen = props.fen ?? "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    const nextFen = props.nextFen ?? "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
     const move = props.move ?? []
     const nextMove = props.nextMove ?? []
 
@@ -639,6 +640,8 @@ export default function Board(props: { cleanArrows: () => void, sacrifice?: bool
 
     function getLegalMoves() {
         if (!drag.id) return []
+        if (playBots && props.fen === undefined) return []
+        if (playBots && chess.turn() !== (white ? 'w' : 'b')) return []
 
         const moves = chess.moves({ square: drag.id as Square, verbose: true }).map(move => move.to)
         return moves
@@ -742,6 +745,7 @@ export default function Board(props: { cleanArrows: () => void, sacrifice?: bool
                             const pieceType = square?.type
                             let piece
                             if (pieceColor && pieceType) {
+                                const disabled = (playBots && props.fen === undefined) || (playBots && (chess.turn() !== (white ? 'w' : 'b') || pieceColor !== (white ? 'w' : 'b')))
                                 piece = <Piece
                                     setPlaying={setPlaying}
                                     squareSize={squareSize}
@@ -756,6 +760,7 @@ export default function Board(props: { cleanArrows: () => void, sacrifice?: bool
                                     pieceSymbol={pieceType}
                                     boardRef={boardRef}
                                     isCoronating={coronation.choosing && adaptedCoronationSquare?.col === columnNumber && adaptedCoronationSquare?.row === rowNumber}
+                                    disabled={disabled}
                                 />
                             }
 
@@ -763,7 +768,7 @@ export default function Board(props: { cleanArrows: () => void, sacrifice?: bool
 
                             const legalMove = legalMoves.includes(squareId as Square) ? (
                                 piece ?
-                                    <div onMouseEnter={() => setHoverDrag(squareId)} onMouseLeave={() => setHoverDrag('')} onMouseDown={(e) => handleMovePiece(e, squareId)} onMouseUp={(e) => handleMovePiece(e, squareId)} className="absolute w-full h-full z-[40] top-0 left-0 cursor-grab pointer-events-auto"><div style={{ borderWidth: squareSize * 0.12 }} className="border-black opacity-[15%] w-full h-full rounded-full" /></div>
+                                    <div onMouseEnter={() => setHoverDrag(squareId)} onMouseLeave={() => setHoverDrag('')} onMouseDown={(e) => handleMovePiece(e, squareId)} onMouseUp={(e) => handleMovePiece(e, squareId)} className={`absolute w-full h-full z-[40] top-0 left-0 pointer-events-auto ${(playBots && props.fen === undefined) ? '' : 'cursor-grab'}`}><div style={{ borderWidth: squareSize * 0.12 }} className="border-black opacity-[15%] w-full h-full rounded-full" /></div>
                                 :
                                     <div onMouseEnter={() => setHoverDrag(squareId)} onMouseLeave={() => setHoverDrag('')} onMouseDown={(e) => handleMovePiece(e, squareId)} onMouseUp={(e) => handleMovePiece(e, squareId)} style={{ opacity: showLegalMoves ? '' : 0 }} className="absolute w-full h-full z-[40] top-0 left-0 flex justify-center items-center pointer-events-auto"><div className="bg-black opacity-[15%] w-[30%] h-[30%] rounded-full" /></div>
                             ) : null

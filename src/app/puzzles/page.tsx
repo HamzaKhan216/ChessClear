@@ -70,7 +70,7 @@ export default function PuzzlesPage() {
         ...currentId
       ])).slice(-200);
       const excludeIds = combinedExcludes.join(',');
-      
+
       const res = await fetch(`/api/puzzle?rating=${rating}${theme ? `&theme=${theme}` : ''}${excludeIds ? `&excludeIds=${excludeIds}` : ''}`);
       const data: any = await res.json();
 
@@ -134,12 +134,12 @@ export default function PuzzlesPage() {
       if (data.puzzles && Array.isArray(data.puzzles) && data.puzzles.length > 0) {
         const firstPuzzle = data.puzzles[0];
         const remainingPuzzles = data.puzzles.slice(1);
-        
+
         // Store remaining puzzles in buffer for quick access
         if (remainingPuzzles.length > 0) {
           setPuzzleBuffer(remainingPuzzles);
         }
-        
+
         setError(null);
         applyPuzzle(firstPuzzle);
       } else {
@@ -360,10 +360,24 @@ export default function PuzzlesPage() {
 
           {puzzle && (
             <div className="flex flex-col gap-4">
+              {/* Turn Indicator */}
+              <div className={`flex flex-row items-center justify-center gap-6 py-6 px-8 -mx-6 -mt-6 rounded-t-borderRoundness rounded-b-none border-x-0 border-t-0 border-b-[1px] ${isWhite
+                  ? 'bg-white border-neutral-200 text-neutral-900'
+                  : 'bg-[#454545] border-neutral-800 text-white'
+                }`}>
+                <div className={`h-8 w-8 rounded-[4px] border-2 ${isWhite
+                    ? 'bg-white border-neutral-300 shadow-sm'
+                    : 'bg-[#262522] border-neutral-700'
+                  }`} />
+                <span className="font-black text-3xl uppercase tracking-wider">
+                  {isWhite ? 'White to Move' : 'Black to Move'}
+                </span>
+              </div>
+
               <div className="flex justify-between items-center bg-backgroundBoxBox p-4 rounded-borderRoundness border-border border-[1px]">
                 <div className="flex flex-col">
                   <span className="text-xs font-bold text-foregroundGrey">PUZZLE RATING</span>
-                  <span className="text-3xl font-black text-white">{puzzle.rating}</span>
+                  <span className="text-3xl font-black text-foreground">{puzzle.rating}</span>
                 </div>
                 <div className="flex flex-wrap gap-1 justify-end max-w-[200px]">
                   {puzzle.themes.slice(0, 3).map(t => (
@@ -378,14 +392,14 @@ export default function PuzzlesPage() {
                 <button
                   onClick={handleHint}
                   disabled={status !== 'playing'}
-                  className="flex items-center justify-center gap-2 bg-backgroundBoxBox hover:bg-backgroundBoxBoxHover text-white py-4 rounded-borderRoundness font-bold transition-all disabled:opacity-50 border-border border-[1px] hover:text-foregroundHighlighted"
+                  className="flex items-center justify-center gap-2 bg-backgroundBoxBox hover:bg-backgroundBoxBoxHover text-foreground py-4 rounded-borderRoundness font-bold transition-all duration-150 ease-out active:scale-[0.98] disabled:opacity-50 border-border border-[1px] hover:text-foregroundHighlighted"
                 >
                   Hint
                 </button>
                 <button
                   onClick={handleGiveUp}
                   disabled={status !== 'playing'}
-                  className="flex items-center justify-center gap-2 bg-[#2a1a1a] hover:bg-[#3d1a1a] text-lossRed py-4 rounded-borderRoundness font-bold transition-all disabled:opacity-50 border-lossRed border-[1px]"
+                  className="flex items-center justify-center gap-2 bg-[#2a1a1a] hover:bg-[#3d1a1a] text-lossRed py-4 rounded-borderRoundness font-bold transition-all duration-150 ease-out active:scale-[0.98] disabled:opacity-50 border-lossRed border-[1px]"
                 >
                   Give Up
                 </button>
@@ -394,7 +408,7 @@ export default function PuzzlesPage() {
               {(status === 'solved' || status === 'failed') && (
                 <button
                   onClick={() => fetchNewPuzzle()}
-                  className="w-full bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover text-white py-4 rounded-borderRoundness font-extrabold text-xl transition-all animate-pulse shadow-shadowBoxBoxHighlighted"
+                  className="w-full bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover text-foreground py-4 rounded-borderRoundness font-extrabold text-xl transition-all duration-150 ease-out active:scale-[0.98] shadow-md hover:shadow-shadowBoxBoxHighlighted/20"
                 >
                   Next Puzzle
                 </button>

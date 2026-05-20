@@ -12,7 +12,7 @@
 
 # testing
 /coverage
-
+scripts/download-pieces.ps1
 # next.js
 /.next/
 /out/
@@ -23,6 +23,15 @@
 # misc
 .DS_Store
 *.pem
+
+# Agent Artifacts & Scratch
+scratch/
+implementation_plan.md
+task.md
+walkthrough.md
+design.md
+puzzle_setup.md
+let
 
 # debug
 npm-debug.log*
@@ -35,7 +44,7 @@ yarn-error.log*
 
 # vercel
 .vercel
-
+chess_wrapped_prompt.md
 # typescript
 *.tsbuildinfo
 next-env.d.ts
@@ -57,3 +66,12 @@ ssl/*
 
 # Distribution
 dist
+
+#Rondom things
+
+errors.md
+
+chess_brilliance_prompt_for_codex.md
+
+analysis_summary_prompt.md
+image.png

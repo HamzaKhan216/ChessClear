@@ -38,7 +38,7 @@ export default function PuzzleFilters({ onFilterChange, currentRating, currentTh
 
   return (
     <div className="flex flex-col gap-4 w-full">
-      <h3 className="text-xl font-bold text-white px-1">Filters</h3>
+      <h3 className="text-xl font-bold text-foreground px-1">Filters</h3>
       
       {/* Difficulty Dropdown */}
       <div className="flex flex-col gap-2">
@@ -57,11 +57,11 @@ export default function PuzzleFilters({ onFilterChange, currentRating, currentTh
             </button>
             
             {isDiffOpen && (
-                <ul className="absolute z-[200] w-full mt-1 bg-[#262421] border-border border-[1px] rounded-borderRoundness shadow-2xl overflow-hidden">
+                <ul className="absolute z-[200] w-full mt-1 bg-backgroundBox border-border border-[1px] rounded-borderRoundness shadow-2xl overflow-hidden">
                     {DIFFICULTIES.map(d => (
                         <li key={d.id}>
                             <button 
-                                className={`w-full text-left px-4 py-3 hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted transition-colors font-bold ${selectedDiff.id === d.id ? 'text-foregroundHighlighted bg-backgroundBoxBoxHover' : 'text-white'}`}
+                                className={`w-full text-left px-4 py-3 hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted transition-colors font-bold ${selectedDiff.id === d.id ? 'text-foregroundHighlighted bg-backgroundBoxBoxHover' : 'text-foreground'}`}
                                 onClick={() => {
                                     onFilterChange(d.range[0] + 200, currentTheme);
                                     setDiffOpen(false);
@@ -93,10 +93,10 @@ export default function PuzzleFilters({ onFilterChange, currentRating, currentTh
             </button>
             
             {isThemeOpen && (
-                <ul className="absolute z-[200] w-full mt-1 bg-[#262421] border-border border-[1px] rounded-borderRoundness shadow-2xl max-h-60 overflow-y-auto">
+                <ul className="absolute z-[200] w-full mt-1 bg-backgroundBox border-border border-[1px] rounded-borderRoundness shadow-2xl max-h-60 overflow-y-auto">
                     <li>
                         <button 
-                            className={`w-full text-left px-4 py-3 hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted transition-colors font-bold ${!currentTheme ? 'text-foregroundHighlighted bg-backgroundBoxHover' : 'text-white'}`}
+                            className={`w-full text-left px-4 py-3 hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted transition-colors font-bold ${!currentTheme ? 'text-foregroundHighlighted bg-backgroundBoxHover' : 'text-foreground'}`}
                             onClick={() => {
                                 onFilterChange(currentRating, null);
                                 setThemeOpen(false);
@@ -108,7 +108,7 @@ export default function PuzzleFilters({ onFilterChange, currentRating, currentTh
                     {THEMES.map(t => (
                         <li key={t.id}>
                             <button 
-                                className={`w-full text-left px-4 py-3 hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted transition-colors font-bold ${selectedTheme?.id === t.id ? 'text-foregroundHighlighted bg-backgroundBoxBoxHover' : 'text-white'}`}
+                                className={`w-full text-left px-4 py-3 hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted transition-colors font-bold ${selectedTheme?.id === t.id ? 'text-foregroundHighlighted bg-backgroundBoxBoxHover' : 'text-foreground'}`}
                                 onClick={() => {
                                     onFilterChange(currentRating, t.id);
                                     setThemeOpen(false);
@@ -129,7 +129,7 @@ export default function PuzzleFilters({ onFilterChange, currentRating, currentTh
             setDiffOpen(false);
             setThemeOpen(false);
         }}
-        className="mt-4 w-full h-14 rounded-borderExtraRoundness text-xl bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover transition-all font-extrabold hover:shadow-shadowBoxBoxHighlighted"
+        className="mt-4 w-full h-14 rounded-borderExtraRoundness text-xl bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover text-foreground transition-all duration-150 ease-out active:scale-[0.98] font-extrabold hover:shadow-shadowBoxBoxHighlighted/20"
       >
         Random Puzzle
       </button>

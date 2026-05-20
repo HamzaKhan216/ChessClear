@@ -1,6 +1,6 @@
-import { CustomLine } from "@/context/analyze"
+import { AnalyzeContext, CustomLine } from "@/context/analyze"
 import { move, moveRating, square } from "@/engine/stockfish"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useContext } from "react"
 import Comments, { FormatEval } from "./comments"
 import { WHITE } from "chess.js"
 import GameChart from "../gameChart"
@@ -43,6 +43,10 @@ export function getLastBookMove(moves: move[]) {
 
 export default function Moves(props: { moves: move[], overallGameComment: string, container: HTMLElement, moveNumber: number, setMoveNumber: (moveNumber: number) => void, setAnimation: (animation: boolean) => void, setForward: (forward: boolean) => void, customLine: CustomLine, returnedToNormalGame: square[] | null, analyzingMove: boolean }) {
     const { moves, overallGameComment, container, moveNumber, setMoveNumber, setAnimation, setForward, customLine, returnedToNormalGame, analyzingMove } = props
+
+    const analyzeContext = useContext(AnalyzeContext)
+    const [pageState] = analyzeContext.pageState
+    const [progress] = analyzeContext.progress
 
     const componentRef = useRef<HTMLDivElement>(null)
     const commentsRef = useRef<HTMLDivElement>(null)
@@ -134,6 +138,30 @@ export default function Moves(props: { moves: move[], overallGameComment: string
                     <FormatEval best smaller evaluation={previousMove?.previousStaticEvals?.[0] ?? ["cp", "0"]} white={(previousMove?.color ?? WHITE) === WHITE} />
                     <RatingSVG rating="best" size={22} />
                     {previousMove?.bestMoveSan} is best
+                </div>
+            </div>
+            <div className={`w-full flex flex-col shrink-0 transition-opacity duration-300 ${analyzingMove || pageState === 'loading' ? 'opacity-100' : 'opacity-0'}`}>
+                {pageState === 'loading' && (
+                    <div className="w-[85%] mx-auto flex justify-end mb-1">
+                        <span className="text-xl font-bold text-foregroundGrey uppercase tracking-wider">
+                            {Math.round(progress)}%
+                        </span>
+                    </div>
+                )}
+                <div className="w-full h-2 bg-backgroundBoxBox overflow-hidden relative rounded-borderRoundness">
+                    {pageState === 'loading' ? (
+                        <div className="h-full bg-backgroundBoxBoxHighlighted absolute left-0 top-0 rounded-borderRoundness" style={{ width: `${progress}%`, transition: 'width 100ms linear' }} />
+                    ) : (
+                        <div className="h-full bg-backgroundBoxBoxHighlighted w-1/3 relative rounded-borderRoundness" style={{ animation: 'indeterminateSweep 1.5s infinite linear' }} />
+                    )}
+                    <style>
+                        {`
+                        @keyframes indeterminateSweep {
+                            0% { left: -33%; }
+                            100% { left: 100%; }
+                        }
+                        `}
+                    </style>
                 </div>
             </div>
             <ul ref={moveListRef} className="flex-1 gap-y-1 overflow-y-auto overflow-x-hidden w-[85%] select-none flex flex-col min-h-0">

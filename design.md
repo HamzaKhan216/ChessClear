@@ -1,8 +1,8 @@
-# BrilliantChess — Analyze Tab Design System
+# The Chess Room — Analyze Tab Design System
 
 ## 1. Philosophy
 
-BrilliantChess uses a **dark-first, navy-based** design. Every surface is a step in a brightness ladder — no box shadows on dark backgrounds. The **amber gold** accent (`#D4A843`) is reserved exclusively for interactive affordances: active states, primary CTAs, highlights, and borders on focus. It must never fill a large surface.
+The Chess Room uses a **dark-first, navy-based** design. Every surface is a step in a brightness ladder — no box shadows on dark backgrounds. The **amber gold** accent (`#D4A843`) is reserved exclusively for interactive affordances: active states, primary CTAs, highlights, and borders on focus. It must never fill a large surface.
 
 The analyze tab is the heart of the app. The board is always the visual hero. Every other element — sidebar, move list, evaluation bar, controls — exists to serve it.
 

@@ -190,3 +190,148 @@ h1, h2, h3, .font-display {
   --sq-highlight-to: rgba(230, 126, 34, 0.25) !important;
   --sq-selected: rgba(230, 126, 34, 0.60) !important;
 }
+
+/* ── Chess Wrapped utilities ──────────────────────────────────────────────── */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+@keyframes spin-slow {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-10px) rotate(0deg) translateX(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(50vh) rotate(180deg) translateX(20px);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(105vh) rotate(360deg) translateX(-20px);
+    opacity: 0;
+  }
+}
+
+@keyframes grid-pan {
+  0% { background-position: 0 0; }
+  100% { background-position: 40px 40px; }
+}
+
+@keyframes pulse-height {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.4); }
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(2deg); }
+}
+
+@keyframes float-left {
+  0%, 100% { transform: translateY(0px) translateX(0px) rotate(0deg); }
+  50% { transform: translateY(-6px) translateX(-4px) rotate(-1deg); }
+}
+
+@keyframes float-right {
+  0%, 100% { transform: translateY(0px) translateX(0px) rotate(0deg); }
+  50% { transform: translateY(-8px) translateX(5px) rotate(1deg); }
+}
+
+@keyframes warp-speed {
+  0% {
+    transform: scale(0.1) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2.5) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+@keyframes shockwave-out {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+    border-color: var(--accent);
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+    border-color: transparent;
+  }
+}
+
+@keyframes rain-fall {
+  0% {
+    transform: translateY(-20px) translateX(10px);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(105vh) translateX(-50px);
+    opacity: 0.2;
+  }
+}
+
+@keyframes thunder {
+  0%, 95%, 98%, 100% { opacity: 0; }
+  96%, 99% { opacity: 0.15; }
+}
+
+@keyframes drift {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 20s linear infinite;
+}
+
+.animate-grid-pan {
+  animation: grid-pan 12s linear infinite;
+}
+
+.animate-float-slow {
+  animation: float-slow 6s ease-in-out infinite;
+}
+
+.animate-float-left {
+  animation: float-left 8s ease-in-out infinite;
+}
+
+.animate-float-right {
+  animation: float-right 7s ease-in-out infinite;
+}
+
+.animate-thunder {
+  animation: thunder 7s ease-in-out infinite;
+}
+
+/* spark-rise: upward floating sparks for slide 5 (avoids animationDirection mixing) */
+@keyframes spark-rise {
+  0% {
+    transform: translateY(0) rotate(0deg) translateX(0);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateY(-50vh) rotate(180deg) translateX(10px);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-105vh) rotate(360deg) translateX(-10px);
+    opacity: 0;
+  }
+}
+
+/* spin-slow-reverse: counter-clockwise rotation for slide 6 inner helix ring */
+@keyframes spin-slow-reverse {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+

@@ -4,6 +4,8 @@ import { createContext, useState, Dispatch, SetStateAction, useRef } from 'react
 
 export type menu = "settings" | "puzzles" | null
 
+export type PieceTheme = "cburnett" | "merida" | "alpha" | "cardinal"
+
 export interface usedRatings {
     brilliant: boolean,
     great: boolean,
@@ -35,6 +37,7 @@ export const defaultUsedRatings: usedRatings = {
 export const ConfigContext = createContext<{
     openedMenu: [menu, Dispatch<SetStateAction<menu>>],
     boardTheme: [number, Dispatch<SetStateAction<number>>],
+    pieceTheme: [PieceTheme, Dispatch<SetStateAction<PieceTheme>>],
     usedRatings: [usedRatings, Dispatch<SetStateAction<usedRatings>>],
     highlightByRating: [boolean, Dispatch<SetStateAction<boolean>>],
     showArrows: [boolean, Dispatch<SetStateAction<boolean>>],
@@ -54,6 +57,7 @@ export const ConfigContext = createContext<{
 }>({
     openedMenu: [null, () => { }],
     boardTheme: [0, () => { }],
+    pieceTheme: ["cburnett", () => { }],
     usedRatings: [defaultUsedRatings, () => { }],
     highlightByRating: [true, () => { }],
     showArrows: [true, () => { }],
@@ -75,6 +79,7 @@ export const ConfigContext = createContext<{
 export default function ConfigContextProvider(props: { children: React.ReactNode }) {
     const [openedMenu, setOpenedMenu] = useState<menu>(null)
     const [boardTheme, setBoardTheme] = useState<number>(0)
+    const [pieceTheme, setPieceTheme] = useState<PieceTheme>("cburnett")
     const [usedRatings, setUsedRatings] = useState<usedRatings>(defaultUsedRatings)
     const [highlightByRating, setHighlightByRating] = useState<boolean>(true)
     const [showArrows, setShowArrows] = useState<boolean>(true)
@@ -93,7 +98,7 @@ export default function ConfigContextProvider(props: { children: React.ReactNode
     const boardMenuSettingsRef = useRef<HTMLButtonElement>(null)
 
     return (
-        <ConfigContext.Provider value={{ boardTheme: [boardTheme, setBoardTheme], openedMenu: [openedMenu, setOpenedMenu], usedRatings: [usedRatings, setUsedRatings], highlightByRating: [highlightByRating, setHighlightByRating], showArrows: [showArrows, setShowArrows], arrowAfterMove: [arrowAfterMove, setArrowAfterMove], showLegalMoves: [showLegalMoves, setShowLegalMoves], animateMoves: [animateMoves, setAnimateMoves], boardSounds: [boardSounds, setBoardSounds], groqApiKey: [groqApiKey, setGroqApiKey], geminiApiKey: [geminiApiKey, setGeminiApiKey], aiProvider: [aiProvider, setAiProvider], autoAiReview: [autoAiReview, setAutoAiReview], ttsEnabled: [ttsEnabled, setTtsEnabled], ttsSpeaking: [ttsSpeaking, setTtsSpeaking], aiMode: [aiMode, setAiMode], boardMenuSettingsRef: boardMenuSettingsRef }}>
+        <ConfigContext.Provider value={{ boardTheme: [boardTheme, setBoardTheme], pieceTheme: [pieceTheme, setPieceTheme], openedMenu: [openedMenu, setOpenedMenu], usedRatings: [usedRatings, setUsedRatings], highlightByRating: [highlightByRating, setHighlightByRating], showArrows: [showArrows, setShowArrows], arrowAfterMove: [arrowAfterMove, setArrowAfterMove], showLegalMoves: [showLegalMoves, setShowLegalMoves], animateMoves: [animateMoves, setAnimateMoves], boardSounds: [boardSounds, setBoardSounds], groqApiKey: [groqApiKey, setGroqApiKey], geminiApiKey: [geminiApiKey, setGeminiApiKey], aiProvider: [aiProvider, setAiProvider], autoAiReview: [autoAiReview, setAutoAiReview], ttsEnabled: [ttsEnabled, setTtsEnabled], ttsSpeaking: [ttsSpeaking, setTtsSpeaking], aiMode: [aiMode, setAiMode], boardMenuSettingsRef: boardMenuSettingsRef }}>
             {props.children}
         </ConfigContext.Provider>
     )

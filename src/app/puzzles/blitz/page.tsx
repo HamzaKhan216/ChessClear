@@ -101,7 +101,7 @@ export default function BlitzPuzzlesPage() {
     setTimeLeft(60);
     setIsNewHighScore(false);
     setPuzzleQueue([]);
-    
+
     // Initial fetch
     const { min, max } = DIFFICULTY_MAP[difficulty];
     const rating = (min + max) / 2;
@@ -172,7 +172,7 @@ export default function BlitzPuzzlesPage() {
 
   const advancePuzzle = () => {
     if (timeLeft <= 0) return;
-    
+
     if (puzzleQueue.length > 0) {
       const next = puzzleQueue[0];
       setPuzzleQueue(prev => prev.slice(1));
@@ -189,7 +189,7 @@ export default function BlitzPuzzlesPage() {
   const endGame = () => {
     setGamePhase('post');
     if (timerRef.current) clearInterval(timerRef.current);
-    
+
     // Handle high score
     const currentHighScore = localStorage.getItem(`blitz_highscore_${difficulty}`);
     const scoreNum = score;
@@ -211,11 +211,11 @@ export default function BlitzPuzzlesPage() {
     return (
       <main className="flex flex-col items-center justify-center h-full w-full bg-backgroundBox p-6">
         <div className="max-w-md w-full bg-backgroundBoxBox p-8 rounded-borderRoundness border-border border-[1px] shadow-xl flex flex-col items-center gap-6">
-          <h1 className="text-5xl font-black text-white italic">⚡ Puzzle Rush</h1>
+          <h1 className="text-5xl font-black text-foreground italic">⚡ Puzzle Rush</h1>
           <p className="text-foregroundGrey text-center text-lg">
             Solve as many 1-move puzzles as you can in 60 seconds.
           </p>
-          
+
           <div className="flex flex-col w-full gap-2">
             <span className="text-xs font-bold text-foregroundGrey uppercase tracking-widest px-1">Difficulty</span>
             <div className="grid grid-cols-3 gap-2">
@@ -223,11 +223,10 @@ export default function BlitzPuzzlesPage() {
                 <button
                   key={d}
                   onClick={() => setDifficulty(d)}
-                  className={`py-3 rounded-borderRoundness font-bold transition-all border-[1px] ${
-                    difficulty === d 
-                    ? 'bg-backgroundBoxBoxHighlighted border-white text-white shadow-shadowBoxBoxHighlighted' 
-                    : 'bg-backgroundBox border-border text-foregroundGrey hover:bg-backgroundBoxBoxHover'
-                  }`}
+                  className={`py-3 rounded-borderRoundness font-bold transition-all border outline-none active:scale-[0.97] ${difficulty === d
+                      ? 'bg-backgroundBoxBoxHighlighted border-borderHighlighted text-foreground shadow-md'
+                      : 'bg-backgroundBoxBox border-border text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-white'
+                    }`}
                 >
                   {DIFFICULTY_MAP[d].label}
                 </button>
@@ -235,7 +234,7 @@ export default function BlitzPuzzlesPage() {
             </div>
           </div>
 
-          <div className="flex flex-col items-center gap-1 bg-backgroundBox p-4 rounded-borderRoundness w-full border-border border-[1px]">
+          <div className="flex flex-col items-center gap-1 bg-backgroundProfileBlack p-4 rounded-borderRoundness w-full border-border border-[1px]">
             <span className="text-xs font-bold text-foregroundGrey uppercase">Your High Score</span>
             <span className="text-4xl font-black text-foregroundHighlighted">{highScore}</span>
           </div>
@@ -243,7 +242,7 @@ export default function BlitzPuzzlesPage() {
           <button
             onClick={startRush}
             disabled={isLoading}
-            className="w-full bg-winGreen hover:opacity-90 text-white py-5 rounded-borderRoundness font-black text-2xl transition-all shadow-lg active:scale-95 disabled:opacity-50"
+            className="w-full bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover text-foreground py-5 rounded-borderRoundness font-extrabold text-2xl transition-all duration-150 ease-out active:scale-[0.98] shadow-md hover:shadow-shadowBoxBoxHighlighted/20 disabled:opacity-50"
           >
             {isLoading ? 'Loading...' : 'Start Rush'}
           </button>
@@ -263,11 +262,11 @@ export default function BlitzPuzzlesPage() {
               NEW RECORD
             </div>
           )}
-          
+
           <div className="flex flex-col items-center gap-2">
             <h2 className="text-foregroundGrey font-bold uppercase tracking-[0.2em]">Time&apos;s Up!</h2>
             <div className="flex flex-col items-center">
-              <span className="text-8xl font-black text-white">{score}</span>
+              <span className="text-8xl font-black text-foreground">{score}</span>
               <span className="text-foregroundGrey font-bold">Puzzles Solved</span>
             </div>
           </div>
@@ -280,26 +279,26 @@ export default function BlitzPuzzlesPage() {
           )}
 
           <div className="grid grid-cols-2 gap-4 w-full">
-            <div className="bg-backgroundBox p-4 rounded-borderRoundness border-border border-[1px] flex flex-col items-center">
+            <div className="bg-backgroundProfileBlack p-4 rounded-borderRoundness border-border border-[1px] flex flex-col items-center">
               <span className="text-[10px] font-bold text-foregroundGrey uppercase">Best Streak</span>
-              <span className="text-2xl font-black text-white">🔥 {bestStreak}</span>
+              <span className="text-2xl font-black text-foreground">🔥 {bestStreak}</span>
             </div>
-            <div className="bg-backgroundBox p-4 rounded-borderRoundness border-border border-[1px] flex flex-col items-center">
+            <div className="bg-backgroundProfileBlack p-4 rounded-borderRoundness border-border border-[1px] flex flex-col items-center">
               <span className="text-[10px] font-bold text-foregroundGrey uppercase">Accuracy</span>
-              <span className="text-2xl font-black text-white">{accuracy}%</span>
+              <span className="text-2xl font-black text-foreground">{accuracy}%</span>
             </div>
           </div>
 
           <div className="flex flex-col gap-3 w-full">
             <button
               onClick={startRush}
-              className="w-full bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover text-white py-4 rounded-borderRoundness font-extrabold text-xl transition-all shadow-shadowBoxBoxHighlighted"
+              className="w-full bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover text-foreground py-4 rounded-borderRoundness font-extrabold text-xl transition-all duration-150 ease-out active:scale-[0.98] shadow-md hover:shadow-shadowBoxBoxHighlighted/20"
             >
               Play Again
             </button>
-            <Link 
+            <Link
               href="/puzzles"
-              className="w-full bg-backgroundBox hover:bg-backgroundBoxBoxHover text-foregroundGrey py-4 rounded-borderRoundness font-bold text-center border-border border-[1px] transition-all"
+              className="w-full bg-backgroundBox hover:bg-backgroundBoxHover text-foregroundGrey hover:text-foregroundHighlighted py-4 rounded-borderRoundness font-bold text-center border-border border-[1px] transition-all duration-150 ease-out active:scale-[0.98]"
             >
               Back to Puzzles
             </Link>
@@ -310,12 +309,12 @@ export default function BlitzPuzzlesPage() {
   }
 
   // Render Game
-  const timerColorClass = timeLeft < 10 ? 'text-lossRed animate-pulse' : timeLeft < 20 ? 'text-orange-500' : 'text-white';
+  const timerColorClass = timeLeft < 10 ? 'text-lossRed animate-pulse' : timeLeft < 20 ? 'text-warning' : 'text-foreground';
   const progressWidth = (timeLeft / 60) * 100;
 
   return (
     <main className="flex flex-col vertical:flex-row h-full vertical:p-4 p-2 vertical:gap-6 gap-4 items-center vertical:items-stretch vertical:justify-center select-none w-full overflow-x-hidden overflow-y-auto bg-background">
-      
+
       {/* Board Area */}
       <div className="flex flex-col items-center justify-center gap-4 relative vertical:flex-grow">
         <BoardContainer
@@ -356,7 +355,21 @@ export default function BlitzPuzzlesPage() {
 
       {/* HUD Panel */}
       <div className="vertical:h-full w-full max-w-[400px] pb-8 vertical:pb-0 vertical:min-h-0 select-text bg-backgroundBox rounded-borderRoundness flex flex-col gap-6 overflow-hidden border-border border-[1px] p-6 shadow-xl">
-        
+
+        {/* Turn Indicator */}
+        <div className={`flex flex-row items-center justify-center gap-6 py-6 px-8 -mx-6 -mt-6 rounded-t-borderRoundness rounded-b-none border-x-0 border-t-0 border-b-[1px] ${isWhite
+            ? 'bg-white border-neutral-200 text-neutral-900'
+            : 'bg-[#454545] border-neutral-800 text-white'
+          }`}>
+          <div className={`h-8 w-8 rounded-[4px] border-2 ${isWhite
+              ? 'bg-white border-neutral-300 shadow-sm'
+              : 'bg-[#262522] border-neutral-700'
+            }`} />
+          <span className="font-black text-3xl uppercase tracking-wider">
+            {isWhite ? 'White to Move' : 'Black to Move'}
+          </span>
+        </div>
+
         {/* Timer Section */}
         <div className="flex flex-col gap-2">
           <div className="flex justify-between items-end">
@@ -366,8 +379,8 @@ export default function BlitzPuzzlesPage() {
             </span>
           </div>
           <div className="w-full h-3 bg-backgroundBoxBox rounded-full overflow-hidden border-border border-[1px]">
-            <div 
-              className={`h-full transition-all duration-1000 ease-linear ${timeLeft < 10 ? 'bg-lossRed' : timeLeft < 20 ? 'bg-orange-500' : 'bg-backgroundBoxBoxHighlighted'}`} 
+            <div
+              className={`h-full transition-all duration-1000 ease-linear ${timeLeft < 10 ? 'bg-lossRed' : timeLeft < 20 ? 'bg-warning' : 'bg-backgroundBoxBoxHighlighted'}`}
               style={{ width: `${progressWidth}%` }}
             />
           </div>
@@ -376,9 +389,9 @@ export default function BlitzPuzzlesPage() {
         {/* Score Section */}
         <div className="bg-backgroundBoxBox p-6 rounded-borderRoundness border-border border-[1px] flex flex-col items-center gap-1 shadow-inner">
           <span className="text-xs font-bold text-foregroundGrey uppercase tracking-widest">Current Score</span>
-          <span className="text-6xl font-black text-white">{score}</span>
+          <span className="text-6xl font-black text-foreground">{score}</span>
           {streak > 0 && (
-            <div className="mt-2 bg-backgroundBox p-2 px-4 rounded-full border-border border-[1px] flex items-center gap-2 animate-bounce">
+            <div className="mt-2 bg-backgroundProfileBlack p-2 px-4 rounded-full border-border border-[1px] flex items-center gap-2 animate-bounce">
               <span className="text-sm">🔥</span>
               <span className="text-sm font-bold text-foregroundHighlighted">{streak} in a row</span>
             </div>
@@ -391,7 +404,7 @@ export default function BlitzPuzzlesPage() {
             <div className="flex justify-between items-center">
               <div className="flex flex-col">
                 <span className="text-[10px] font-bold text-foregroundGrey uppercase">Puzzle Rating</span>
-                <span className="text-xl font-black text-white">{currentPuzzle.rating}</span>
+                <span className="text-xl font-black text-foreground">{currentPuzzle.rating}</span>
               </div>
               <div className="flex flex-wrap gap-1 justify-end max-w-[150px]">
                 {currentPuzzle.themes.slice(0, 2).map(t => (
@@ -407,7 +420,7 @@ export default function BlitzPuzzlesPage() {
         <div className="mt-auto pt-6 border-t border-border/50">
           <button
             onClick={abortRush}
-            className="w-full bg-[#2a1a1a] hover:bg-[#3d1a1a] text-lossRed py-4 rounded-borderRoundness font-bold transition-all border-lossRed border-[1px]"
+            className="w-full bg-[#2a1a1a] hover:bg-[#3d1a1a] text-lossRed py-4 rounded-borderRoundness font-bold transition-all duration-150 ease-out active:scale-[0.98] border-lossRed border-[1px] disabled:opacity-50"
           >
             End Rush
           </button>
