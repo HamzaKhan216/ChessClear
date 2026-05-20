@@ -1,6 +1,6 @@
 "use client"
 
-import { Color, PieceSymbol, WHITE } from "chess.js"
+import { Color, PieceSymbol } from "chess.js"
 import { useContext } from "react"
 import { ConfigContext, PieceTheme } from "@/context/config"
 
