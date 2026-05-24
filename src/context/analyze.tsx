@@ -78,7 +78,7 @@ export const AnalyzeContext = createContext<{
     customLine: [{ moveNumber: -1, moves: [], arrows: {} }, () => { }],
     returnedToNormalGame: [null, () => { }],
     analyzingMove: [false, () => { }],
-    depth: [18, () => { }],
+    depth: [15, () => { }],
     botDifficulty: [5, () => { }],
     gameController: { back: () => { }, forward: () => { }, last: () => { }, first: () => { }, play: () => { }, pause: () => { }, togglePlay: () => { } },
 })
@@ -102,7 +102,7 @@ export default function AnalyzeContextProvider(props: { children: React.ReactNod
     const [customLine, setCustomLine] = useState<CustomLine>({ moveNumber: -1, moves: [], arrows: {} })
     const [returnedToNormalGame, setReturnedToNormalGame] = useState<square[]|null>(null)
     const [analyzingMove, setAnalyzingMove] = useState(false)
-    const [depth, setDepth] = useState(18)
+    const [depth, setDepth] = useState(15)
     const [botDifficulty, setBotDifficulty] = useState(5)
 
     const moveNumberRef = useRef(moveNumber)

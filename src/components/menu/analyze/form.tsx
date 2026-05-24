@@ -43,8 +43,8 @@ export default function Form(props: { setData: (data: Data) => void, selectGame:
         if (TYPES.some(type => type[2] === previousDepthNumber)) {
             setDepth(previousDepthNumber)
         } else {
-            setDepth(18)
-            localStorage.setItem('depth', String(18))
+            setDepth(15)
+            localStorage.setItem('depth', String(15))
         }
     }, [])
 
