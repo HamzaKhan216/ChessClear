@@ -12,6 +12,7 @@ export type players = {
 export interface Data {
     format: "pgn" | "fen",
     string: string,
+    username?: string,
 }
 
 export interface Controller {

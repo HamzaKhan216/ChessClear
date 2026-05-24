@@ -369,6 +369,10 @@ export default function Game() {
 
             setTime(metadata.time)
             setPlayers(metadata.players)
+            if (data.username) {
+                const userIsBlack = data.username.toLowerCase() === metadata.players[1].name.toLowerCase()
+                setWhite(!userIsBlack)
+            }
             setGame(moves)
             setResult(metadata.result)
             setAnimation(false)

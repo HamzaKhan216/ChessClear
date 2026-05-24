@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 
-// Wait, I should import from where they are actually defined.
+
 // prepareStockfish is in stockfish.ts
 // getAproxMemory etc are in wasmChecks.ts
 
