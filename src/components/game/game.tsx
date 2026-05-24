@@ -7,7 +7,7 @@ import Clock from "./clock"
 import Name from "./name"
 import Evaluation from "./evaluation"
 import { AnalyzeContext, CustomLine } from "@/context/analyze"
-import { analyze, deformatSquare, formatSquare, getCastle, invertColor, move, openings, parseMove, parsePGN, parsePosition, result, square } from "@/engine/stockfish"
+import { analyze, deformatSquare, formatSquare, getCastle, getPieceCount, getBotThinkTime, invertColor, move, openings, parseMove, parsePGN, parsePosition, result, square } from "@/engine/stockfish"
 import { Chess, PieceSymbol, WHITE } from "chess.js"
 import { wasmSupported, wasmThreadsSupported } from "@/engine/wasmChecks"
 import { pushPageWarning, pushPageError } from "@/components/errors/pageErrors"
@@ -164,16 +164,6 @@ export default function Game() {
 
     const [botDifficulty] = analyzeContext.botDifficulty
 
-    // Map bot difficulty (1-20) to appropriate search depth for reasonable performance
-    function getBotAnalysisDepth(difficulty: number): number {
-        if (difficulty <= 3) return 3      // Novice: very shallow
-        if (difficulty <= 5) return 5      // Casual: shallow
-        if (difficulty <= 8) return 8      // Intermediate: moderate
-        if (difficulty <= 12) return 10    // Strong: deeper
-        if (difficulty <= 15) return 14    // Very strong: quite deep
-        return 18                          // Grandmaster: full depth
-    }
-
     useEffect(() => {
         if (pageState !== 'playBots') return
         if (analyzingMove) return
@@ -191,11 +181,11 @@ export default function Game() {
                 postMessage(`setoption name Skill Level value ${botDifficulty}`)
 
                 const signal = analyzeController.signal
-                // Use difficulty-scaled depth instead of full analysis depth
-                const botAnalysisDepth = getBotAnalysisDepth(botDifficulty)
+                const pieceCount = getPieceCount(lastMove.fen)
+                const thinkTime = getBotThinkTime(pieceCount, botDifficulty)
 
                 try {
-                    const { bestMove, bestMoveCoronation } = await analyze(engineWorkerRef.current!, lastMove.fen, botAnalysisDepth, signal)
+                    const { bestMove, bestMoveCoronation } = await analyze(engineWorkerRef.current!, lastMove.fen, 18, signal, thinkTime)
 
                     if (bestMove) {
                         const from = deformatSquare(bestMove[0])

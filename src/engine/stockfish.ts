@@ -468,15 +468,71 @@ function getMoveRating(staticEval: string[], previousStaticEvals: string[][], be
     return { moveRating: standardRating, comment: COMMENTS[standardRating][commentNumber] }
 }
 
-export async function analyze(program: Worker, fen: string, depth: number, signal: AbortSignal) {
+export function getPieceCount(fen: string): number {
+    return fen.split(' ')[0].replace(/[^a-zA-Z]/g, '').length
+}
+
+export function getDynamicDepth(pieceCount: number, baseDepth: number): number {
+    if (pieceCount <= 7)  return Math.min(baseDepth, 8)
+    if (pieceCount <= 10) return Math.min(baseDepth, 14)
+    if (pieceCount <= 16) return Math.min(baseDepth, 16)
+    return baseDepth
+}
+
+export function getBotThinkTime(pieceCount: number, difficulty: number): number {
+    const baseTime = 200 + difficulty * 80
+    if (pieceCount <= 7)  return Math.max(100, baseTime * 0.4)
+    if (pieceCount <= 10) return Math.max(200, baseTime * 0.6)
+    if (pieceCount <= 16) return Math.max(400, baseTime * 0.8)
+    return baseTime
+}
+
+export async function analyze(program: Worker, fen: string, depth: number, signal: AbortSignal, time?: number) {
     program.postMessage(`position fen ${fen}`)
 
     try {
+        if (time) {
+            const { bestMove, staticEval, coronation } = await getBestMoveTimed(program, time, signal)
+            return { bestMove, staticEval, bestMoveCoronation: coronation }
+        }
         const { bestMove, staticEval, coronation } = await getBestMove(program, depth, signal)
         return { bestMove, staticEval, bestMoveCoronation: coronation }
     } catch {
         throw new Error('cancelled')
     }
+}
+
+async function getBestMoveTimed(program: Worker, time: number, signal: AbortSignal): Promise<{ bestMove: square[], coronation?: PieceSymbol, staticEval: string[] }> {
+    program.postMessage(`go movetime ${time}`)
+
+    let staticEval: string[]
+    return new Promise((resolve, reject) => {
+        function cleanUp() {
+            program.removeEventListener('message', readMessage)
+            signal?.removeEventListener('abort', handleAbort)
+        }
+
+        function readMessage(e: MessageEvent) {
+            const line = e.data
+
+            const { movement: bestMove, coronation } = formatMove(line)
+            staticEval = formatStaticEval(line) ?? staticEval
+
+            if (line.startsWith('bestmove')) {
+                cleanUp()
+                resolve({ bestMove: bestMove ?? [], coronation, staticEval })
+            }
+        }
+
+        function handleAbort() {
+            cleanUp()
+            reject(new Error('canceled'))
+        }
+
+        signal.addEventListener('abort', handleAbort)
+
+        program.addEventListener('message', readMessage)
+    })
 }
 
 function getAttackersDefenders(chess: Chess, color: Color, to: Square) {
@@ -802,6 +858,10 @@ export function parsePGN(stockfish: Worker, rawPgn: string, depth: number, openi
 
         let moveNumber = 0, previousBestMoveSan, previousSacrifice = false, previousStaticEvals: string[][] = []
         for (const move of history) {
+            const positionDepth = moveNumber === 0
+                ? getDynamicDepth(getPieceCount(move.before), depth)
+                : getDynamicDepth(getPieceCount(move.after), depth)
+
             if (moveNumber === 0) {
                 chess.load(move.before)
                 const {
@@ -811,7 +871,7 @@ export function parsePGN(stockfish: Worker, rawPgn: string, depth: number, openi
                     color,
                     sacrifice,
                     previousStaticEvals: newPreviousStaticEvals,
-                } = await parsePosition(stockfish, chess, depth, signal, handleAbort)
+                } = await parsePosition(stockfish, chess, positionDepth, signal, handleAbort)
 
                 if (!newPreviousStaticEvals) return
 
@@ -843,7 +903,7 @@ export function parsePGN(stockfish: Worker, rawPgn: string, depth: number, openi
                 bestMoveSan,
                 sacrifice,
                 previousStaticEvals: newPreviousStaticEvals,
-            } = await parseMove(stockfish, depth, move, chess, previousStaticEvals, previousBestMoveSan, previousSacrifice, openings, handleAbort, signal)
+            } = await parseMove(stockfish, positionDepth, move, chess, previousStaticEvals, previousBestMoveSan, previousSacrifice, openings, handleAbort, signal)
 
             // clockTimes is indexed by half-move (0 = White move 1, 1 = Black move 1, ...)
             // moveNumber at this point equals the half-move index for this move
