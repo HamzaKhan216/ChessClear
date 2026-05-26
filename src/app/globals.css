@@ -192,6 +192,211 @@ h1, h2, h3, .font-display {
 }
 
 /* ── Chess Wrapped utilities ──────────────────────────────────────────────── */
+
+/* ← Replay Animation Class – for chapter re-stagger on revisit */
+.animate-replay {
+  animation: none !important;
+}
+
+/* Foil shimmer gradient – for share card & premium surfaces */
+@keyframes foil-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Glow-pulse for accent highlights */
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(212,168,67,0.3); }
+  50% { box-shadow: 0 0 24px rgba(212,168,67,0.6); }
+}
+
+/* Float-drift for background pieces – subtle organic drift */
+@keyframes float-drift {
+  0%   { transform: translateY(0) translateX(0) rotate(0deg); }
+  25%  { transform: translateY(-12px) translateX(6px) rotate(2deg); }
+  50%  { transform: translateY(-6px) translateX(-4px) rotate(-1deg); }
+  75%  { transform: translateY(-18px) translateX(8px) rotate(1deg); }
+  100% { transform: translateY(0) translateX(0) rotate(0deg); }
+}
+
+/* Entry screen pieces – wide, slow, rotational arcs across the screen */
+@keyframes chess-piece-float {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  20%  { transform: translate3d(80px, -90px, 0) rotate(15deg) scale(1.05); }
+  40%  { transform: translate3d(-50px, -130px, 0) rotate(-10deg) scale(0.95); }
+  60%  { transform: translate3d(90px, -50px, 0) rotate(22deg) scale(1.02); }
+  80%  { transform: translate3d(-70px, -110px, 0) rotate(-16deg) scale(0.97); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+}
+
+/* Shimmer sweep for loading bar */
+@keyframes shimmer-sweep {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* Text gradient sweep */
+@keyframes text-shimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Scale-in with spring feel */
+@keyframes scale-in {
+  0% { transform: scale(0.85); opacity: 0; }
+  70% { transform: scale(1.03); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Slide-up with fade for content */
+@keyframes slide-up-fade {
+  0% { transform: translateY(24px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+/* Slide-in from left with fade */
+@keyframes slide-left-fade {
+  0% { transform: translateX(-30px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+/* Slide-in from right with fade */
+@keyframes slide-right-fade {
+  0% { transform: translateX(30px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+/* Glitch text effect for loading screen */
+@keyframes glitch-text {
+  0% { transform: translate(0); }
+  20% { transform: translate(-2px, 1px); }
+  40% { transform: translate(2px, -1px); }
+  60% { transform: translate(-1px, -2px); }
+  80% { transform: translate(1px, 2px); }
+  100% { transform: translate(0); }
+}
+
+/* Breath scale for ambient glow orbs */
+@keyframes breath-scale {
+  0%, 100% { transform: scale(1); opacity: 0.4; }
+  50% { transform: scale(1.15); opacity: 0.7; }
+}
+
+/* Typewriter blink */
+@keyframes blink-caret {
+  0%, 100% { border-color: var(--accent); }
+  50% { border-color: transparent; }
+}
+
+/* Slow rotate reverse for backgrounds */
+@keyframes spin-reverse {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+
+/* Particle drift for entry background */
+@keyframes particle-drift {
+  0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+  10% { opacity: 0.6; }
+  90% { opacity: 0.3; }
+  100% { transform: translateY(-120vh) translateX(60px) scale(0.4); opacity: 0; }
+}
+
+/* Radial reveal for mystery cards */
+@keyframes radial-reveal {
+  0% { clip-path: circle(0% at 50% 50%); }
+  100% { clip-path: circle(100% at 50% 50%); }
+}
+
+/* Electro pulse for time control */
+@keyframes electro-pulse {
+  0%, 100% { box-shadow: 0 0 4px rgba(212,168,67,0.2); }
+  50% { box-shadow: 0 0 20px rgba(212,168,67,0.6), 0 0 40px rgba(212,168,67,0.2); }
+}
+
+/* Wobble for trophy */
+@keyframes trophy-wobble {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+/* Utility classes for wrapped animations */
+.animate-foil-shimmer {
+  background-size: 200% 100%;
+  animation: foil-shimmer 4s linear infinite;
+}
+
+.animate-text-shimmer {
+  background-size: 200% auto;
+  animation: text-shimmer 3s ease infinite;
+}
+
+.animate-glow-pulse {
+  animation: glow-pulse 2s ease-in-out infinite;
+}
+
+.animate-breath-scale {
+  animation: breath-scale 4s ease-in-out infinite;
+}
+
+.animate-float-drift {
+  animation: float-drift 12s ease-in-out infinite;
+}
+
+.animate-scale-in {
+  animation: scale-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-slide-up-fade {
+  animation: slide-up-fade 0.5s ease-out forwards;
+}
+
+.animate-slide-left-fade {
+  animation: slide-left-fade 0.5s ease-out forwards;
+}
+
+.animate-slide-right-fade {
+  animation: slide-right-fade 0.5s ease-out forwards;
+}
+
+.animate-glitch {
+  animation: glitch-text 0.3s ease-in-out 3;
+}
+
+.animate-particle-drift {
+  animation: particle-drift 8s linear infinite;
+}
+
+/* Glassmorphism base for wrapped cards */
+.glass-card {
+  background: rgba(22, 27, 34, 0.6);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 0 0 1px rgba(33, 38, 45, 0.4);
+}
+
+.glass-card-strong {
+  background: rgba(13, 17, 23, 0.75);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 0 0 1px rgba(33, 38, 45, 0.5);
+}
+
+/* Gradient text utilities */
+.gradient-gold-text {
+  background: linear-gradient(135deg, #D4A843 0%, #E8C060 30%, #A07830 60%, #D4A843 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.gradient-white-text {
+  background: linear-gradient(135deg, #F0F6FC 0%, #D4A843 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
 .perspective-1000 {
   perspective: 1000px;
 }
@@ -203,7 +408,10 @@ h1, h2, h3, .font-display {
 
 @keyframes confetti-fall {
   0% {
-    transform: translateY(-10px) rotate(0deg) translateX(0);
+    transform: translateY(-60px) rotate(0deg) translateX(0);
+    opacity: 0;
+  }
+  4% {
     opacity: 1;
   }
   50% {
@@ -270,12 +478,15 @@ h1, h2, h3, .font-display {
 
 @keyframes rain-fall {
   0% {
-    transform: translateY(-20px) translateX(10px);
-    opacity: 0.7;
+    transform: translateY(-70px) translateX(10px);
+    opacity: 0;
+  }
+  5% {
+    opacity: 0.6;
   }
   100% {
     transform: translateY(105vh) translateX(-50px);
-    opacity: 0.2;
+    opacity: 0.1;
   }
 }
 

@@ -3,9 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import type { WrappedMetrics } from '@/lib/wrapped/types';
 
-interface Props {
-  metrics: WrappedMetrics;
-}
+interface Props { metrics: WrappedMetrics; }
 
 interface SoulmateDetails {
   name: string;
@@ -19,16 +17,17 @@ interface SoulmateDetails {
 export default function ChapterSoulmate({ metrics }: Props) {
   const [mounted, setMounted] = useState(false);
   const [showAlignment, setShowAlignment] = useState(false);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    const t = setTimeout(() => setShowAlignment(true), 1200);
-    return () => clearTimeout(t);
+    const t1 = setTimeout(() => setVisible(true), 100);
+    const t2 = setTimeout(() => setShowAlignment(true), 1200);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
   }, []);
 
   const { totalGames, winRate, draws, longestWinStreak, nightOwlIndex, favoriteTimeControl, topOpenings } = metrics;
 
-  // 1. Compute grandmaster chess soulmate
   const getSoulmate = (): SoulmateDetails => {
     const hasGambits = topOpenings.some(o => o.name.toLowerCase().includes('gambit'));
     const drawPct = draws / Math.max(totalGames, 1);
@@ -38,7 +37,7 @@ export default function ChapterSoulmate({ metrics }: Props) {
         name: 'Hikaru Nakamura',
         title: 'The Blitz & Bullet Speedster',
         tagline: 'You literally do not care.',
-        description: 'Your brain operates on instinct and raw pattern recognition. Like Hikaru, you strike at warp speed, flagging opponents with glee. Pre-moves are your oxygen.',
+        description: 'Your brain operates on instinct and raw pattern recognition.',
         image: '/images/personas/hikaru.png',
         emoji: '⚡',
       };
@@ -48,7 +47,7 @@ export default function ChapterSoulmate({ metrics }: Props) {
         name: 'Mikhail Tal',
         title: 'The Magician from Riga',
         tagline: 'You take them into a deep forest...',
-        description: 'You trade dry positional play for gorgeous tactical chaos. Like Tal, you sac pieces first and ask questions later. If the calculation is messy, you are right at home.',
+        description: 'You trade dry positional play for gorgeous tactical chaos.',
         image: '/images/personas/tal.png',
         emoji: '🔥',
       };
@@ -58,7 +57,7 @@ export default function ChapterSoulmate({ metrics }: Props) {
         name: 'Garry Kasparov',
         title: 'The Attacking Legend',
         tagline: 'Uncompromising energy.',
-        description: 'You play with fierce intensity and massive offensive force. Once you get an initiative, you crush the opponent under your wheels. Pure, direct energy.',
+        description: 'You play with fierce intensity and massive offensive force.',
         image: '/images/personas/kasparov.png',
         emoji: '🦁',
       };
@@ -68,7 +67,7 @@ export default function ChapterSoulmate({ metrics }: Props) {
         name: 'Anatoly Karpov',
         title: 'The Python of Chess',
         tagline: 'Squeeze until they pop.',
-        description: 'You despise giving weaknesses. Like Karpov, you slowly constrict your opponents, taking away their active squares until they have no breathing room. Ultimate control.',
+        description: 'You slowly constrict your opponents, taking away their active squares.',
         image: '/images/personas/karpov.png',
         emoji: '🐍',
       };
@@ -78,7 +77,7 @@ export default function ChapterSoulmate({ metrics }: Props) {
         name: 'Magnus Carlsen',
         title: 'The Late-Night GOAT',
         tagline: 'Unbeatable endgame grinding.',
-        description: 'Whether it is a 3 AM Titled Tuesday blitz session or a 7-hour endgame squeeze, you never let go. Like Magnus, you play with supreme chess intuition and endless stamina.',
+        description: 'Whether it is a 3 AM Titled Tuesday blitz or a 7-hour endgame squeeze, you never let go.',
         image: '/images/personas/magnus.png',
         emoji: '🐐',
       };
@@ -87,59 +86,32 @@ export default function ChapterSoulmate({ metrics }: Props) {
       name: 'Bobby Fischer',
       title: 'The Lone Warrior',
       tagline: 'Fighting to the absolute end.',
-      description: 'You believe in objective truth on the board. You fight with direct lines, high energy, and clinical execution. No half-measures allowed.',
+      description: 'You believe in objective truth on the board. No half-measures.',
       image: '/images/personas/fischer.png',
       emoji: '👑',
     };
   };
 
-  // 2. Compute D&D-style chess alignment card
-  const getAlignment = (): { name: string; desc: string; badgeColor: string } => {
+  const getAlignment = (): { name: string; desc: string; badgeBorder: string; badgeText: string; badgeBg: string } => {
     const drawPct = draws / Math.max(totalGames, 1);
     const hasGambits = topOpenings.some(o => o.name.toLowerCase().includes('gambit'));
 
-    // Morality Axis: Positional (Lawful) vs Tactical (Chaotic)
-    // Order Axis: Night Owl / Blitz (Chaotic) vs Classical / Stable (Lawful)
     if (favoriteTimeControl === 'bullet' && hasGambits) {
-      return {
-        name: 'Chaotic Attacking',
-        desc: 'You reject safety, play at supersonic speed, and seek sheer double-edged violence.',
-        badgeColor: 'border-lossRed text-lossRed bg-lossRed/10',
-      };
+      return { name: 'Chaotic Attacking', desc: 'You reject safety and seek sheer double-edged violence.', badgeBorder: 'border-lossRed/30', badgeText: 'text-lossRed', badgeBg: 'bg-lossRed/10' };
     }
     if (drawPct > 0.25 && (favoriteTimeControl === 'rapid' || favoriteTimeControl === 'classical')) {
-      return {
-        name: 'Lawful Defensive',
-        desc: 'You love rigid structures, strict theory, and risk-free endgame squeeze masterclasses.',
-        badgeColor: 'border-winGreen text-winGreen bg-winGreen/10',
-      };
+      return { name: 'Lawful Defensive', desc: 'You love rigid structures and risk-free endgame squeezes.', badgeBorder: 'border-winGreen/30', badgeText: 'text-winGreen', badgeBg: 'bg-winGreen/10' };
     }
     if (nightOwlIndex > 0.35) {
-      return {
-        name: 'Chaotic Night-Owl',
-        desc: 'You scheme under the cover of night, thriving in sleepy blunders and caffeine-fueled mating nets.',
-        badgeColor: 'border-highlightGreat text-highlightGreat bg-highlightGreat/10',
-      };
+      return { name: 'Chaotic Night-Owl', desc: 'You scheme under the cover of night.', badgeBorder: 'border-highlightGreat/30', badgeText: 'text-highlightGreat', badgeBg: 'bg-highlightGreat/10' };
     }
     if (hasGambits) {
-      return {
-        name: 'Neutral Attacking',
-        desc: 'A tactical daredevil. You happily trade material to unleash attacking storms.',
-        badgeColor: 'border-warning text-warning bg-warning/10',
-      };
+      return { name: 'Neutral Attacking', desc: 'A tactical daredevil. You happily trade material for attacking storms.', badgeBorder: 'border-warning/30', badgeText: 'text-warning', badgeBg: 'bg-warning/10' };
     }
     if (winRate > 0.55) {
-      return {
-        name: 'Lawful Tactical',
-        desc: 'A highly disciplined attacker. Your sacrifices are backed by precise, objective calculation.',
-        badgeColor: 'border-foregroundHighlighted text-foregroundHighlighted bg-accent-glow',
-      };
+      return { name: 'Lawful Tactical', desc: 'A highly disciplined attacker with precise calculation.', badgeBorder: 'border-accent/30', badgeText: 'text-accent', badgeBg: 'bg-accent/10' };
     }
-    return {
-      name: 'True Neutral All-Rounder',
-      desc: 'Balanced, flexible, and completely unpredictable. You adapt to whatever style is needed.',
-      badgeColor: 'border-foregroundGrey text-foregroundGrey bg-backgroundBoxBox',
-    };
+    return { name: 'True Neutral', desc: 'Balanced, flexible, and completely unpredictable.', badgeBorder: 'border-foregroundGrey/30', badgeText: 'text-foregroundGrey', badgeBg: 'bg-backgroundBox' };
   };
 
   if (!mounted) return null;
@@ -148,107 +120,111 @@ export default function ChapterSoulmate({ metrics }: Props) {
   const alignment = getAlignment();
 
   return (
-    <div className="flex flex-col items-center justify-center h-full w-full gap-8 px-6 py-8 text-center">
+    <div className="flex flex-col items-center justify-center h-full w-full gap-6 px-6 py-8 text-center">
       {/* Header */}
-      <div className="flex flex-col gap-1">
-        <span className="text-foregroundHighlighted text-xs font-bold uppercase tracking-widest animate-pulse">
+      <div
+        className="flex flex-col gap-1"
+        style={{
+          opacity: visible ? 1 : 0,
+          transform: visible ? 'translateY(0)' : 'translateY(-10px)',
+          transition: 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
+      >
+        <span className="text-accent/60 text-[9px] font-bold uppercase tracking-[0.2em] animate-pulse">
           ✨ Mystery Feature unlocked ✨
         </span>
-        <h1 className="font-display text-4xl vertical:text-5xl font-bold text-foreground">
-          Secret <span className="text-foregroundHighlighted">Soulmate</span>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold">
+          Secret <span className="gradient-gold-text">Soulmate</span>
         </h1>
-        <p className="text-foregroundGrey text-sm max-w-xs mx-auto">
-          We crossed your tactical fingerprints with chess history to locate your perfect match.
+        <p className="text-foregroundGrey/50 text-xs max-w-xs mx-auto">
+          We crossed your tactical fingerprints with chess history.
         </p>
       </div>
 
-      {/* Main Grid: Soulmate & Alignment */}
-      <div className="flex flex-col md:flex-row gap-6 w-full max-w-2xl items-stretch justify-center">
-        
-        {/* Card 1: Grandmaster Soulmate */}
-        <div className="flex-1 bg-backgroundBox border border-border rounded-borderExtraRoundness p-5 flex flex-col gap-4 items-center justify-center relative overflow-hidden group hover:border-accent/40 transition-colors shadow-lg">
+      {/* Cards */}
+      <div
+        className="flex flex-col sm:flex-row gap-4 w-full max-w-lg items-stretch justify-center"
+        style={{
+          opacity: visible ? 1 : 0,
+          transform: visible ? 'translateY(0)' : 'translateY(16px)',
+          transition: 'all 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s',
+        }}
+      >
+        {/* GM Soulmate */}
+        <div className="flex-1 glass-card rounded-[14px] p-5 flex flex-col gap-4 items-center relative overflow-hidden group hover:border-accent/30 transition-all duration-300">
           <div className="absolute inset-0 bg-gradient-to-b from-accent/[0.02] to-transparent pointer-events-none" />
-          
-          {/* GM Portrait Frame */}
-          <div className="relative w-24 h-24 rounded-full border-2 border-accent overflow-hidden bg-backgroundBoxBox shadow-md flex items-center justify-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+
+          {/* Portrait */}
+          <div className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-accent/30 bg-black/20 flex items-center justify-center">
             <img
               src={soulmate.image}
               alt={soulmate.name}
               className="w-full h-full object-cover"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
-                const fallbackSpan = e.currentTarget.parentElement?.querySelector('.fallback-emoji');
-                if (fallbackSpan) {
-                  fallbackSpan.classList.remove('hidden');
-                }
+                const fb = e.currentTarget.parentElement?.querySelector('.soulmate-fallback');
+                if (fb) (fb as HTMLSpanElement).style.display = 'flex';
               }}
             />
-            <span className="fallback-emoji text-5xl hidden drop-shadow-lg">{soulmate.emoji}</span>
+            <span className="soulmate-fallback text-4xl hidden drop-shadow-lg">{soulmate.emoji}</span>
           </div>
 
           <div className="flex flex-col gap-0.5">
-            <span className="text-foregroundGrey text-[10px] font-bold uppercase tracking-widest">Your Soulmate is</span>
-            <h3 className="font-display text-xl font-bold text-foreground">{soulmate.name}</h3>
-            <span className="text-foregroundHighlighted text-xs font-bold">{soulmate.title}</span>
+            <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Your Soulmate</span>
+            <h3 className="font-display text-lg font-bold text-foreground">{soulmate.name}</h3>
+            <span className="text-accent/80 text-[10px] font-bold">{soulmate.title}</span>
           </div>
 
-          <p className="text-foregroundGrey text-xs leading-relaxed max-w-[240px]">
-            &ldquo;{soulmate.tagline}&rdquo; <br/>
-            <span className="mt-1.5 block text-foreground/80">{soulmate.description}</span>
+          <p className="text-foregroundGrey/60 text-[11px] leading-relaxed max-w-[200px]">
+            &ldquo;{soulmate.tagline}&rdquo;
           </p>
         </div>
 
-        {/* Card 2: D&D Chess Alignment */}
-        <div 
-          className={`flex-1 bg-backgroundBox border border-border rounded-borderExtraRoundness p-5 flex flex-col gap-5 items-center justify-center transition-all duration-700 ${
-            showAlignment ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-6'
-          } hover:border-accent/40 shadow-lg`}
+        {/* Alignment */}
+        <div
+          className={`flex-1 glass-card rounded-[14px] p-5 flex flex-col gap-4 items-center justify-center transition-all duration-700 ${
+            showAlignment ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4'
+          } hover:border-accent/30`}
         >
-          <div className="flex flex-col gap-1 items-center">
-            <span className="text-foregroundGrey text-[10px] font-bold uppercase tracking-widest">Tactical Alignment</span>
-            
-            {/* D&D Badge */}
-            <div className={`mt-2 border rounded-full px-4 py-1.5 text-xs font-extrabold tracking-widest uppercase font-mono shadow-sm ${alignment.badgeColor}`}>
+          <div className="flex flex-col gap-2 items-center">
+            <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Alignment</span>
+
+            <div className={`px-3 py-1 rounded-full border text-[10px] font-extrabold tracking-widest uppercase font-mono ${alignment.badgeBorder} ${alignment.badgeText} ${alignment.badgeBg}`}>
               {alignment.name}
             </div>
           </div>
 
-          {/* Graphical alignment chart representation */}
-          <div className="grid grid-cols-3 grid-rows-3 gap-1.5 w-32 h-32 bg-backgroundBoxBox p-2.5 rounded-borderRoundness border border-border/50 relative">
+          {/* Alignment grid */}
+          <div className="grid grid-cols-3 gap-1 w-28 h-28 relative">
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="w-[1px] h-full bg-border/40" />
-              <div className="h-[1px] w-full bg-border/40" />
+              <div className="w-[1px] h-full bg-border/30" />
+              <div className="h-[1px] w-full bg-border/30" />
             </div>
             {Array.from({ length: 9 }).map((_, idx) => {
-              // Map index to match alignment badge
-              const isSelected = 
+              const isSelected =
                 (idx === 0 && alignment.name.includes('Chaotic Attacking')) ||
                 (idx === 8 && alignment.name.includes('Lawful Defensive')) ||
                 (idx === 6 && alignment.name.includes('Chaotic Night-Owl')) ||
-                (idx === 3 && alignment.name.includes('Neutral Attacking')) ||
+                (idx === 3 && alignment.name.includes('Neutral')) ||
                 (idx === 5 && alignment.name.includes('Lawful Tactical')) ||
                 (idx === 4 && alignment.name.includes('True Neutral'));
-              
+
               return (
-                <div 
-                  key={idx} 
+                <div
+                  key={idx}
                   className={`rounded-sm transition-all duration-500 ${
-                    isSelected 
-                      ? 'bg-backgroundBoxBoxHighlighted shadow-[0_0_8px_var(--accent)] scale-110 z-10' 
+                    isSelected
+                      ? 'bg-accent shadow-[0_0_8px_rgba(212,168,67,0.4)] scale-110 z-10'
                       : 'bg-background/20'
-                  }`} 
+                  }`}
                 />
               );
             })}
           </div>
 
-          <div className="flex flex-col gap-1 max-w-[240px]">
-            <span className="text-white text-sm font-bold">The Verdict</span>
-            <p className="text-foregroundGrey text-xs leading-relaxed">
-              {alignment.desc}
-            </p>
-          </div>
+          <p className="text-foregroundGrey/50 text-[10px] leading-relaxed max-w-[180px]">
+            {alignment.desc}
+          </p>
         </div>
       </div>
     </div>

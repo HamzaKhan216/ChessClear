@@ -33,9 +33,9 @@ export default function Menu() {
     const [tab, setTab] = analyzeContext.tab
     const [pageState] = analyzeContext.pageState
     const [data, setData] = analyzeContext.data
-    const [game] = analyzeContext.game
-    const [players] = analyzeContext.players
-    const [result] = analyzeContext.result
+    const [game, setGame] = analyzeContext.game
+    const [players, setPlayers] = analyzeContext.players
+    const [result, setResult] = analyzeContext.result
     const [moveNumber, setMoveNumber] = analyzeContext.moveNumber
     const [analyzeController] = analyzeContext.analyzeController
     const [analyzingMove] = analyzeContext.analyzingMove
@@ -100,8 +100,17 @@ export default function Menu() {
         onClick: () => void
     }
 
+    function resetForNewBot() {
+        setGame([])
+        setMoveNumber(0)
+        setCustomLine({ moveNumber: -1, moves: [], arrows: {} })
+        setPlayers([{ name: 'White', elo: '?' }, { name: 'Black', elo: '?' }])
+        setResult('')
+    }
+
     const tabs: Tab[] = [
         { label: `Analyze${pageState === 'analyze' || pageState === 'analyzeCustom' ? ' new' : ''} Game`, state: "analyze", icon: (className: string) => <Lens class={className} size={20} />, show: pageState !== 'playBots', onClick: () => { if (pageState === 'analyze' || pageState === 'analyzeCustom') setData({ format: "fen", string: "" }); if (tab === 'selectGame') stopSelecting() } },
+        { label: "Play Bots", state: "playBots", icon: (className: string) => <Pawn class={className} size={20} />, show: pageState === 'playBots', onClick: resetForNewBot },
         { label: "Choose Game", state: "selectGame", icon: (className: string) => <Pawn class={className} size={20} />, show: tab === 'selectGame', onClick: () => { } },
         { label: "Summary", state: "summary", icon: (className: string) => <Star class={className} size={20} />, show: pageState === 'analyze' || pageState === 'playBots', onClick: () => { } },
         { label: "Moves", state: 'moves', icon: (className: string) => <BoardIcon class={className} size={20} />, show: pageState === 'analyze' || pageState === 'analyzeCustom' || pageState === 'playBots' || pageState === 'loading', onClick: () => { } }

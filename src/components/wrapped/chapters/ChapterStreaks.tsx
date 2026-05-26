@@ -26,100 +26,181 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 export default function ChapterStreaks({ metrics }: Props) {
   const { longestWinStreak, longestLossStreak, peakRating, peakRatingDate, startRating, endRating, ratingChange, ratingByMonth } = metrics;
   const [visible, setVisible] = useState(false);
+  const [chartVisible, setChartVisible] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setVisible(true), 100);
-    return () => clearTimeout(t);
+    const t1 = setTimeout(() => setVisible(true), 100);
+    const t2 = setTimeout(() => setChartVisible(true), 500);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
   }, []);
 
   const peakDate = peakRatingDate ? new Date(peakRatingDate) : null;
   const validRatings = ratingByMonth.filter((r): r is number => r !== null);
   const maxRating = Math.max(...validRatings, endRating, 1);
   const minRating = Math.min(...validRatings, endRating);
+  const range = maxRating - minRating || 1;
 
   return (
-    <div className="flex flex-col items-center justify-center h-full w-full gap-8 px-6 py-10 text-center">
-      <div className="flex flex-col gap-2">
-        <span className="text-foregroundGrey text-sm font-bold uppercase tracking-widest">Highs & Lows</span>
-        <h1 className="font-display text-4xl vertical:text-6xl font-bold text-foreground leading-tight">
-          Your Longest Streak:{' '}
-          <span className="text-winGreen">
-            <AnimatedNumber target={longestWinStreak} /> wins
-          </span>
+    <div className="flex flex-col items-center justify-center h-full w-full gap-6 px-6 py-8 text-center">
+      {/* Header */}
+      <div className="flex flex-col gap-1">
+        <span className="text-foregroundGrey/50 text-[10px] font-bold uppercase tracking-[0.2em]">Highs & Lows</span>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold leading-tight">
+          Best Streak:{' '}
+          <span className="gradient-gold-text"><AnimatedNumber target={longestWinStreak} /> wins</span>
         </h1>
-        <p className="text-foregroundGrey text-base max-w-xs mx-auto">
-          {longestWinStreak >= 10
-            ? 'Ten in a row. You were absolutely unstoppable.'
-            : longestWinStreak >= 5
-            ? 'Five straight wins — someone was on fire.'
-            : 'Every streak starts somewhere. Keep climbing.'}
-        </p>
       </div>
 
       {/* Streak cards */}
-      <div className="flex gap-4 flex-wrap justify-center">
-        <div className={`flex flex-col items-center bg-backgroundBoxBox border border-border rounded-borderExtraRoundness px-6 py-4 transition-all duration-700 ${visible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}>
-          <span className="text-foregroundGrey text-xs font-bold uppercase tracking-wider">Best Win Streak</span>
-          <span className="text-4xl font-extrabold text-winGreen font-mono">{longestWinStreak}</span>
-          <span className="text-foregroundGrey text-xs">games in a row</span>
+      <div
+        className="flex gap-3 flex-wrap justify-center"
+        style={{
+          opacity: visible ? 1 : 0,
+          transform: visible ? 'scale(1)' : 'scale(0.95)',
+          transition: 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
+      >
+        {/* Win streak */}
+        <div className="glass-card rounded-[12px] px-5 py-4 flex flex-col items-center min-w-[100px]">
+          <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Best Win Streak</span>
+          <span className="text-3xl font-extrabold font-mono text-winGreen mt-1">
+            {longestWinStreak}
+          </span>
+          <span className="text-foregroundGrey/30 text-[9px] mt-0.5">in a row</span>
         </div>
-        <div className={`flex flex-col items-center bg-backgroundBoxBox border border-border rounded-borderExtraRoundness px-6 py-4 transition-all duration-700 delay-100 ${visible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}>
-          <span className="text-foregroundGrey text-xs font-bold uppercase tracking-wider">Worst Loss Streak</span>
-          <span className="text-4xl font-extrabold text-lossRed font-mono">{longestLossStreak}</span>
-          <span className="text-foregroundGrey text-xs">games in a row</span>
+
+        {/* Loss streak */}
+        <div className="glass-card rounded-[12px] px-5 py-4 flex flex-col items-center min-w-[100px]">
+          <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Worst Loss Streak</span>
+          <span className="text-3xl font-extrabold font-mono text-lossRed mt-1">
+            {longestLossStreak}
+          </span>
+          <span className="text-foregroundGrey/30 text-[9px] mt-0.5">in a row</span>
         </div>
-        <div className={`flex flex-col items-center bg-backgroundBoxBox border border-borderHighlighted rounded-borderExtraRoundness px-6 py-4 transition-all duration-700 delay-200 ${visible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}>
-          <span className="text-foregroundGrey text-xs font-bold uppercase tracking-wider">Peak Rating</span>
-          <span className="text-4xl font-extrabold text-foregroundHighlighted font-mono">{peakRating}</span>
+
+        {/* Peak rating */}
+        <div className="glass-card rounded-[12px] px-5 py-4 flex flex-col items-center min-w-[100px] border-accent/20">
+          <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Peak Rating</span>
+          <span className="text-3xl font-extrabold font-mono gradient-gold-text mt-1">
+            {peakRating}
+          </span>
           {peakDate && (
-            <span className="text-foregroundGrey text-xs">{MONTH_NAMES[peakDate.getUTCMonth()]} {peakDate.getUTCFullYear()}</span>
+            <span className="text-foregroundGrey/30 text-[9px] mt-0.5">
+              {MONTH_NAMES[peakDate.getUTCMonth()]} {peakDate.getUTCFullYear()}
+            </span>
           )}
         </div>
       </div>
 
-      {/* Mini rating chart */}
+      {/* Rating journey chart */}
       {validRatings.length > 2 && (
-        <div className={`w-full max-w-md transition-all duration-700 delay-300 ${visible ? 'opacity-100' : 'opacity-0'}`}>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-foregroundGrey text-xs font-bold uppercase tracking-wider">Rating Journey</span>
+        <div
+          className="w-full max-w-md glass-card rounded-[12px] p-4"
+          style={{
+            opacity: visible ? 1 : 0,
+            transition: 'opacity 0.6s ease 0.2s',
+          }}
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Rating Journey</span>
             <span className={`text-xs font-bold ${ratingChange >= 0 ? 'text-winGreen' : 'text-lossRed'}`}>
-              {ratingChange >= 0 ? '+' : ''}{ratingChange} this year
+              {ratingChange >= 0 ? '↑' : '↓'} {Math.abs(ratingChange)}
             </span>
           </div>
-          <svg viewBox="0 0 300 80" className="w-full h-20" preserveAspectRatio="none">
+
+          <svg viewBox="0 0 300 100" className="w-full h-24" preserveAspectRatio="none">
             <defs>
-              <linearGradient id="ratingGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#D4A843" stopOpacity="0.4" />
-                <stop offset="100%" stopColor="#D4A843" stopOpacity="0" />
+              <linearGradient id="ratingChartGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#D4A843" stopOpacity="0.35" />
+                <stop offset="100%" stopColor="#D4A843" stopOpacity="0.02" />
               </linearGradient>
             </defs>
             {(() => {
-              const range = maxRating - minRating || 1;
               const points = ratingByMonth
-                .map((r, i) => r !== null ? { x: (i / 11) * 300, y: 80 - ((r - minRating) / range) * 70 } : null)
+                .map((r, i) => r !== null ? { x: (i / 11) * 300, y: 95 - ((r - minRating) / range) * 75 } : null)
                 .filter((p): p is { x: number; y: number } => p !== null);
 
               if (points.length < 2) return null;
+
               const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
-              const areaD = `${pathD} L ${points[points.length - 1]!.x} 80 L ${points[0]!.x} 80 Z`;
+              const areaD = `${pathD} L ${points[points.length - 1].x} 95 L ${points[0].x} 95 Z`;
 
               return (
                 <>
-                  <path d={areaD} fill="url(#ratingGrad)" />
-                  <path d={pathD} fill="none" stroke="#D4A843" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  {/* Area fill */}
+                  <path
+                    d={areaD}
+                    fill="url(#ratingChartGrad)"
+                    style={{
+                      transition: 'all 1.5s ease-out',
+                      opacity: chartVisible ? 1 : 0,
+                    }}
+                  />
+                  {/* Line */}
+                  <path
+                    d={pathD}
+                    fill="none"
+                    stroke="#D4A843"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{
+                      transition: 'all 1.5s ease-out',
+                      strokeDasharray: chartVisible ? '1000' : '0',
+                      strokeDashoffset: chartVisible ? '0' : '1000',
+                    }}
+                  />
+                  {/* Dots */}
                   {points.map((p, i) => (
-                    <circle key={i} cx={p.x} cy={p.y} r="3" fill="#D4A843" />
+                    <circle
+                      key={i}
+                      cx={p.x} cy={p.y} r="3.5"
+                      fill="#D4A843"
+                      className="transition-all duration-500"
+                      style={{
+                        opacity: chartVisible ? 1 : 0,
+                        transitionDelay: `${i * 60}ms`,
+                      }}
+                    />
                   ))}
+                  {/* Start/end labels */}
+                  {chartVisible && (
+                    <>
+                      <text x={points[0].x - 15} y={points[0].y - 8} fill="#8B949E" fontSize="8" fontFamily="monospace">
+                        {startRating}
+                      </text>
+                      <text x={points[points.length - 1].x + 5} y={points[points.length - 1].y - 8} fill="#8B949E" fontSize="8" fontFamily="monospace">
+                        {endRating}
+                      </text>
+                    </>
+                  )}
                 </>
               );
             })()}
           </svg>
-          <div className="flex justify-between text-foregroundGrey text-[10px]">
-            <span>{startRating}</span>
-            <span>{endRating}</span>
+
+          <div className="flex justify-between text-foregroundGrey/20 text-[8px] mt-1 font-mono">
+            <span>Jan</span>
+            <span>Jun</span>
+            <span>Dec</span>
           </div>
         </div>
       )}
+
+      {/* Flavor text */}
+      <p
+        className="text-foregroundGrey/30 text-xs italic max-w-xs"
+        style={{
+          opacity: visible ? 1 : 0,
+          transition: 'opacity 0.6s ease 0.4s',
+        }}
+      >
+        {longestWinStreak >= 10
+          ? 'Ten in a row. You were absolutely unstoppable.'
+          : longestWinStreak >= 5
+            ? 'Five straight wins — someone was on fire.'
+            : 'Every streak starts somewhere. Keep climbing.'}
+      </p>
     </div>
   );
 }
