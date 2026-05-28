@@ -33,11 +33,11 @@ export default function ChapterBestWin({ metrics }: Props) {
   const hasBestWin = bestWinOpponentRating > 0;
 
   return (
-    <div className="flex flex-col items-center justify-center h-full w-full gap-6 px-6 py-8 text-center">
+    <div className="flex flex-col items-center justify-center h-full w-full gap-8 px-6 py-10 text-center">
       {/* Header */}
-      <div className="flex flex-col gap-1">
-        <span className="text-foregroundGrey/50 text-[10px] font-bold uppercase tracking-[0.2em]">Your Finest Hour</span>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold leading-tight">
+      <div className="flex flex-col gap-2">
+        <span className="text-foregroundGrey/80 text-xs font-bold uppercase tracking-[0.2em]">Your Finest Hour</span>
+        <h1 className="font-display text-4xl sm:text-5xl font-bold leading-tight">
           {hasBestWin ? (
             <>You beat a{' '}
               <span className="gradient-gold-text"><AnimatedNumber target={bestWinOpponentRating} /></span>
@@ -52,7 +52,7 @@ export default function ChapterBestWin({ metrics }: Props) {
       {/* Trophy card */}
       {hasBestWin && (
         <div
-          className="glass-card-strong rounded-[16px] px-8 py-7 flex flex-col items-center gap-4 max-w-xs mx-auto relative overflow-hidden"
+          className="glass-card-strong rounded-[16px] px-9 py-8 flex flex-col items-center gap-5 max-w-sm mx-auto relative overflow-hidden"
           style={{
             opacity: visible ? 1 : 0,
             transform: visible ? 'scale(1)' : 'scale(0.9)',
@@ -67,18 +67,18 @@ export default function ChapterBestWin({ metrics }: Props) {
 
           {/* Trophy icon */}
           <div className="relative" style={{ animation: 'trophy-wobble 4s ease-in-out infinite' }}>
-            <span className="text-5xl">🏆</span>
+            <span className="text-6xl">🏆</span>
           </div>
 
           <div className="flex flex-col items-center gap-1 relative">
-            <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Best Win — Opponent Rating</span>
-            <span className="text-5xl font-extrabold gradient-gold-text font-mono">
+            <span className="text-foregroundGrey/70 text-[11px] font-bold uppercase tracking-[0.15em]">Best Win — Opponent Rating</span>
+            <span className="text-6xl font-extrabold gradient-gold-text font-mono">
               {bestWinOpponentRating}
             </span>
           </div>
 
           {date && (
-            <span className="text-foregroundGrey/50 text-xs">
+            <span className="text-foregroundGrey/80 text-sm">
               {MONTH_NAMES[date.getUTCMonth()]} {date.getUTCDate()}, {date.getUTCFullYear()}
             </span>
           )}
@@ -88,7 +88,7 @@ export default function ChapterBestWin({ metrics }: Props) {
               href={bestWinUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-accent/80 hover:text-accent text-xs font-bold transition-colors flex items-center gap-1.5 group mt-1"
+              className="text-accent hover:text-accent-hover text-sm font-bold transition-colors flex items-center gap-1.5 group mt-1"
             >
               <span>View this game</span>
               <span className="group-hover:translate-x-0.5 transition-transform">→</span>
@@ -102,25 +102,25 @@ export default function ChapterBestWin({ metrics }: Props) {
 
       {/* Secondary stats */}
       <div
-        className="flex gap-3 flex-wrap justify-center"
+        className="flex gap-4 flex-wrap justify-center"
         style={{
           opacity: visible ? 1 : 0,
           transition: 'all 0.6s ease 0.3s',
         }}
       >
-        <div className="glass-card rounded-[10px] px-4 py-3 flex flex-col items-center min-w-[90px]">
-          <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Peak Rating</span>
-          <span className="text-xl font-extrabold gradient-gold-text font-mono">{peakRating}</span>
+        <div className="glass-card rounded-[12px] px-5 py-4 flex flex-col items-center min-w-[110px]">
+          <span className="text-foregroundGrey/70 text-[11px] font-bold uppercase tracking-[0.15em]">Peak Rating</span>
+          <span className="text-2xl font-extrabold gradient-gold-text font-mono">{peakRating}</span>
         </div>
-        <div className="glass-card rounded-[10px] px-4 py-3 flex flex-col items-center min-w-[90px]">
-          <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Total Wins</span>
-          <span className="text-xl font-extrabold text-winGreen font-mono">{wins.toLocaleString()}</span>
+        <div className="glass-card rounded-[12px] px-5 py-4 flex flex-col items-center min-w-[110px]">
+          <span className="text-foregroundGrey/70 text-[11px] font-bold uppercase tracking-[0.15em]">Total Wins</span>
+          <span className="text-2xl font-extrabold text-winGreen font-mono">{wins.toLocaleString()}</span>
         </div>
       </div>
 
       {/* Flavor text */}
       <p
-        className="text-foregroundGrey/30 text-xs italic max-w-xs"
+        className="text-foregroundGrey/50 text-sm italic max-w-sm"
         style={{
           opacity: visible ? 1 : 0,
           transition: 'opacity 0.6s ease 0.4s',

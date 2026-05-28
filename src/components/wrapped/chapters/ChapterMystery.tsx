@@ -39,28 +39,28 @@ export default function ChapterMystery({ metrics }: Props) {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center h-full w-full gap-6 px-6 py-8 text-center">
+    <div className="flex flex-col items-center justify-center h-full w-full gap-8 px-6 py-10 text-center">
       {/* Header */}
       <div
-        className="flex flex-col gap-1"
+        className="flex flex-col gap-2"
         style={{
           opacity: visible ? 1 : 0,
           transform: visible ? 'translateY(0)' : 'translateY(-10px)',
           transition: 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
-        <span className="text-foregroundGrey/50 text-[10px] font-bold uppercase tracking-[0.2em]">Final Reveal</span>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold">
+        <span className="text-foregroundGrey/80 text-xs font-bold uppercase tracking-[0.2em]">Final Reveal</span>
+        <h1 className="font-display text-4xl sm:text-5xl font-bold">
           <span className="gradient-gold-text">Mystery</span> Feature
         </h1>
-        <p className="text-foregroundGrey/50 text-xs max-w-xs mx-auto">
+        <p className="text-foregroundGrey/80 text-sm max-w-sm mx-auto">
           Tap a card to reveal your hidden stat.
         </p>
       </div>
 
       {/* Stat cards grid */}
       <div
-        className="grid grid-cols-2 gap-3 w-full max-w-sm"
+        className="grid grid-cols-2 gap-4 w-full max-w-md"
         style={{
           opacity: visible ? 1 : 0,
           transform: visible ? 'translateY(0)' : 'translateY(16px)',
@@ -74,7 +74,7 @@ export default function ChapterMystery({ metrics }: Props) {
               e.stopPropagation();
               toggleReveal(stat.id);
             }}
-            className={`relative h-28 rounded-[14px] flex flex-col items-center justify-center p-4 transition-all duration-500 overflow-hidden ${
+            className={`relative h-32 rounded-[16px] flex flex-col items-center justify-center p-5 transition-all duration-500 overflow-hidden ${
               revealed[stat.id]
                 ? 'glass-card-strong border-accent/30'
                 : 'glass-card hover:border-accent/20 hover:scale-[1.02] active:scale-[0.97]'
@@ -102,13 +102,13 @@ export default function ChapterMystery({ metrics }: Props) {
 
             {revealed[stat.id] ? (
               <div className="flex flex-col items-center gap-1.5 animate-scale-in">
-                <span className="text-lg">{stat.icon}</span>
-                <span className="text-foreground font-bold text-sm">{stat.value}</span>
+                <span className="text-xl">{stat.icon}</span>
+                <span className="text-foreground font-bold text-base">{stat.value}</span>
               </div>
             ) : (
               <div className="flex flex-col items-center gap-2">
                 <span className="text-foregroundGrey/30 text-2xl">?</span>
-                <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">{stat.title}</span>
+                <span className="text-foregroundGrey/70 text-[11px] font-bold uppercase tracking-[0.15em]">{stat.title}</span>
               </div>
             )}
 
@@ -126,7 +126,7 @@ export default function ChapterMystery({ metrics }: Props) {
           className="animate-scale-in"
           style={{ animationDelay: '0.3s' }}
         >
-          <p className="text-accent/60 text-[10px] font-bold uppercase tracking-[0.2em]">
+          <p className="text-accent/60 text-xs font-bold uppercase tracking-[0.2em]">
             ✨ All stats revealed! That&apos;s a wrap. ✨
           </p>
         </div>

@@ -41,11 +41,11 @@ export default function ChapterStreaks({ metrics }: Props) {
   const range = maxRating - minRating || 1;
 
   return (
-    <div className="flex flex-col items-center justify-center h-full w-full gap-6 px-6 py-8 text-center">
+    <div className="flex flex-col items-center justify-center h-full w-full gap-8 px-6 py-10 text-center">
       {/* Header */}
-      <div className="flex flex-col gap-1">
-        <span className="text-foregroundGrey/50 text-[10px] font-bold uppercase tracking-[0.2em]">Highs & Lows</span>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold leading-tight">
+      <div className="flex flex-col gap-2">
+        <span className="text-foregroundGrey/80 text-xs font-bold uppercase tracking-[0.2em]">Highs & Lows</span>
+        <h1 className="font-display text-4xl sm:text-5xl font-bold leading-tight">
           Best Streak:{' '}
           <span className="gradient-gold-text"><AnimatedNumber target={longestWinStreak} /> wins</span>
         </h1>
@@ -53,7 +53,7 @@ export default function ChapterStreaks({ metrics }: Props) {
 
       {/* Streak cards */}
       <div
-        className="flex gap-3 flex-wrap justify-center"
+        className="flex gap-4 flex-wrap justify-center"
         style={{
           opacity: visible ? 1 : 0,
           transform: visible ? 'scale(1)' : 'scale(0.95)',
@@ -61,49 +61,50 @@ export default function ChapterStreaks({ metrics }: Props) {
         }}
       >
         {/* Win streak */}
-        <div className="glass-card rounded-[12px] px-5 py-4 flex flex-col items-center min-w-[100px]">
-          <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Best Win Streak</span>
-          <span className="text-3xl font-extrabold font-mono text-winGreen mt-1">
+        <div className="glass-card rounded-[14px] px-6 py-5 flex flex-col items-center min-w-[120px]">
+          <span className="text-foregroundGrey/70 text-[11px] font-bold uppercase tracking-[0.15em]">Best Win Streak</span>
+          <span className="text-4xl font-extrabold font-mono text-winGreen mt-1">
             {longestWinStreak}
           </span>
-          <span className="text-foregroundGrey/30 text-[9px] mt-0.5">in a row</span>
+          <span className="text-foregroundGrey/60 text-[11px] mt-0.5">in a row</span>
         </div>
 
         {/* Loss streak */}
-        <div className="glass-card rounded-[12px] px-5 py-4 flex flex-col items-center min-w-[100px]">
-          <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Worst Loss Streak</span>
-          <span className="text-3xl font-extrabold font-mono text-lossRed mt-1">
+        <div className="glass-card rounded-[14px] px-6 py-5 flex flex-col items-center min-w-[120px]">
+          <span className="text-foregroundGrey/70 text-[11px] font-bold uppercase tracking-[0.15em]">Worst Loss Streak</span>
+          <span className="text-4xl font-extrabold font-mono text-lossRed mt-1">
             {longestLossStreak}
           </span>
-          <span className="text-foregroundGrey/30 text-[9px] mt-0.5">in a row</span>
+          <span className="text-foregroundGrey/60 text-[11px] mt-0.5">in a row</span>
         </div>
 
         {/* Peak rating */}
-        <div className="glass-card rounded-[12px] px-5 py-4 flex flex-col items-center min-w-[100px] border-accent/20">
-          <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Peak Rating</span>
-          <span className="text-3xl font-extrabold font-mono gradient-gold-text mt-1">
+        <div className="glass-card rounded-[14px] px-6 py-5 flex flex-col items-center min-w-[120px] border-accent/20">
+          <span className="text-foregroundGrey/70 text-[11px] font-bold uppercase tracking-[0.15em]">Peak Rating</span>
+          <span className="text-4xl font-extrabold font-mono gradient-gold-text mt-1">
             {peakRating}
           </span>
           {peakDate && (
-            <span className="text-foregroundGrey/30 text-[9px] mt-0.5">
+            <span className="text-foregroundGrey/60 text-[11px] mt-0.5">
               {MONTH_NAMES[peakDate.getUTCMonth()]} {peakDate.getUTCFullYear()}
             </span>
           )}
         </div>
+
       </div>
 
       {/* Rating journey chart */}
       {validRatings.length > 2 && (
         <div
-          className="w-full max-w-md glass-card rounded-[12px] p-4"
+          className="w-full max-w-lg glass-card rounded-[14px] p-5"
           style={{
             opacity: visible ? 1 : 0,
             transition: 'opacity 0.6s ease 0.2s',
           }}
         >
           <div className="flex items-center justify-between mb-3">
-            <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Rating Journey</span>
-            <span className={`text-xs font-bold ${ratingChange >= 0 ? 'text-winGreen' : 'text-lossRed'}`}>
+            <span className="text-foregroundGrey/80 text-[11px] font-bold uppercase tracking-[0.15em]">Rating Journey</span>
+            <span className={`text-sm font-bold ${ratingChange >= 0 ? 'text-winGreen' : 'text-lossRed'}`}>
               {ratingChange >= 0 ? '↑' : '↓'} {Math.abs(ratingChange)}
             </span>
           </div>
@@ -179,7 +180,7 @@ export default function ChapterStreaks({ metrics }: Props) {
             })()}
           </svg>
 
-          <div className="flex justify-between text-foregroundGrey/20 text-[8px] mt-1 font-mono">
+          <div className="flex justify-between text-foregroundGrey/50 text-[10px] mt-1 font-mono">
             <span>Jan</span>
             <span>Jun</span>
             <span>Dec</span>
@@ -189,7 +190,7 @@ export default function ChapterStreaks({ metrics }: Props) {
 
       {/* Flavor text */}
       <p
-        className="text-foregroundGrey/30 text-xs italic max-w-xs"
+        className="text-foregroundGrey/50 text-sm italic max-w-sm"
         style={{
           opacity: visible ? 1 : 0,
           transition: 'opacity 0.6s ease 0.4s',

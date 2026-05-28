@@ -25,22 +25,22 @@ export default function WrappedPage() {
     platform: Platform | 'both',
     year: number
   ) => {
-    // ── Prime Audio Loop ───────────────────────────────────────────────────
+    // ── Start Audio Playback Immediately (inside user gesture tick) ────────
     try {
-      const audioObj = new Audio('https://cdn.chessigma.dev/sounds/wrapped/symbolism.mp3');
+      const songs = [
+        '/sounds/Music/DEAF KEV - Invincible [NCS Release].mp3',
+        '/sounds/Music/Janji, Johnning - Heroes Tonight (feat. Johnning) [NCS Release].mp3',
+      ];
+      const pick = songs[Math.floor(Math.random() * songs.length)];
+      const audioObj = new Audio(pick);
       audioObj.loop = true;
-      audioObj.volume = 0; // prime silently first
-      
+      audioObj.volume = 0.3; // Set target volume directly
+
       const playPromise = audioObj.play();
       if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            audioObj.pause();
-            audioObj.volume = 0.3; // set target volume
-          })
-          .catch(err => {
-            console.log('[Wrapped Audio] Silent play failed during priming:', err);
-          });
+        playPromise.catch(err => {
+          console.warn('[Wrapped Audio] Initial play failed inside gesture tick:', err);
+        });
       }
       setAudio(audioObj);
     } catch (e) {

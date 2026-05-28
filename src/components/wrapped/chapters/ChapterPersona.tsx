@@ -38,25 +38,25 @@ export default function ChapterPersona({ persona, confidence, metrics }: Props) 
   const confidencePct = Math.round(confidence * 100);
 
   return (
-    <div className="flex flex-col items-center justify-center h-full w-full gap-5 px-6 py-8 text-center">
+    <div className="flex flex-col items-center justify-center h-full w-full gap-6 px-6 py-10 text-center">
       {/* Header */}
       <div
-        className="flex flex-col gap-1"
+        className="flex flex-col gap-2"
         style={{
           opacity: visible ? 1 : 0,
           transform: visible ? 'translateY(0)' : 'translateY(-10px)',
           transition: 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
-        <span className="text-foregroundGrey/50 text-[10px] font-bold uppercase tracking-[0.2em]">Your Chess Persona</span>
-        <p className="text-foregroundGrey/40 text-xs">
+        <span className="text-foregroundGrey/80 text-xs font-bold uppercase tracking-[0.2em]">Your Chess Persona</span>
+        <p className="text-foregroundGrey/70 text-sm">
           Based on {metrics.totalGames.toLocaleString()} games this year
         </p>
       </div>
 
       {/* Flip card */}
       <div
-        className="perspective-1000 w-56 h-72 cursor-pointer"
+        className="perspective-1000 w-64 h-80 cursor-pointer"
         onClick={() => setFlipped(f => !f)}
         style={{
           opacity: visible ? 1 : 0,
@@ -73,7 +73,7 @@ export default function ChapterPersona({ persona, confidence, metrics }: Props) 
         >
           {/* Front - Persona Card */}
           <div
-            className="absolute inset-0 rounded-[16px] flex flex-col items-center justify-center gap-4 p-6 overflow-hidden"
+            className="absolute inset-0 rounded-[16px] flex flex-col items-center justify-center gap-5 p-7 overflow-hidden"
             style={{
               backfaceVisibility: 'hidden',
               background: `linear-gradient(145deg, ${persona.gradient[0]}, ${persona.gradient[1]})`,
@@ -95,7 +95,7 @@ export default function ChapterPersona({ persona, confidence, metrics }: Props) 
             />
 
             {/* Portrait */}
-            <div className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-white/30 shadow-lg bg-black/20 flex items-center justify-center">
+            <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-white/30 shadow-lg bg-black/20 flex items-center justify-center">
               <img
                 src={PERSONA_GM_IMAGE[persona.id] ?? '/images/personas/default.png'}
                 alt={persona.name}
@@ -106,17 +106,17 @@ export default function ChapterPersona({ persona, confidence, metrics }: Props) 
                   if (fb) fb.style.display = 'flex';
                 }}
               />
-              <span className="persona-emoji-fallback text-4xl hidden drop-shadow-lg">{persona.emoji}</span>
+              <span className="persona-emoji-fallback text-5xl hidden drop-shadow-lg">{persona.emoji}</span>
             </div>
 
             <div className="flex flex-col gap-1 relative z-10">
-              <span className="text-white/50 text-[9px] font-bold uppercase tracking-[0.15em]">You are</span>
-              <h2 className="font-display text-2xl font-bold text-white">{persona.name}</h2>
-              <p className="text-white/60 text-sm italic">&ldquo;{persona.tagline}&rdquo;</p>
+              <span className="text-white/50 text-[11px] font-bold uppercase tracking-[0.15em]">You are</span>
+              <h2 className="font-display text-3xl font-bold text-white">{persona.name}</h2>
+              <p className="text-white/60 text-base italic">&ldquo;{persona.tagline}&rdquo;</p>
             </div>
 
             <div className="absolute bottom-3 right-3">
-              <span className="text-white/20 text-[9px]">tap to flip</span>
+              <span className="text-white/20 text-[11px]">tap to flip</span>
             </div>
           </div>
 
@@ -127,7 +127,7 @@ export default function ChapterPersona({ persona, confidence, metrics }: Props) 
           >
             <div className="flex flex-col items-center gap-3">
               <span className="text-6xl opacity-20 select-none">♛</span>
-              <span className="text-foregroundGrey/20 text-[10px] font-mono tracking-[0.3em] uppercase">The Chess Room</span>
+              <span className="text-foregroundGrey/20 text-xs font-mono tracking-[0.3em] uppercase">The Chess Room</span>
             </div>
           </div>
         </div>
@@ -142,15 +142,15 @@ export default function ChapterPersona({ persona, confidence, metrics }: Props) 
           transition: 'all 0.7s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
-        <p className="text-foreground/70 text-sm leading-relaxed">{persona.description}</p>
+        <p className="text-foreground/90 text-base leading-relaxed font-medium">{persona.description}</p>
 
         {/* Confidence meter */}
-        <div className="glass-card rounded-[10px] p-4">
+        <div className="glass-card rounded-[12px] p-5">
           <div className="flex justify-between items-center mb-2">
-            <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Match Confidence</span>
-            <span className="text-accent font-bold text-sm font-mono">{confidencePct}%</span>
+            <span className="text-foregroundGrey/70 text-[11px] font-bold uppercase tracking-[0.15em]">Match Confidence</span>
+            <span className="text-accent font-bold text-base font-mono">{confidencePct}%</span>
           </div>
-          <div className="h-2.5 w-full bg-background/30 rounded-full overflow-hidden">
+          <div className="h-3 w-full bg-background/30 rounded-full overflow-hidden">
             <div
               className="h-full rounded-full transition-all duration-1200 ease-out relative overflow-hidden"
               style={{
@@ -170,7 +170,7 @@ export default function ChapterPersona({ persona, confidence, metrics }: Props) 
             </div>
           </div>
           {confidencePct < 60 && (
-            <p className="text-foregroundGrey/40 text-[10px] mt-2">
+            <p className="text-foregroundGrey/40 text-xs mt-2">
               You were also close to being <em>The Chaos Agent</em>. Just saying.
             </p>
           )}

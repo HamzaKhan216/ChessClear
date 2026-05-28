@@ -64,17 +64,56 @@ export default function WrappedSlideshow({ session, onReset, audio }: Props) {
     setShowHint(false);
   }, [current]);
 
-  // Play audio loop
+  // Play audio on mount with a recovery mechanism for browser autoplay block / hot-reload
+  useEffect(() => {
+    if (!audio) return;
+
+    let isPlayRequested = true;
+
+    const startPlayback = () => {
+      if (!isPlayRequested || audio.muted) return;
+      
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(err => {
+          console.log('[Wrapped Slideshow] Playback blocked, waiting for user interaction:', err);
+          
+          // One-time listeners to resume playback on user interaction
+          const resumeAudio = () => {
+            if (isPlayRequested && !audio.muted) {
+              audio.play()
+                .then(() => cleanupListeners())
+                .catch(e => console.log('[Wrapped Slideshow] Resume failed:', e));
+            }
+          };
+          
+          const cleanupListeners = () => {
+            window.removeEventListener('click', resumeAudio);
+            window.removeEventListener('touchstart', resumeAudio);
+            window.removeEventListener('keydown', resumeAudio);
+          };
+
+          window.addEventListener('click', resumeAudio, { once: true });
+          window.addEventListener('touchstart', resumeAudio, { once: true });
+          window.addEventListener('keydown', resumeAudio, { once: true });
+        });
+      }
+    };
+
+    startPlayback();
+
+    // Do NOT pause the audio in cleanup! This allows the music to keep playing
+    // across slideshow hot-reloads/development edits without being blocked by browser.
+    // The parent WrappedPage will pause the audio when the user exits the slideshow.
+    return () => {
+      isPlayRequested = false;
+    };
+  }, [audio]);
+
+  // Sync mute state without restarting playback
   useEffect(() => {
     if (!audio) return;
     audio.muted = isMuted;
-    const playPromise = audio.play();
-    if (playPromise !== undefined) {
-      playPromise.catch(err => {
-        console.log('[Wrapped Slideshow] Playback failed/blocked:', err);
-      });
-    }
-    return () => { audio.pause(); };
   }, [audio, isMuted]);
 
   const toggleMute = useCallback(() => {
@@ -173,7 +212,7 @@ export default function WrappedSlideshow({ session, onReset, audio }: Props) {
 
         {/* Chapter indicator */}
         {isChapter && (
-          <div className="text-foregroundGrey/40 text-[10px] font-mono tracking-wider mx-2 shrink-0">
+          <div className="text-foregroundGrey/70 text-[10px] font-mono tracking-wider mx-2 shrink-0">
             {String(current + 1).padStart(2, '0')}/{String(TOTAL_CHAPTERS - 1).padStart(2, '0')}
           </div>
         )}
@@ -198,7 +237,7 @@ export default function WrappedSlideshow({ session, onReset, audio }: Props) {
             transition: 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s',
           }}
         >
-          <span className="text-foregroundGrey/50 text-[10px] font-bold uppercase tracking-[0.2em]">
+          <span className="text-foregroundGrey/80 text-[11px] font-bold uppercase tracking-[0.2em]">
             {CHAPTER_SUBTITLES[current]}
           </span>
         </div>
@@ -240,8 +279,8 @@ export default function WrappedSlideshow({ session, onReset, audio }: Props) {
         {current === 3 && <ChapterStreaks key="ch3" metrics={metrics} />}
         {current === 4 && <ChapterNightOwl key="ch4" metrics={metrics} />}
         {current === 5 && <ChapterBestWin key="ch5" metrics={metrics} />}
-        {current === 6 && <ChapterPersona key="ch6" persona={persona} confidence={confidence} metrics={metrics} />}
-        {current === 7 && <ChapterSoulmate key="ch7" metrics={metrics} />}
+        {current === 6 && <ChapterSoulmate key="ch6" metrics={metrics} />}
+        {current === 7 && <ChapterPersona key="ch7" persona={persona} confidence={confidence} metrics={metrics} />}
         {current === 8 && <ChapterMystery key="ch8" metrics={metrics} />}
         {isShareScreen && <WrappedShareCard key="share" session={session} onReset={onReset} />}
       </div>
@@ -286,7 +325,7 @@ export default function WrappedSlideshow({ session, onReset, audio }: Props) {
 
           {/* "Tap to continue" hint */}
           <div className="flex flex-col items-center">
-            <span className="text-foregroundGrey/30 text-[9px] font-mono tracking-widest uppercase">
+            <span           className="text-foregroundGrey/60 text-[9px] font-mono tracking-widest uppercase">
               {showHint ? 'tap anywhere' : `${current + 1} / ${TOTAL_CHAPTERS - 1}`}
             </span>
           </div>
@@ -311,7 +350,7 @@ export default function WrappedSlideshow({ session, onReset, audio }: Props) {
             transition: 'opacity 0.8s ease',
           }}
         >
-          <span className="text-foregroundGrey/40 text-[9px] font-mono tracking-wider">
+          <span className="text-foregroundGrey/70 text-[9px] font-mono tracking-wider">
             ←  space  →
           </span>
         </div>

@@ -113,12 +113,12 @@ export default function WrappedLoader({ progress, username, year }: Props) {
 
       {/* ── Loading Title ── */}
       <div className="relative z-10 flex flex-col items-center gap-2 mb-8">
-        <h2 className="font-display text-3xl font-bold">
+        <h2 className="font-display text-4xl font-bold">
           <span className="gradient-gold-text">
             {username}&apos;s {year} Wrapped
           </span>
         </h2>
-        <p className="text-foregroundGrey text-base">
+        <p className="text-foregroundGrey/90 text-lg font-medium">
           {MESSAGES[msgIndex]}{dots}
         </p>
       </div>
@@ -147,7 +147,7 @@ export default function WrappedLoader({ progress, username, year }: Props) {
         </div>
 
         <div className="flex justify-between items-center">
-          <span className="text-foregroundGrey/60 text-[10px] font-bold uppercase tracking-widest">
+          <span className="text-foregroundGrey/80 text-[10px] font-bold uppercase tracking-widest">
             Fetching games
           </span>
           <span className="text-accent font-mono text-sm font-bold tabular-nums">
@@ -162,7 +162,7 @@ export default function WrappedLoader({ progress, username, year }: Props) {
           className="w-1.5 h-1.5 rounded-full animate-pulse"
           style={{ backgroundColor: '#D4A843' }}
         />
-        <span className="text-foregroundGrey/40 text-[10px] font-mono">
+        <span className="text-foregroundGrey/70 text-[10px] font-mono">
           {progress < 30 ? '⬡ fetching games' :
            progress < 60 ? '⬡ computing metrics' :
            progress < 90 ? '⬡ analyzing persona' :

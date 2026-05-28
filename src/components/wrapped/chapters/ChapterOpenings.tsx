@@ -27,25 +27,25 @@ export default function ChapterOpenings({ metrics }: Props) {
   return (
     <div className="flex flex-col items-center justify-center h-full w-full gap-8 px-6 py-10 text-center">
       {/* Header */}
-      <div className="flex flex-col gap-2">
-        <span className="text-foregroundGrey/50 text-[10px] font-bold uppercase tracking-[0.2em]">Your Chess DNA</span>
+      <div className="flex flex-col gap-3">
+        <span className="text-foregroundGrey/80 text-xs font-bold uppercase tracking-[0.2em]">Your Chess DNA</span>
         <h1 className="font-display text-4xl sm:text-5xl font-bold leading-tight">
           Your Go-To <span className="gradient-gold-text">Openings</span>
         </h1>
-        <p className="text-foregroundGrey/50 text-xs max-w-xs mx-auto">
+        <p className="text-foregroundGrey/80 text-sm max-w-sm mx-auto">
           The openings that defined your year.
         </p>
       </div>
 
       {/* Opening bars */}
-      <div className="w-full max-w-md flex flex-col gap-5">
+      <div className="w-full max-w-lg flex flex-col gap-5">
         {top3.map((opening, i) => {
           const pct = (opening.count / maxCount) * 100;
           const winPct = Math.round((opening.wins / opening.count) * 100);
           return (
             <div
               key={opening.eco}
-              className="glass-card rounded-[12px] p-4 flex flex-col gap-2"
+              className="glass-card rounded-[14px] p-5 flex flex-col gap-3"
               style={{
                 opacity: visible ? 1 : 0,
                 transform: visible ? 'translateX(0)' : 'translateX(-20px)',
@@ -53,22 +53,22 @@ export default function ChapterOpenings({ metrics }: Props) {
                 transitionDelay: `${i * 0.15}s`,
               }}
             >
-              <div className="flex items-center gap-3">
-                <span className="text-xl">{RANK_ICONS[i]}</span>
+              <div className="flex items-center gap-4">
+                <span className="text-2xl">{RANK_ICONS[i]}</span>
                 <div className="flex-1 min-w-0 text-left">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-foreground font-bold text-sm truncate">{opening.name}</span>
-                    <span className="text-foregroundGrey/40 text-[10px] font-mono shrink-0">{opening.eco}</span>
+                    <span className="text-foreground font-bold text-base truncate">{opening.name}</span>
+                    <span className="text-foregroundGrey/70 text-xs font-mono shrink-0">{opening.eco}</span>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <span className="text-foreground font-mono text-sm font-bold">{opening.count}</span>
-                  <span className="text-foregroundGrey/40 text-[10px] ml-1">games</span>
+                  <span className="text-foreground font-mono text-base font-bold">{opening.count}</span>
+                  <span className="text-foregroundGrey/70 text-xs ml-1">games</span>
                 </div>
               </div>
 
               {/* Progress bar */}
-              <div className="h-2 w-full bg-background/30 rounded-full overflow-hidden">
+              <div className="h-3 w-full bg-background/30 rounded-full overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-1000 ease-out relative overflow-hidden"
                   style={{
@@ -92,9 +92,9 @@ export default function ChapterOpenings({ metrics }: Props) {
               </div>
 
               {/* Win rate */}
-              <div className="flex justify-between text-xs">
+              <div className="flex justify-between text-sm">
                 <span className="text-winGreen font-bold">{winPct}% win rate</span>
-                <span className="text-foregroundGrey/40">{opening.wins}W / {opening.draws}D / {opening.losses}L</span>
+                <span className="text-foregroundGrey/70">{opening.wins}W / {opening.draws}D / {opening.losses}L</span>
               </div>
             </div>
           );
@@ -102,7 +102,7 @@ export default function ChapterOpenings({ metrics }: Props) {
       </div>
 
       {topOpenings.length > 3 && (
-        <p className="text-foregroundGrey/40 text-xs">
+        <p className="text-foregroundGrey/70 text-sm">
           +{topOpenings.length - 3} more openings played this year
         </p>
       )}

@@ -33,7 +33,7 @@ export default function WrappedEntry({ onSubmit }: Props) {
   // Typewriter effect for subtitle
   useEffect(() => {
     if (subtitleIndex < SUBTITLE_TEXT.length) {
-      const t = setTimeout(() => setSubtitleIndex(i => i + 1), 25);
+      const t = setTimeout(() => setSubtitleIndex(i => i + 1), 20);
       return () => clearTimeout(t);
     }
   }, [subtitleIndex]);
@@ -158,12 +158,12 @@ export default function WrappedEntry({ onSubmit }: Props) {
           </span>
         </div>
 
-        <h1 className="font-display text-5xl sm:text-7xl font-bold leading-tight">
+        <h1 className="font-display text-6xl sm:text-8xl font-bold leading-tight">
           <span className="gradient-gold-text">Chess Wrapped</span>
         </h1>
 
-        <div className="h-6 max-w-xs mx-auto">
-          <p className="text-foregroundGrey text-base sm:text-lg">
+        <div className="h-8 max-w-sm mx-auto">
+          <p className="text-foregroundGrey/90 text-lg sm:text-xl">
             {subtitleDisplay}
             {subtitleIndex < SUBTITLE_TEXT.length && (
               <span className="inline-block w-[2px] h-[1em] ml-0.5 align-middle" style={{
@@ -184,13 +184,13 @@ export default function WrappedEntry({ onSubmit }: Props) {
           transition: 'all 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s',
         }}
       >
-        <form onSubmit={handleSubmit} className="glass-card rounded-[16px] p-6 flex flex-col gap-5">
+        <form onSubmit={handleSubmit} className="glass-card rounded-[16px] p-7 flex flex-col gap-5">
           {/* Decorative top accent line */}
           <div className="w-12 h-[2px] bg-accent/60 mx-auto rounded-full" />
 
           {/* Platform selector */}
           <div className="flex flex-col gap-2">
-            <label className="text-foregroundGrey text-[10px] font-bold uppercase tracking-[0.15em]">
+            <label className="text-foregroundGrey/80 text-[10px] font-bold uppercase tracking-[0.15em]">
               Platform
             </label>
             <div className="flex flex-row gap-2 bg-[#161B22] p-1 rounded-[10px]">
@@ -200,7 +200,7 @@ export default function WrappedEntry({ onSubmit }: Props) {
                   type="button"
                   id={`platform-${p.value}`}
                   onClick={() => setPlatform(p.value)}
-                  className={`flex-1 py-2.5 text-sm font-bold rounded-[8px] transition-all duration-300 ease-out active:scale-95 flex items-center justify-center gap-1.5 ${
+                  className={`flex-1 py-3 text-base font-bold rounded-[8px] transition-all duration-300 ease-out active:scale-95 flex items-center justify-center gap-1.5 ${
                     platform === p.value
                       ? 'bg-accent text-background shadow-lg shadow-accent/20'
                       : 'text-foregroundGrey hover:text-foreground hover:bg-[#1C2333]'
@@ -215,7 +215,7 @@ export default function WrappedEntry({ onSubmit }: Props) {
 
           {/* Username */}
           <div className="flex flex-col gap-2">
-            <label htmlFor="wrapped-username" className="text-foregroundGrey text-[10px] font-bold uppercase tracking-[0.15em]">
+            <label htmlFor="wrapped-username" className="text-foregroundGrey/80 text-[10px] font-bold uppercase tracking-[0.15em]">
               Username
             </label>
             <div className="relative">
@@ -228,7 +228,7 @@ export default function WrappedEntry({ onSubmit }: Props) {
                 autoComplete="off"
                 autoCapitalize="off"
                 spellCheck={false}
-                className="w-full px-4 py-3 text-base font-bold rounded-[10px] outline-none text-foreground transition-all duration-300 placeholder:text-foregroundBlack/50 placeholder:font-normal bg-[#161B22] focus:bg-[#1C2333] focus:shadow-[inset_0_0_0_1px_rgba(212,168,67,0.3),0_0_12px_rgba(212,168,67,0.06)]"
+                className="w-full px-4 py-4 text-lg font-bold rounded-[10px] outline-none text-foreground transition-all duration-300 placeholder:text-foregroundBlack/50 placeholder:font-normal bg-[#161B22] focus:bg-[#1C2333] focus:shadow-[inset_0_0_0_1px_rgba(212,168,67,0.3),0_0_12px_rgba(212,168,67,0.06)]"
               />
               {username.length > 0 && (
                 <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -241,7 +241,7 @@ export default function WrappedEntry({ onSubmit }: Props) {
 
           {/* Year selector */}
           <div className="flex flex-col gap-2">
-            <label htmlFor="wrapped-year" className="text-foregroundGrey text-[10px] font-bold uppercase tracking-[0.15em]">
+            <label htmlFor="wrapped-year" className="text-foregroundGrey/80 text-[10px] font-bold uppercase tracking-[0.15em]">
               Year
             </label>
             <div className="flex gap-2">
@@ -251,7 +251,7 @@ export default function WrappedEntry({ onSubmit }: Props) {
                   type="button"
                   id={`year-${y}`}
                   onClick={() => setYear(y)}
-                  className={`flex-1 py-2.5 text-sm font-bold rounded-[8px] transition-all duration-300 ease-out active:scale-95 ${
+                  className={`flex-1 py-3 text-base font-bold rounded-[8px] transition-all duration-300 ease-out active:scale-95 ${
                     year === y
                       ? 'bg-accent text-background shadow-lg shadow-accent/20'
                       : 'bg-[#161B22] text-foregroundGrey hover:text-foreground hover:bg-[#1C2333]'
@@ -267,7 +267,7 @@ export default function WrappedEntry({ onSubmit }: Props) {
           <button
             id="wrapped-submit"
             type="submit"
-            className="relative w-full h-13 cursor-pointer rounded-[10px] text-lg font-extrabold bg-accent text-background hover:bg-accent-hover transition-all duration-300 active:scale-[0.97] mt-1 overflow-hidden group"
+            className="relative w-full h-14 cursor-pointer rounded-[10px] text-xl font-extrabold bg-accent text-background hover:bg-accent-hover transition-all duration-300 active:scale-[0.97] mt-2 overflow-hidden group"
           >
             <span className="relative z-10 flex items-center justify-center gap-2">
               See My {year} Wrapped
@@ -283,7 +283,7 @@ export default function WrappedEntry({ onSubmit }: Props) {
             />
           </button>
 
-          <p className="text-foregroundGrey/60 text-[10px] text-center leading-relaxed">
+          <p className="text-foregroundGrey/80 text-[10px] text-center leading-relaxed">
             Your games are fetched directly from public APIs. Nothing is stored on our servers.
           </p>
         </form>
@@ -291,7 +291,7 @@ export default function WrappedEntry({ onSubmit }: Props) {
 
       {/* ── Bottom decorative year range ── */}
       <div
-        className="absolute bottom-4 left-1/2 -translate-x-1/2 text-foregroundGrey/20 text-[10px] font-mono tracking-[0.3em] pointer-events-none"
+        className="absolute bottom-4 left-1/2 -translate-x-1/2 text-foregroundGrey/40 text-[10px] font-mono tracking-[0.3em] pointer-events-none"
         style={{
           opacity: showForm ? 1 : 0,
           transition: 'opacity 1s ease 0.5s',

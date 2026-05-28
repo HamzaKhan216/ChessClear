@@ -22,11 +22,11 @@ export default function ChapterNightOwl({ metrics }: Props) {
   const maxMonth = Math.max(...gamesByMonth, 1);
 
   return (
-    <div className="flex flex-col items-center justify-center h-full w-full gap-6 px-6 py-8 text-center">
+    <div className="flex flex-col items-center justify-center h-full w-full gap-8 px-6 py-10 text-center">
       {/* Header */}
-      <div className="flex flex-col gap-1">
-        <span className="text-foregroundGrey/50 text-[10px] font-bold uppercase tracking-[0.2em]">When You Play</span>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold leading-tight">
+      <div className="flex flex-col gap-2">
+        <span className="text-foregroundGrey/80 text-xs font-bold uppercase tracking-[0.2em]">When You Play</span>
+        <h1 className="font-display text-4xl sm:text-5xl font-bold leading-tight">
           {isNightOwl ? (
             <><span className="gradient-gold-text">Night Owl</span> 🦉</>
           ) : (
@@ -37,7 +37,7 @@ export default function ChapterNightOwl({ metrics }: Props) {
 
       {/* Night owl gauge */}
       <div
-        className="glass-card rounded-[12px] px-6 py-4 flex items-center gap-4"
+        className="glass-card rounded-[14px] px-7 py-5 flex items-center gap-5"
         style={{
           opacity: visible ? 1 : 0,
           transform: visible ? 'translateY(0)' : 'translateY(10px)',
@@ -45,7 +45,7 @@ export default function ChapterNightOwl({ metrics }: Props) {
         }}
       >
         {/* Circular gauge */}
-        <div className="relative w-16 h-16 shrink-0">
+        <div className="relative w-20 h-20 shrink-0">
           <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
             <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="3" />
             <circle
@@ -64,8 +64,8 @@ export default function ChapterNightOwl({ metrics }: Props) {
           </div>
         </div>
         <div className="text-left">
-          <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em] block">Night Owl Index</span>
-          <span className="text-foreground text-xs">
+          <span className="text-foregroundGrey/70 text-[11px] font-bold uppercase tracking-[0.15em] block">Night Owl Index</span>
+          <span className="text-foreground text-sm">
             {nightPct}% of games played midnight–5am
           </span>
         </div>
@@ -79,10 +79,10 @@ export default function ChapterNightOwl({ metrics }: Props) {
           transition: 'opacity 0.7s ease 0.15s',
         }}
       >
-        <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em] block mb-2 text-left">
+        <span className="text-foregroundGrey/70 text-[11px] font-bold uppercase tracking-[0.15em] block mb-2 text-left">
           Games by Hour
         </span>
-        <div className="flex items-end gap-[1px] h-20 w-full">
+        <div className="flex items-end gap-[1px] h-24 w-full">
           {gamesByHour.map((count, h) => {
             const heightPct = maxHour > 0 ? (count / maxHour) * 100 : 0;
             const isNight = h >= 0 && h < 5;
@@ -102,14 +102,14 @@ export default function ChapterNightOwl({ metrics }: Props) {
                     transitionDelay: `${h * 15}ms`,
                   }}
                 />
-                <div className="absolute bottom-full mb-1 hidden group-hover:block bg-background/90 border border-border/50 rounded px-1.5 py-0.5 text-[9px] text-foreground font-mono whitespace-nowrap z-10 backdrop-blur-sm">
+                <div className="absolute bottom-full mb-1 hidden group-hover:block bg-background/90 border border-border/50 rounded px-1.5 py-0.5 text-[11px] text-foreground font-mono whitespace-nowrap z-10 backdrop-blur-sm">
                   {HOUR_LABELS[h]}: {count}
                 </div>
               </div>
             );
           })}
         </div>
-        <div className="flex justify-between text-foregroundGrey/20 text-[7px] mt-1 font-mono">
+        <div className="flex justify-between text-foregroundGrey/50 text-[9px] mt-1 font-mono">
           <span>12a</span>
           <span>6a</span>
           <span>12p</span>
@@ -127,10 +127,10 @@ export default function ChapterNightOwl({ metrics }: Props) {
         }}
       >
         <div className="flex justify-between items-center mb-2">
-          <span className="text-foregroundGrey/40 text-[9px] font-bold uppercase tracking-[0.15em]">Monthly Activity</span>
-          <span className="text-accent/60 text-[9px] font-bold">{MONTH_NAMES[busiestMonth]} was your busiest</span>
+          <span className="text-foregroundGrey/70 text-[11px] font-bold uppercase tracking-[0.15em]">Monthly Activity</span>
+          <span className="text-accent/60 text-[11px] font-bold">{MONTH_NAMES[busiestMonth]} was your busiest</span>
         </div>
-        <div className="flex items-end gap-[2px] h-14 w-full">
+        <div className="flex items-end gap-[2px] h-16 w-full">
           {gamesByMonth.map((count, m) => {
             const heightPct = maxMonth > 0 ? (count / maxMonth) * 100 : 0;
             const isBusiest = m === busiestMonth;
@@ -145,14 +145,14 @@ export default function ChapterNightOwl({ metrics }: Props) {
                     transitionDelay: `${m * 25 + 400}ms`,
                   }}
                 />
-                <div className="absolute -top-5 hidden group-hover:block text-[8px] text-foregroundGrey font-mono whitespace-nowrap">
+                <div className="absolute -top-5 hidden group-hover:block text-[10px] text-foregroundGrey font-mono whitespace-nowrap">
                   {count}
                 </div>
               </div>
             );
           })}
         </div>
-        <div className="flex justify-between text-foregroundGrey/20 text-[6px] mt-1 font-mono">
+        <div className="flex justify-between text-foregroundGrey/40 text-[8px] mt-1 font-mono">
           {MONTH_NAMES.map(m => <span key={m}>{m[0]}</span>)}
         </div>
       </div>
