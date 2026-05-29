@@ -182,7 +182,7 @@ export default function Home() {
             transition: 'all 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s',
           }}
         >
-          {FEATURES.map((feature, i) => (
+          {FEATURES.map((feature) => (
             <Link
               key={feature.title}
               href={feature.href}
