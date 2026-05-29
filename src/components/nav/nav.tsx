@@ -58,7 +58,7 @@ export default function Nav() {
             <div className="navTop:pt-1 navTop:pb-6 navTop:h-full w-full overflow-y-auto bg-backgroundBox flex navTop:flex-col flex-row justify-between select-none navTop:items-start items-stretch">
                 <div ref={topLinksRef} className="flex navTop:flex-col flex-row">
                     <Link draggable={false} onClick={() => setOpenedMenu(null)} onMouseEnter={() => setOpenedMenu(null)} href="/analyze" className="flex flex-row gap-1 font-extrabold text-xl navTop:px-6 navTop:py-3 p-1.5 transition-colors hover:bg-backgroundBoxHover hover:text-foregroundHighlighted">
-                        <Image draggable={false} height={30} width={30} alt="logo" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/logo.svg`} className="navTop:mt-[-2px]" />
+                        <Image draggable={false} height={30} width={30} alt="logo" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/logo-new.png`} className="navTop:mt-[-2px]" />
                         <div className="h-fit w-fit reduceNav:block hidden font-display whitespace-nowrap">The Chess<span className="text-sm font-light"> Room</span></div>
                     </Link>
                     <Link draggable={false} onClick={() => setOpenedMenu(null)} href="/analyze" className="text-lg outline-none font-bold navTop:px-6 navTop:py-2.5 p-1.5 hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors flex flex-row gap-2 group">
