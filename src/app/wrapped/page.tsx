@@ -34,14 +34,8 @@ export default function WrappedPage() {
       const pick = songs[Math.floor(Math.random() * songs.length)];
       const audioObj = new Audio(pick);
       audioObj.loop = true;
-      audioObj.volume = 0.3; // Set target volume directly
+      audioObj.volume = 0.3;
 
-      const playPromise = audioObj.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(err => {
-          console.warn('[Wrapped Audio] Initial play failed inside gesture tick:', err);
-        });
-      }
       setAudio(audioObj);
     } catch (e) {
       console.warn('[Wrapped Audio] Construction failed:', e);

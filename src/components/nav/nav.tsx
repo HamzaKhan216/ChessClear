@@ -1,11 +1,57 @@
 "use client"
 
 import Image from "next/image"
+import Link from "next/link"
 
 import { useContext, useEffect, useRef, useState, useCallback } from "react"
 import Licenses from "../svg/license"
 import { ConfigContext } from "@/context/config"
-import Link from "next/link"
+
+// ── Mobile Submenu Component ──
+interface MobileSubmenuProps {
+    label: string
+    icon: React.ReactNode
+    isOpen: boolean
+    onToggle: () => void
+    children: React.ReactNode
+}
+
+function MobileSubmenu({ label, icon, isOpen, onToggle, children }: MobileSubmenuProps) {
+    return (
+        <div className="flex flex-col">
+            <div
+                onClick={onToggle}
+                className="flex flex-row items-center gap-4 px-6 py-4 text-lg font-bold text-foreground hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors cursor-pointer"
+            >
+                {icon}
+                <span className="flex-1">{label}</span>
+                <svg
+                    className={`w-5 h-5 fill-foregroundGrey transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`}
+                    viewBox="0 0 24 24"
+                >
+                    <path d="M8 5l8 7-8 7" />
+                </svg>
+            </div>
+            <div className={`overflow-hidden transition-all duration-200 ${isOpen ? 'max-h-96' : 'max-h-0'}`}>
+                <div className="pl-6 pr-4 pb-2 flex flex-col gap-1 border-l-2 border-border ml-10">
+                    {children}
+                </div>
+            </div>
+        </div>
+    )
+}
+
+// ── Hamburger Icon Component ──
+function HamburgerIcon({ isOpen }: { isOpen: boolean }) {
+    return (
+        <div className="flex flex-col gap-[5px] items-center justify-center w-[22px] h-[22px]">
+            <span className={`block w-full h-[2.5px] rounded-full bg-foreground transition-all duration-200 ${isOpen ? 'rotate-45 translate-y-[3.5px]' : ''}`} />
+            <span className={`block w-full h-[2.5px] rounded-full bg-foreground transition-all duration-200 ${isOpen ? 'opacity-0' : ''}`} />
+            <span className={`block w-full h-[2.5px] rounded-full bg-foreground transition-all duration-200 ${isOpen ? '-rotate-45 -translate-y-[3.5px]' : ''}`} />
+        </div>
+    )
+}
+
 import PuzzlesMenu from "./PuzzlesMenu"
 
 export const DONATE_URL = "https://www.paypal.com/donate/?hosted_button_id=S8SWJBNYZ2WFW"
@@ -35,16 +81,17 @@ export default function Nav() {
     interface BotLinks {
         label: string,
         href: string,
-        icon: (props: {className: string}) => React.ReactNode,
+        icon: (props: { className: string }) => React.ReactNode,
     }
 
     const botLinks: BotLinks[] = [
-        { label: "Settings", href: "/settings", icon: (props: {className: string}) =>
-            <svg className={props.className} width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
-            </svg>
+        {
+            label: "Settings", href: "/settings", icon: (props: { className: string }) =>
+                <svg className={props.className} width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z" />
+                </svg>
         },
-        { label: "Attributions", href: "/attributions", icon: (props: {className: string}) => <Licenses class={props.className} /> },
+        { label: "Attributions", href: "/attributions", icon: (props: { className: string }) => <Licenses class={props.className} /> },
     ]
 
     function closeMenu() {
@@ -57,6 +104,8 @@ export default function Nav() {
     }, [setOpenedMenu])
 
     useEffect(() => {
+        if (isMobile) return
+
         function handleClick(e: MouseEvent) {
             if (
                 !menuRef.current?.contains(e.target as Node)
@@ -68,9 +117,8 @@ export default function Nav() {
         }
 
         document.addEventListener('mousedown', handleClick)
-
         return () => document.removeEventListener('mousedown', handleClick)
-    }, [])
+    }, [isMobile])
 
     useEffect(() => {
         function handleClick(e: MouseEvent) {
@@ -141,13 +189,10 @@ export default function Nav() {
                     <button
                         onClick={() => setMobileOpen(prev => !prev)}
                         className="flex items-center justify-center min-h-[44px] w-[50px] bg-backgroundBox hover:bg-backgroundBoxHover active:bg-backgroundBoxHover transition-colors outline-none cursor-pointer shrink-0"
-                        aria-label="Open menu"
+                        aria-label={mobileOpen ? "Close menu" : "Open menu"}
+                        aria-expanded={mobileOpen}
                     >
-                        <div className="flex flex-col gap-[6px] items-center justify-center">
-                            <span className={`block w-[22px] h-[2.5px] rounded-full bg-foreground transition-all duration-200 ${mobileOpen ? 'rotate-45 translate-y-[8.5px]' : ''}`} />
-                            <span className={`block w-[22px] h-[2.5px] rounded-full bg-foreground transition-all duration-200 ${mobileOpen ? 'opacity-0' : ''}`} />
-                            <span className={`block w-[22px] h-[2.5px] rounded-full bg-foreground transition-all duration-200 ${mobileOpen ? '-rotate-45 -translate-y-[8.5px]' : ''}`} />
-                        </div>
+                        <HamburgerIcon isOpen={mobileOpen} />
                     </button>
                 )}
             </div>
@@ -161,7 +206,16 @@ export default function Nav() {
                     {/* Mobile drawer header */}
                     <div className="px-6 pb-6 border-b border-border flex flex-row items-center gap-3">
                         <Image draggable={false} height={36} width={36} alt="logo" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/logo-new.png`} />
-                        <span className="font-display text-xl font-bold text-foreground">The Chess Room</span>
+                        <span className="font-display text-xl font-bold text-foreground flex-1">The Chess Room</span>
+                        <button
+                            onClick={() => setMobileOpen(false)}
+                            className="flex items-center justify-center w-9 h-9 rounded-full hover:bg-backgroundBoxHover transition-colors cursor-pointer shrink-0"
+                            aria-label="Close menu"
+                        >
+                            <svg className="w-5 h-5 fill-foreground" viewBox="0 0 24 24">
+                                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                            </svg>
+                        </button>
                     </div>
 
                     {/* Nav links */}
@@ -181,10 +235,31 @@ export default function Nav() {
                             <Image draggable={false} height={24} width={24} alt="" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/standard.svg`} className="opacity-70 shrink-0" />
                             Play Bots
                         </Link>
-                        <div onClick={() => { setOpenedMenu(prev => prev === "puzzles" ? null : "puzzles"); if (!openedMenu) setMobileOpen(false) }} className="flex flex-row items-center gap-4 px-6 py-4 text-lg font-bold text-foreground hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors cursor-pointer">
-                            <Image draggable={false} height={24} width={24} alt="" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/puzzle.svg`} className="opacity-70 shrink-0" />
-                            Puzzles
-                        </div>
+                        <MobileSubmenu
+                            label="Puzzles"
+                            icon={<Image draggable={false} height={24} width={24} alt="" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/puzzle.svg`} className="opacity-70 shrink-0" />}
+                            isOpen={openedMenu === 'puzzles'}
+                            onToggle={() => setOpenedMenu(prev => prev === "puzzles" ? null : "puzzles")}
+                        >
+                            <Link
+                                draggable={false}
+                                onClick={() => { setMobileOpen(false); setOpenedMenu(null) }}
+                                href="/puzzles"
+                                className="flex flex-row items-center gap-3 px-4 py-3 text-base font-bold text-foreground hover:text-foregroundHighlighted transition-colors"
+                            >
+                                <Image draggable={false} height={24} width={24} alt="" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/puzzle.svg`} className="opacity-60 shrink-0" />
+                                <span>Puzzles</span>
+                            </Link>
+                            <Link
+                                draggable={false}
+                                onClick={() => { setMobileOpen(false); setOpenedMenu(null) }}
+                                href="/puzzles/blitz"
+                                className="flex flex-row items-center gap-3 px-4 py-3 text-base font-bold text-foreground hover:text-foregroundHighlighted transition-colors"
+                            >
+                                <span className="text-xl opacity-60 shrink-0">⚡</span>
+                                <span>Puzzle Rush</span>
+                            </Link>
+                        </MobileSubmenu>
                         <Link draggable={false} onClick={closeMobileNav} href="/wrapped" className="flex flex-row items-center gap-4 px-6 py-4 text-lg font-bold text-foreground hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
                             <svg height={24} width={24} viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg" className="opacity-70 shrink-0" aria-hidden="true">
                                 <text x="15" y="22" textAnchor="middle" fontSize="20" className="fill-foregroundGrey">♛</text>
@@ -199,7 +274,7 @@ export default function Nav() {
                     <div className="flex flex-col py-2">
                         <Link draggable={false} onClick={closeMobileNav} href="/settings" className="flex flex-row items-center gap-4 px-6 py-3.5 text-sm font-bold text-foregroundGrey hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="fill-foregroundGrey shrink-0">
-                                <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+                                <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z" />
                             </svg>
                             Settings
                         </Link>
@@ -219,10 +294,10 @@ export default function Nav() {
                 />
             )}
 
-            {/* ── Puzzles Submenu ── */}
-            <div ref={menuRef} style={{display: openedMenu ? '' : 'none'}} className="navTop:h-full h-fit max-h-[calc(100vh-42px)] navTop:max-h-full z-[500] p-2 bg-backgroundBoxDarker absolute navTop:left-full top-full navTop:top-0 select-none navTop:w-fit w-fit min-w-[300px] overflow-y-auto border-l border-border shadow-2xl">
+            {/* ── Puzzles Submenu (desktop only) ── */}
+            {!isMobile && <div ref={menuRef} style={{ display: openedMenu ? '' : 'none' }} className="navTop:h-full h-fit max-h-[calc(100vh-42px)] navTop:max-h-full z-[500] p-2 bg-backgroundBoxDarker absolute navTop:left-full top-full navTop:top-0 select-none navTop:w-fit w-fit min-w-[300px] overflow-y-auto border-l border-border shadow-2xl">
                 <PuzzlesMenu hidden={openedMenu !== 'puzzles'} />
-            </div>
+            </div>}
         </nav>
     )
-}
+}

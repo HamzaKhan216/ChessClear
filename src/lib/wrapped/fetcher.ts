@@ -1,5 +1,54 @@
 import type { Game, Platform, TimeControl, GameResult } from './types';
 
+export interface UserProfile {
+  username: string;
+  avatarUrl: string | null;
+  title?: string;
+  name?: string;
+  country?: string;
+  location?: string;
+  joined?: number;
+}
+
+export async function fetchUserProfile(
+  username: string,
+  platform: Platform
+): Promise<UserProfile | null> {
+  try {
+    if (platform === 'chess.com') {
+      const res = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}`);
+      if (!res.ok) return null;
+      const data = await res.json() as Record<string, unknown>;
+      const countryUrl = data.country as string | undefined;
+      return {
+        username: (data.username as string) ?? username,
+        avatarUrl: (data.avatar as string | null) ?? null,
+        title: data.title as string | undefined,
+        name: data.name as string | undefined,
+        country: countryUrl ? countryUrl.split('/').pop()?.toUpperCase() : undefined,
+        location: data.location as string | undefined,
+        joined: data.joined as number | undefined,
+      };
+    } else {
+      const res = await fetch(`https://lichess.org/api/user/${encodeURIComponent(username)}`);
+      if (!res.ok) return null;
+      const data = await res.json() as Record<string, unknown>;
+      const profile = data.profile as Record<string, unknown> | undefined;
+      return {
+        username: (data.username as string) ?? username,
+        avatarUrl: (data.avatar as string | null) ?? null,
+        title: data.title as string | undefined,
+        name: profile?.firstName as string | undefined,
+        country: profile?.country as string | undefined,
+        location: profile?.location as string | undefined,
+        joined: data.createdAt as number | undefined,
+      };
+    }
+  } catch {
+    return null;
+  }
+}
+
 // ─── PGN header parser ────────────────────────────────────────────────────────
 function parsePgnHeaders(pgn: string): Record<string, string> {
   const headers: Record<string, string> = {};

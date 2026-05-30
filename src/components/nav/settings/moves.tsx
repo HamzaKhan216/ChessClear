@@ -5,140 +5,182 @@ import { BISHOP, ROOK, WHITE } from "chess.js"
 import PieceSVG from "@/components/svg/piece"
 import SoundMax from "@/components/svg/soundMax"
 import SoundMute from "@/components/svg/sound-mute"
+import ToggleSwitch from "./ToggleSwitch"
+
+interface OptionRowProps {
+    label: string
+    description: string
+    enabled: boolean
+    onToggle: () => void
+    preview: React.ReactNode
+    id: string
+}
+
+function OptionRow({ label, description, enabled, onToggle, preview, id }: OptionRowProps) {
+    return (
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-neutral-800/60 last:border-b-0">
+            {/* Mini preview */}
+            <div className="shrink-0 w-10 h-10 flex items-center justify-center rounded-md bg-backgroundBoxDarker border border-neutral-700/60">
+                {preview}
+            </div>
+
+            {/* Text */}
+            <div className="flex-1 min-w-0">
+                <div className="text-sm font-bold text-foreground leading-tight">{label}</div>
+                <div className="text-[11px] text-foregroundGrey mt-0.5">{description}</div>
+            </div>
+
+            {/* Toggle */}
+            <ToggleSwitch enabled={enabled} onToggle={onToggle} id={id} />
+        </div>
+    )
+}
 
 export default function Moves() {
     const [animateMovesMoved, setAnimateMovesMoved] = useState(false)
 
     const configContext = useContext(ConfigContext)
-
     const [boardTheme] = configContext.boardTheme
     const [showLegalMoves, setShowLegalMoves] = configContext.showLegalMoves
-    const [animateMoves, setAnimateMoves] = configContext.animateMoves
-    const [boardSounds, setBoardSounds] = configContext.boardSounds
+    const [animateMoves, setAnimateMoves]     = configContext.animateMoves
+    const [boardSounds, setBoardSounds]       = configContext.boardSounds
 
     useEffect(() => {
-        setInterval(() => {
-            setAnimateMovesMoved(prev => !prev)
-        }, 2000)
+        const id = setInterval(() => setAnimateMovesMoved(prev => !prev), 2000)
+        return () => clearInterval(id)
     }, [])
 
     useEffect(() => {
-        const showLegalMoves = localStorage.getItem('showLegalMoves')
-        if (!showLegalMoves) return
-        const numberShowLegalMoves = Number(showLegalMoves)
-        if (!isNaN(numberShowLegalMoves)) {
-            setShowLegalMoves(Boolean(numberShowLegalMoves))
-        } else {
-            localStorage.setItem('showLegalMoves', '1')
-            setShowLegalMoves(true)
-        }
+        const v = localStorage.getItem('showLegalMoves')
+        if (!v) return
+        const n = Number(v)
+        if (!isNaN(n)) setShowLegalMoves(Boolean(n))
+        else { localStorage.setItem('showLegalMoves', '1'); setShowLegalMoves(true) }
+    }, [])
+
+    useEffect(() => {
+        const v = localStorage.getItem('animateMoves')
+        if (!v) return
+        const n = Number(v)
+        if (!isNaN(n)) setAnimateMoves(Boolean(n))
+        else { localStorage.setItem('animateMoves', '1'); setAnimateMoves(true) }
+    }, [])
+
+    useEffect(() => {
+        const v = localStorage.getItem('boardSounds')
+        if (!v) return
+        const n = Number(v)
+        if (!isNaN(n)) setBoardSounds(Boolean(n))
+        else { localStorage.setItem('boardSounds', '1'); setBoardSounds(true) }
     }, [])
 
     function toggleShowLegalMoves() {
-        const newShowLegalMoves = !showLegalMoves
-
-        localStorage.setItem('showLegalMoves', String(Number(newShowLegalMoves)))
-
-        setShowLegalMoves(newShowLegalMoves)
+        const next = !showLegalMoves
+        localStorage.setItem('showLegalMoves', String(Number(next)))
+        setShowLegalMoves(next)
     }
-
-    useEffect(() => {
-        const animateMoves = localStorage.getItem('animateMoves')
-        if (!animateMoves) return
-        const numberAnimateMoves = Number(animateMoves)
-        if (!isNaN(numberAnimateMoves)) {
-            setAnimateMoves(Boolean(numberAnimateMoves))
-        } else {
-            localStorage.setItem('animateMoves', '1')
-            setAnimateMoves(true)
-        }
-    }, [])
 
     function toggleAnimateMoves() {
-        const newAnimateMoves = !animateMoves
-
-        localStorage.setItem('animateMoves', String(Number(newAnimateMoves)))
-
-        setAnimateMoves(newAnimateMoves)
+        const next = !animateMoves
+        localStorage.setItem('animateMoves', String(Number(next)))
+        setAnimateMoves(next)
     }
-
-    useEffect(() => {
-        const boardSounds = localStorage.getItem('boardSounds')
-        if (!boardSounds) return
-        const numberBoardSounds = Number(boardSounds)
-        if (!isNaN(numberBoardSounds)) {
-            setBoardSounds(Boolean(numberBoardSounds))
-        } else {
-            localStorage.setItem('boardSounds', '1')
-            setBoardSounds(true)
-        }
-    }, [])
 
     function toggleBoardSounds() {
-        const newBoardSounds = !boardSounds
-
-        localStorage.setItem('boardSounds', String(Number(newBoardSounds)))
-
-        setBoardSounds(newBoardSounds)
+        const next = !boardSounds
+        localStorage.setItem('boardSounds', String(Number(next)))
+        setBoardSounds(next)
     }
 
+    const theme = boardThemes[boardTheme]
+
     return (
-        <div>
-            <section>
-            <h1 className="block bg-backgroundBoxBox font-bold text-nowrap p-3 text-foreground">Moves</h1>
-                <button onClick={toggleShowLegalMoves} type="button" className="flex flex-row gap-2 items-center hover:text-foregroundHighlighted hover:bg-black transition-colors w-full relative p-2">
+        <div className="flex flex-col">
+            <OptionRow
+                id="toggle-legal-moves"
+                label="Show legal moves"
+                description="Highlight available squares when picking a piece"
+                enabled={showLegalMoves}
+                onToggle={toggleShowLegalMoves}
+                preview={
                     <div className="grid grid-cols-2 w-fit">
                         {Array.from({ length: 4 }).map((_, i) => {
                             const isEvenCol = i % 2 === 0
                             const isEvenRow = Math.floor(i / 2) % 2 === 0
-
-                            const squareColor = isEvenCol ? (isEvenRow ? boardThemes[boardTheme].white : boardThemes[boardTheme].black) : (isEvenRow ? boardThemes[boardTheme].black : boardThemes[boardTheme].white)
-
+                            const bg = isEvenCol
+                                ? (isEvenRow ? theme.white : theme.black)
+                                : (isEvenRow ? theme.black : theme.white)
                             return (
-                                <div key={i} style={{ backgroundColor: squareColor }} className="h-5 w-5 relative">
-                                    {i === 2 ? <>
-                                        <PieceSVG className="absolute z-10 top-0 left-0" piece={BISHOP} size={20} color={WHITE} />
-                                        <div className="w-full h-full opacity-50 absolute top-0 left-0" style={{ backgroundColor: boardThemes[boardTheme].highlight }} />
-                                    </> : null}
-                                    {i === 1 && showLegalMoves ? <div className="absolute w-full h-full top-0 left-0 flex justify-center items-center pointer-events-auto"><div className="bg-black opacity-[25%] w-[30%] h-[30%] rounded-full" /></div> : null }
+                                <div key={i} style={{ backgroundColor: bg }} className="h-4 w-4 relative">
+                                    {i === 2 && (
+                                        <PieceSVG className="absolute z-10 top-0 left-0" piece={BISHOP} size={16} color={WHITE} />
+                                    )}
+                                    {i === 1 && showLegalMoves && (
+                                        <div className="absolute inset-0 flex items-center justify-center">
+                                            <div className="bg-black opacity-25 w-[40%] h-[40%] rounded-full" />
+                                        </div>
+                                    )}
                                 </div>
                             )
                         })}
                     </div>
-                    <span className="font-bold text-lg">Show legal moves</span>
-                    <div style={{backgroundColor: "var(--foreground)", display: showLegalMoves ? '' : 'none'}} className="w-3 h-3 rounded-full absolute right-3" />
-                </button>
-                <button onClick={toggleAnimateMoves} type="button" className="flex flex-row gap-2 items-center hover:text-foregroundHighlighted hover:bg-black transition-colors w-full relative p-2">
-                    <div className="grid grid-cols-2 w-fit">
+                }
+            />
+
+            <OptionRow
+                id="toggle-animate-moves"
+                label="Animate moves"
+                description="Smoothly slide pieces across the board"
+                enabled={animateMoves}
+                onToggle={toggleAnimateMoves}
+                preview={
+                    <div className="grid grid-cols-2 w-fit relative overflow-hidden">
                         {Array.from({ length: 4 }).map((_, i) => {
                             const isEvenCol = i % 2 === 0
                             const isEvenRow = Math.floor(i / 2) % 2 === 0
-
-                            const squareColor = isEvenCol ? (isEvenRow ? boardThemes[boardTheme].white : boardThemes[boardTheme].black) : (isEvenRow ? boardThemes[boardTheme].black : boardThemes[boardTheme].white)
-
+                            const bg = isEvenCol
+                                ? (isEvenRow ? theme.white : theme.black)
+                                : (isEvenRow ? theme.black : theme.white)
                             return (
-                                <div key={i} style={{ backgroundColor: squareColor }} className="h-5 w-5 relative">
-                                    {i === 2 ? <>
-                                        <PieceSVG style={{transform: animateMovesMoved ? 'translateX(20px)' : '', transition: animateMoves ? '150ms' : '', transitionTimingFunction: animateMoves ? 'linear' : ''}} className="absolute z-10 top-0 left-0" piece={ROOK} size={20} color={WHITE} />
-                                        <div className="w-full h-full opacity-50 absolute top-0 left-0" style={{ backgroundColor: boardThemes[boardTheme].highlight }} />
-                                    </> : null}
-                                    {i === 3 ? <div className="w-full h-full opacity-50 absolute top-0 left-0" style={{ backgroundColor: boardThemes[boardTheme].highlight }} /> : null}
+                                <div key={i} style={{ backgroundColor: bg }} className="h-4 w-4 relative">
+                                    {i === 2 && (
+                                        <>
+                                            <PieceSVG
+                                                style={{
+                                                    transform: animateMovesMoved ? 'translateX(16px)' : '',
+                                                    transition: animateMoves ? '300ms linear' : '',
+                                                }}
+                                                className="absolute z-10 top-0 left-0"
+                                                piece={ROOK} size={16} color={WHITE}
+                                            />
+                                            <div className="w-full h-full opacity-50 absolute top-0 left-0" style={{ backgroundColor: theme.highlight }} />
+                                        </>
+                                    )}
+                                    {i === 3 && (
+                                        <div className="w-full h-full opacity-50 absolute top-0 left-0" style={{ backgroundColor: theme.highlight }} />
+                                    )}
                                 </div>
                             )
                         })}
                     </div>
-                    <span className="font-bold text-lg">Animate moves</span>
-                    <div style={{backgroundColor: "var(--foreground)", display: animateMoves ? '' : 'none'}} className="w-3 h-3 rounded-full absolute right-3" />
-                </button>
-                <button onClick={toggleBoardSounds} type="button" className="flex flex-row gap-2 items-center hover:text-foregroundHighlighted hover:bg-black transition-colors w-full relative p-2">
-                    <div className="w-[40px] h-[40px] flex justify-center items-center">
-                        <SoundMax display={boardSounds} size={35} />
-                        <SoundMute display={!boardSounds} size={35} />
+                }
+            />
+
+            <OptionRow
+                id="toggle-board-sounds"
+                label="Board sounds"
+                description="Play audio cues for moves and captures"
+                enabled={boardSounds}
+                onToggle={toggleBoardSounds}
+                preview={
+                    <div className="flex items-center justify-center w-full h-full">
+                        {boardSounds
+                            ? <SoundMax display={true} size={22} />
+                            : <SoundMute display={true} size={22} />
+                        }
                     </div>
-                    <span className="font-bold text-lg">Board sounds</span>
-                    <div style={{backgroundColor: "var(--foreground)", display: boardSounds ? '' : 'none'}} className="w-3 h-3 rounded-full absolute right-3" />
-                </button>
-            </section>
+                }
+            />
         </div>
     )
 }

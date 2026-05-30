@@ -1,112 +1,110 @@
 import { ConfigContext } from "@/context/config";
 import { useContext } from "react";
+import ToggleSwitch from "./ToggleSwitch";
+
+function SegmentControl({
+    options,
+    value,
+    onChange,
+}: {
+    options: { key: string; label: string }[]
+    value: string
+    onChange: (key: string) => void
+}) {
+    return (
+        <div className="flex flex-row gap-1 bg-backgroundBoxDarker p-1 rounded-lg border border-neutral-800">
+            {options.map(opt => (
+                <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => onChange(opt.key)}
+                    className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all duration-150 ease-out active:scale-95
+                        ${value === opt.key
+                            ? "bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker shadow-sm"
+                            : "text-foregroundGrey hover:text-foreground hover:bg-white/[0.05]"
+                        }`}
+                >
+                    {opt.label}
+                </button>
+            ))}
+        </div>
+    )
+}
 
 export default function AISettings() {
-    const { 
-        groqApiKey: [groqKey, setGroqKey], 
-        geminiApiKey: [geminiKey, setGeminiKey],
-        aiProvider: [provider, setProvider],
-        aiMode: [aiMode, setAiMode],
-        autoAiReview: [autoReview, setAutoReview] 
+    const {
+        groqApiKey:    [groqKey,    setGroqKey],
+        geminiApiKey:  [geminiKey,  setGeminiKey],
+        aiProvider:    [provider,   setProvider],
+        aiMode:        [aiMode,     setAiMode],
+        autoAiReview:  [autoReview, setAutoReview],
     } = useContext(ConfigContext);
 
     return (
-        <div className="flex flex-col gap-3 p-3 bg-backgroundBox rounded-borderRoundness border border-neutral-800">
-            <span className="font-bold text-foregroundGrey text-sm uppercase tracking-wider">AI Coach Settings</span>
-            
-            <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold text-foregroundGrey uppercase">Provider</label>
-                <div className="flex flex-row gap-2 bg-backgroundProfileBlack p-1 rounded-lg border border-transparent">
-                    <button 
-                        onClick={() => setProvider("groq")}
-                        className={`flex-1 py-1 text-[10px] font-bold rounded-md transition-all duration-150 ease-out active:scale-95 ${
-                            provider === "groq" 
-                            ? "bg-backgroundBoxBoxHighlighted shadow-sm" 
-                            : "text-foregroundGrey hover:text-white hover:bg-white/[0.04]"
-                        }`}
-                    >
-                        GROQ
-                    </button>
-                    <button 
-                        onClick={() => setProvider("gemini")}
-                        className={`flex-1 py-1 text-[10px] font-bold rounded-md transition-all duration-150 ease-out active:scale-95 ${
-                            provider === "gemini" 
-                            ? "bg-backgroundBoxBoxHighlighted shadow-sm" 
-                            : "text-foregroundGrey hover:text-white hover:bg-white/[0.04]"
-                        }`}
-                    >
-                        GEMINI
-                    </button>
-                </div>
+        <div className="bg-backgroundBox rounded-lg border border-neutral-800 overflow-hidden">
+            {/* Header */}
+            <div className="flex items-center gap-2.5 px-4 py-3 border-b border-neutral-800 bg-backgroundBoxDarker">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className="text-foregroundGrey">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
+                </svg>
+                <span className="text-xs font-bold text-foregroundGrey uppercase tracking-widest">AI Coach</span>
             </div>
 
-            <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold text-foregroundGrey uppercase">Coaching Mode</label>
-                <div className="flex flex-row gap-2 bg-backgroundProfileBlack p-1 rounded-lg border border-transparent">
-                    <button 
-                        onClick={() => setAiMode("beginner")}
-                        className={`flex-1 py-1 text-[10px] font-bold rounded-md transition-all duration-150 ease-out active:scale-95 ${
-                            aiMode === "beginner" 
-                            ? "bg-backgroundBoxBoxHighlighted shadow-sm" 
-                            : "text-foregroundGrey hover:text-white hover:bg-white/[0.04]"
-                        }`}
-                    >
-                        BEGINNER
-                    </button>
-                    <button 
-                        onClick={() => setAiMode("advanced")}
-                        className={`flex-1 py-1 text-[10px] font-bold rounded-md transition-all duration-150 ease-out active:scale-95 ${
-                            aiMode === "advanced" 
-                            ? "bg-backgroundBoxBoxHighlighted shadow-sm" 
-                            : "text-foregroundGrey hover:text-white hover:bg-white/[0.04]"
-                        }`}
-                    >
-                        ADVANCED
-                    </button>
-                </div>
-            </div>
-
-            {provider === "groq" ? (
-                <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-foregroundGrey">Groq API Key</label>
-                    <input 
-                        type="password" 
-                        value={groqKey}
-                        onChange={(e) => setGroqKey(e.target.value)}
-                        placeholder="gsk_..."
-                        className="bg-backgroundProfileBlack text-white p-2 rounded-borderRoundness text-sm outline-none border border-transparent focus:border-backgroundBoxBoxHighlighted transition-colors"
+            <div className="p-4 flex flex-col gap-4">
+                {/* Provider */}
+                <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold text-foregroundGrey uppercase tracking-wider">Provider</label>
+                    <SegmentControl
+                        options={[
+                            { key: "groq",   label: "Groq" },
+                            { key: "gemini", label: "Gemini" },
+                        ]}
+                        value={provider}
+                        onChange={(k) => setProvider(k as "groq" | "gemini")}
                     />
                 </div>
-            ) : (
-                <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-foregroundGrey">Gemini API Key</label>
-                    <input 
-                        type="password" 
-                        value={geminiKey}
-                        onChange={(e) => setGeminiKey(e.target.value)}
-                        placeholder="AIza..."
-                        className="bg-backgroundProfileBlack text-white p-2 rounded-borderRoundness text-sm outline-none border border-transparent focus:border-backgroundBoxBoxHighlighted transition-colors"
+
+                {/* Coaching Mode */}
+                <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold text-foregroundGrey uppercase tracking-wider">Coaching Mode</label>
+                    <SegmentControl
+                        options={[
+                            { key: "beginner",  label: "Beginner" },
+                            { key: "advanced",  label: "Advanced" },
+                        ]}
+                        value={aiMode}
+                        onChange={(k) => setAiMode(k as "beginner" | "advanced")}
                     />
                 </div>
-            )}
 
-            <div className="flex flex-row justify-between items-center py-1">
-                <label className="text-xs font-semibold text-foregroundGrey cursor-pointer hover:text-white transition-colors" onClick={() => setAutoReview(!autoReview)}>Auto AI Review</label>
-                <div 
-                    onClick={() => setAutoReview(!autoReview)}
-                    className={`w-10 h-5 rounded-full relative cursor-pointer transition-all duration-200 ${
-                        autoReview 
-                        ? 'bg-backgroundBoxBoxHighlighted shadow-sm shadow-backgroundBoxBoxHighlighted/30' 
-                        : 'bg-white/[0.06] hover:bg-white/[0.1]'
-                    }`}
-                >
-                    <div className={`absolute top-[4px] w-3 h-3 rounded-full bg-white transition-all duration-200 ${autoReview ? 'left-[24px]' : 'left-[4px]'}`} />
+                {/* API Key */}
+                <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold text-foregroundGrey uppercase tracking-wider">
+                        {provider === "groq" ? "Groq API Key" : "Gemini API Key"}
+                    </label>
+                    <input
+                        type="password"
+                        value={provider === "groq" ? groqKey : geminiKey}
+                        onChange={(e) => provider === "groq" ? setGroqKey(e.target.value) : setGeminiKey(e.target.value)}
+                        placeholder={provider === "groq" ? "gsk_..." : "AIza..."}
+                        className="bg-backgroundBoxDarker text-foreground placeholder:text-foregroundGrey/40 px-3 py-2.5 rounded-lg text-sm outline-none border border-neutral-800 focus:border-backgroundBoxBoxHighlighted/60 transition-colors w-full"
+                    />
                 </div>
+
+                {/* Auto AI Review row */}
+                <div className="flex items-center justify-between py-1">
+                    <div className="flex flex-col gap-0.5">
+                        <span className="text-sm font-bold text-foreground">Auto AI Review</span>
+                        <span className="text-[11px] text-foregroundGrey">Automatically analyze after each game</span>
+                    </div>
+                    <ToggleSwitch enabled={autoReview} onToggle={() => setAutoReview(!autoReview)} id="toggle-auto-review" />
+                </div>
+
+                {/* Footnote */}
+                <p className="text-[11px] text-foregroundGrey/60 leading-relaxed">
+                    Your API key is stored locally in your browser and never sent to our servers.
+                </p>
             </div>
-            
-            <p className="text-[10px] text-foregroundGrey leading-tight italic">
-                Get high-quality tactical explanations. Your key is stored locally.
-            </p>
         </div>
     );
 }

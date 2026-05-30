@@ -236,6 +236,7 @@ export function computeWrappedMetrics(
 
   return {
     year,
+    firstGameYear: acc.startDate ? acc.startDate.getFullYear() : year,
     totalGames,
     wins: acc.wins,
     draws: acc.draws,
@@ -271,6 +272,7 @@ export function computeWrappedMetrics(
 function emptyMetrics(year: number, isPartial: boolean, fetchedFrom: Platform[]): WrappedMetrics {
   return {
     year,
+    firstGameYear: year,
     totalGames: 0,
     wins: 0,
     draws: 0,

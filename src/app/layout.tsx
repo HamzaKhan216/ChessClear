@@ -40,7 +40,7 @@ import PageErrors from "@/components/errors/pageErrors"
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className={`flex navTop:flex-row flex-col items-center justify-start h-screen w-screen overflow-x-hidden ${dmSans.variable} ${playfairDisplay.variable} ${jetbrainsMono.variable} ${dmSans.className}`}>
         <ConfigContextProvider>
           <ErrorsContextProvider>

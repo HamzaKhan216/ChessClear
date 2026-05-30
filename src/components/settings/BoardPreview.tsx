@@ -15,9 +15,6 @@ const PREVIEW_POSITION = [
     ['wR', 'wN', 'wB', 'wQ', 'wK', null, null, 'wR'],
 ]
 
-const BOARD_SIZE = 280
-const SQ = BOARD_SIZE / 2
-
 export default function BoardPreview() {
     const configContext = useContext(ConfigContext)
     const [boardThemeIdx] = configContext.boardTheme
@@ -26,16 +23,9 @@ export default function BoardPreview() {
     const theme = boardThemes[boardThemeIdx]
 
     return (
-        <div className="flex flex-col items-center gap-4">
-            <div
+        <div className="flex flex-col items-center gap-3 w-full max-w-[200px] mx-auto">
+            <div className="w-full aspect-square grid grid-cols-2 rounded overflow-hidden"
                 style={{
-                    width: BOARD_SIZE,
-                    height: BOARD_SIZE,
-                    display: 'grid',
-                    gridTemplateColumns: `repeat(2, ${SQ}px)`,
-                    gridTemplateRows: `repeat(2, ${SQ}px)`,
-                    borderRadius: '4px',
-                    overflow: 'hidden',
                     border: '1px solid rgba(255,255,255,0.1)',
                     boxShadow: '0 4px 24px rgba(0,0,0,0.3)',
                 }}
@@ -48,15 +38,8 @@ export default function BoardPreview() {
                         return (
                             <div
                                 key={`${ri}-${ci}`}
-                                style={{
-                                    backgroundColor: bgColor,
-                                    width: SQ,
-                                    height: SQ,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    position: 'relative',
-                                }}
+                                style={{ backgroundColor: bgColor }}
+                                className="flex items-center justify-center"
                             >
                                 {piece && (
                                     // eslint-disable-next-line @next/next/no-img-element
@@ -64,12 +47,7 @@ export default function BoardPreview() {
                                         src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/pieces/${pieceTheme}/${piece}.svg`}
                                         alt={piece}
                                         draggable={false}
-                                        style={{
-                                            width: SQ - 8,
-                                            height: SQ - 8,
-                                            pointerEvents: 'none',
-                                            userSelect: 'none',
-                                        }}
+                                        className="w-[90%] h-[90%] pointer-events-none select-none"
                                     />
                                 )}
                             </div>

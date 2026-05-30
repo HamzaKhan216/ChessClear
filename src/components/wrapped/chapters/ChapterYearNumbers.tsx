@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import type { WrappedMetrics } from '@/lib/wrapped/types';
+import type { WrappedMetrics, Platform } from '@/lib/wrapped/types';
+import { fetchUserProfile } from '@/lib/wrapped/fetcher';
+import type { UserProfile } from '@/lib/wrapped/fetcher';
 
-interface Props { metrics: WrappedMetrics; }
+interface Props { metrics: WrappedMetrics; username: string; platform: Platform | 'both'; }
 
 function AnimatedNumber({ target, duration = 2000 }: { target: number; duration?: number }) {
   const [value, setValue] = useState(0);
@@ -23,14 +25,21 @@ function AnimatedNumber({ target, duration = 2000 }: { target: number; duration?
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-export default function ChapterYearNumbers({ metrics }: Props) {
+export default function ChapterYearNumbers({ metrics, username, platform }: Props) {
   const { totalGames, wins, draws, losses, year, ratingChange, busiestMonth, winRate } = metrics;
   const [visible, setVisible] = useState(false);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+
+  useEffect(() => { const t = setTimeout(() => setVisible(true), 200); return () => clearTimeout(t); }, []);
+
+  useEffect(() => {
+    const profilePlatform = platform === 'both' ? 'chess.com' : platform;
+    fetchUserProfile(username, profilePlatform).then(setProfile);
+  }, [username, platform]);
+
   const winPct = Math.round(winRate * 100);
   const drawPct = Math.round((draws / Math.max(totalGames, 1)) * 100);
   const lossPct = 100 - winPct - drawPct;
-
-  useEffect(() => { const t = setTimeout(() => setVisible(true), 200); return () => clearTimeout(t); }, []);
 
   // SVG donut chart
   const donutSegments = [
@@ -56,6 +65,36 @@ export default function ChapterYearNumbers({ metrics }: Props) {
         <span className="text-foregroundGrey/90 text-xs font-bold uppercase tracking-[0.2em]">
           {year} in Review
         </span>
+      </div>
+
+      {/* Profile avatar */}
+      <div
+        className="flex flex-col items-center gap-2"
+        style={{
+          opacity: visible ? 1 : 0,
+          transform: visible ? 'translateY(0)' : 'translateY(-10px)',
+          transition: 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.05s',
+        }}
+      >
+        {profile?.avatarUrl ? (
+          <img
+            src={profile.avatarUrl}
+            alt={profile.username}
+            className="w-16 h-16 rounded-full object-cover ring-2 ring-accent/30 shadow-lg shadow-accent/10"
+          />
+        ) : (
+          <div className="w-16 h-16 rounded-full bg-[#1C2333] flex items-center justify-center ring-2 ring-accent/20">
+            <span className="text-2xl text-accent/60">♟</span>
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <span className="text-foreground font-bold text-sm">{username}</span>
+          {profile?.title && (
+            <span className="text-accent text-[10px] font-bold px-1.5 py-0.5 rounded bg-accent/10">
+              {profile.title}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Hero number */}

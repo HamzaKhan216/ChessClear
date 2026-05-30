@@ -12,55 +12,79 @@ interface boardTheme {
 
 export const boardThemes: boardTheme[] = [
     { label: "Knight's Court", black: "#4A6FA5", white: "#E8DCC8", highlight: "#D4A843" },
-    { label: "Green", black: "#769656", white: "#eeeed2", highlight: "#ffff33" },
-    { label: "Brown", black: "#b58863", white: "#f0d9b5", highlight: "#ffff33" },
-    { label: "Gray", black: "#4f4f4f", white: "#e3e3e3", highlight: "#ffff33" },
-    { label: "Red", black: "#ba5546", white: "#f0d8bf", highlight: "#f8f893" },
-    { label: "Purple", black: "#8877b7", white: "#efefef", highlight: "#7dacc9" },
-    { label: "Orange", black: "#d08b18", white: "#fce4b2", highlight: "#ffff33" },
+    { label: "Green",          black: "#769656", white: "#eeeed2", highlight: "#ffff33" },
+    { label: "Brown",          black: "#b58863", white: "#f0d9b5", highlight: "#ffff33" },
+    { label: "Gray",           black: "#4f4f4f", white: "#e3e3e3", highlight: "#ffff33" },
+    { label: "Red",            black: "#ba5546", white: "#f0d8bf", highlight: "#f8f893" },
+    { label: "Purple",         black: "#8877b7", white: "#efefef", highlight: "#7dacc9" },
+    { label: "Orange",         black: "#d08b18", white: "#fce4b2", highlight: "#ffff33" },
 ]
 
 export default function Themes() {
     const configContext = useContext(ConfigContext)
-
     const [boardTheme, setBoardTheme] = configContext.boardTheme
 
     useEffect(() => {
-        const boardTheme = Number(localStorage.getItem('boardTheme'))
-        if (boardThemes[boardTheme] != null) {
-            setBoardTheme(boardTheme)
+        const stored = Number(localStorage.getItem('boardTheme'))
+        if (boardThemes[stored] != null) {
+            setBoardTheme(stored)
         } else {
             localStorage.setItem('boardTheme', '0')
             setBoardTheme(0)
         }
     }, [])
 
-    function changeBoardTheme(boardThemeIndex: number) {
-        setBoardTheme(boardThemeIndex)
-        localStorage.setItem('boardTheme', String(boardThemeIndex))
+    function changeBoardTheme(i: number) {
+        setBoardTheme(i)
+        localStorage.setItem('boardTheme', String(i))
     }
 
     return (
-        <section>
-            <h1 className="block bg-backgroundBoxBox font-bold text-nowrap p-3 text-foreground">Board Theme</h1>
+        <div className="grid grid-cols-2 gap-2.5 p-4">
             {boardThemes.map((theme, i) => {
+                const isSelected = boardTheme === i
                 return (
-                    <button onClick={() => changeBoardTheme(i)} type="button" key={i} className="flex flex-row gap-2 items-center hover:bg-black transition-colors hover:text-foregroundHighlighted w-full relative p-2">
-                        <div className="grid grid-cols-2 w-fit">
-                            {Array.from({ length: 4 }).map((_, i) => {
-                                const isEvenCol = i % 2 === 0
-                                const isEvenRow = Math.floor(i / 2) % 2 === 0
-
-                                const squareColor = isEvenCol ? (isEvenRow ? theme.white : theme.black) : (isEvenRow ? theme.black : theme.white)
-
-                                return <div key={i} style={{ backgroundColor: squareColor }} className="h-5 w-5" />
+                    <button
+                        onClick={() => changeBoardTheme(i)}
+                        type="button"
+                        key={i}
+                        className={`group relative flex flex-col items-center gap-2.5 p-3 rounded-lg border transition-all duration-200 cursor-pointer
+                            ${isSelected
+                                ? 'border-accent bg-accent/5 shadow-[0_0_16px_rgba(212,168,67,0.2)]'
+                                : 'border-neutral-800 bg-backgroundBoxDarker hover:border-neutral-600 hover:bg-backgroundBoxBox'
+                            } hover:scale-[1.02] active:scale-[0.98]`}
+                    >
+                        {/* 4-square chess board swatch */}
+                        <div className="grid grid-cols-2 rounded overflow-hidden shadow-md shrink-0 w-11 h-11">
+                            {Array.from({ length: 4 }).map((_, si) => {
+                                const col = si % 2
+                                const row = Math.floor(si / 2)
+                                const isLight = (col + row) % 2 === 0
+                                return (
+                                    <div
+                                        key={si}
+                                        style={{ backgroundColor: isLight ? theme.white : theme.black }}
+                                    />
+                                )
                             })}
                         </div>
-                        <span className="font-bold text-lg">{theme.label}</span>
-                        <div style={{backgroundColor: theme.black, display: boardTheme === i ? '' : 'none'}} className="w-3 h-3 rounded-full absolute right-3" />
+
+                        {/* Label */}
+                        <span className={`text-[11px] font-bold text-center leading-tight transition-colors
+                            ${isSelected ? 'text-accent' : 'text-foregroundGrey group-hover:text-foreground'}`}>
+                            {theme.label}
+                        </span>
+
+                        {/* Selected indicator */}
+                        {isSelected && (
+                            <div
+                                className="absolute top-2 right-2 w-2 h-2 rounded-full"
+                                style={{ backgroundColor: theme.black }}
+                            />
+                        )}
                     </button>
                 )
             })}
-        </section>
+        </div>
     )
 }

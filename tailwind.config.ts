@@ -118,7 +118,7 @@ export default {
 
       "attributionsTwoColumns": "1000px",
       "attributionsOneColumn": "700px",
-    }
+    },
   },
   plugins: [],
 } satisfies Config;

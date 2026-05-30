@@ -2,6 +2,7 @@
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import type { WrappedSession } from '@/lib/wrapped/types';
+import ChapterIntro from './chapters/ChapterIntro';
 import ChapterYearNumbers from './chapters/ChapterYearNumbers';
 import ChapterOpenings from './chapters/ChapterOpenings';
 import ChapterTimeControl from './chapters/ChapterTimeControl';
@@ -21,6 +22,7 @@ interface Props {
 }
 
 const CHAPTER_TITLES = [
+  'Introduction',
   'Year in Numbers',
   'Chess DNA',
   'Your Format',
@@ -33,6 +35,7 @@ const CHAPTER_TITLES = [
 ];
 
 const CHAPTER_SUBTITLES = [
+  'The Legend',
   'Your year quantified',
   'The openings that defined you',
   'How you like to play',
@@ -102,11 +105,9 @@ export default function WrappedSlideshow({ session, onReset, audio }: Props) {
 
     startPlayback();
 
-    // Do NOT pause the audio in cleanup! This allows the music to keep playing
-    // across slideshow hot-reloads/development edits without being blocked by browser.
-    // The parent WrappedPage will pause the audio when the user exits the slideshow.
     return () => {
       isPlayRequested = false;
+      audio.pause();
     };
   }, [audio]);
 
@@ -115,6 +116,20 @@ export default function WrappedSlideshow({ session, onReset, audio }: Props) {
     if (!audio) return;
     audio.muted = isMuted;
   }, [audio, isMuted]);
+
+  // Pause when tab hidden, resume when visible
+  useEffect(() => {
+    if (!audio) return;
+    const handleVisibility = () => {
+      if (document.hidden) {
+        audio.pause();
+      } else if (!audio.muted) {
+        audio.play().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [audio]);
 
   const toggleMute = useCallback(() => {
     if (!audio) return;
@@ -273,15 +288,16 @@ export default function WrappedSlideshow({ session, onReset, audio }: Props) {
           </div>
         )}
 
-        {current === 0 && <ChapterYearNumbers key="ch0" metrics={metrics} />}
-        {current === 1 && <ChapterOpenings key="ch1" metrics={metrics} />}
-        {current === 2 && <ChapterTimeControl key="ch2" metrics={metrics} />}
-        {current === 3 && <ChapterStreaks key="ch3" metrics={metrics} />}
-        {current === 4 && <ChapterNightOwl key="ch4" metrics={metrics} />}
-        {current === 5 && <ChapterBestWin key="ch5" metrics={metrics} />}
-        {current === 6 && <ChapterSoulmate key="ch6" metrics={metrics} />}
-        {current === 7 && <ChapterPersona key="ch7" persona={persona} confidence={confidence} metrics={metrics} />}
-        {current === 8 && <ChapterMystery key="ch8" metrics={metrics} />}
+        {current === 0 && <ChapterIntro key="ch0" metrics={metrics} username={session.username} platform={session.platform} />}
+        {current === 1 && <ChapterYearNumbers key="ch1" metrics={metrics} username={session.username} platform={session.platform} />}
+        {current === 2 && <ChapterOpenings key="ch2" metrics={metrics} />}
+        {current === 3 && <ChapterTimeControl key="ch3" metrics={metrics} />}
+        {current === 4 && <ChapterStreaks key="ch4" metrics={metrics} />}
+        {current === 5 && <ChapterNightOwl key="ch5" metrics={metrics} />}
+        {current === 6 && <ChapterBestWin key="ch6" metrics={metrics} />}
+        {current === 7 && <ChapterSoulmate key="ch7" metrics={metrics} />}
+        {current === 8 && <ChapterPersona key="ch8" persona={persona} confidence={confidence} metrics={metrics} />}
+        {current === 9 && <ChapterMystery key="ch9" metrics={metrics} />}
         {isShareScreen && <WrappedShareCard key="share" session={session} onReset={onReset} />}
       </div>
 
@@ -304,41 +320,51 @@ export default function WrappedSlideshow({ session, onReset, audio }: Props) {
         </button>
       )}
 
-      {/* ── Bottom navigation ── */}
+      {/* ── Side navigation ── */}
       {!isShareScreen && (
-        <div
-          className="relative z-20 flex items-center justify-between px-4 sm:px-6 py-3 shrink-0"
-          style={{
-            opacity: visible ? 1 : 0,
-            transition: 'opacity 0.4s ease 0.15s',
-          }}
-        >
+        <>
           <button
             onClick={(e) => { e.stopPropagation(); prev(); }}
             disabled={current === 0}
-            className="flex items-center gap-1.5 text-foregroundGrey/60 hover:text-foreground transition-colors font-bold text-xs disabled:opacity-20 disabled:cursor-not-allowed group"
+            className="absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 z-30 w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center rounded-full border border-accent/20 bg-background/40 backdrop-blur-md text-accent/70 hover:text-accent hover:border-accent/50 hover:shadow-[0_0_20px_rgba(212,168,67,0.2)] hover:bg-background/60 transition-all duration-300 disabled:opacity-20 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:hover:border-accent/20 disabled:hover:text-accent/70 disabled:hover:bg-background/40 group"
             aria-label="Previous chapter"
+            style={{
+              opacity: visible ? 1 : 0,
+              transition: 'opacity 0.4s ease 0.15s, all 0.3s ease',
+            }}
           >
-            <span className="group-hover:-translate-x-0.5 transition-transform">←</span>
-            <span className="hidden sm:inline">Prev</span>
+            <svg className="w-5 h-5 sm:w-6 sm:h-6 group-hover:-translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
           </button>
-
-          {/* "Tap to continue" hint */}
-          <div className="flex flex-col items-center">
-            <span           className="text-foregroundGrey/60 text-[9px] font-mono tracking-widest uppercase">
-              {showHint ? 'tap anywhere' : `${current + 1} / ${TOTAL_CHAPTERS - 1}`}
-            </span>
-          </div>
 
           <button
             onClick={(e) => { e.stopPropagation(); next(); }}
-            className="flex items-center gap-1.5 text-accent/80 hover:text-accent transition-colors font-bold text-xs group"
+            className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-30 w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center rounded-full border border-accent/30 bg-background/40 backdrop-blur-md text-accent hover:text-accent/90 hover:border-accent/60 hover:shadow-[0_0_20px_rgba(212,168,67,0.25)] hover:bg-background/60 transition-all duration-300 group"
             aria-label="Next chapter"
+            style={{
+              opacity: visible ? 1 : 0,
+              transition: 'opacity 0.4s ease 0.15s, all 0.3s ease',
+            }}
           >
-            <span className="hidden sm:inline">{current === TOTAL_CHAPTERS - 2 ? 'Share' : 'Next'}</span>
-            <span className="group-hover:translate-x-0.5 transition-transform">→</span>
+            <svg className="w-5 h-5 sm:w-6 sm:h-6 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
           </button>
-        </div>
+
+          {/* "Tap to continue" hint */}
+          <div
+            className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center"
+            style={{
+              opacity: visible ? 1 : 0,
+              transition: 'opacity 0.4s ease 0.15s',
+            }}
+          >
+            <span className="text-foregroundGrey/60 text-[9px] font-mono tracking-widest uppercase">
+              {showHint ? 'tap anywhere' : `${current + 1} / ${TOTAL_CHAPTERS - 1}`}
+            </span>
+          </div>
+        </>
       )}
 
       {/* ── Keyboard hint overlay (shown once briefly) ── */}

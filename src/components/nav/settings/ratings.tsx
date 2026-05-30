@@ -1,11 +1,9 @@
 import { capitalizeFirst } from "@/components/menu/analyze/selectChessCom"
 import { ConfigContext, defaultUsedRatings, usedRatings } from "@/context/config"
 import { useContext, useEffect } from "react"
-import { boardThemes } from "./themes"
-import { QUEEN, WHITE } from "chess.js"
-import PieceSVG from "@/components/svg/piece"
 import { moveRating } from "@/engine/stockfish"
 import RatingSVG from "@/components/svg/rating"
+import ToggleSwitch from "./ToggleSwitch"
 
 const ratings: moveRating[] = [
     "brilliant",
@@ -37,7 +35,6 @@ function unserializeRatings(serializedUsedRatings: string) {
 
     for (const [i, rating] of ratings.entries()) {
         if (isNaN(serializedRatings[i])) throw new Error('Invalid serialized ratings')
-
         if (serializedRatings[i]) unserializedRatings[rating as keyof typeof unserializedRatings] = true
         else unserializedRatings[rating as keyof typeof unserializedRatings] = false
     }
@@ -46,17 +43,16 @@ function unserializeRatings(serializedUsedRatings: string) {
 
 export default function Ratings() {
     const configContext = useContext(ConfigContext)
-    
+
     const [usedRatings, setUsedRatings] = configContext.usedRatings
-    const [boardTheme] = configContext.boardTheme
     const [highlightByRating, setHighlightByRating] = configContext.highlightByRating
 
     useEffect(() => {
         const serializedUsedRatings = localStorage.getItem('usedRatings')
         if (!serializedUsedRatings) return
         try {
-            const usedRatings = unserializeRatings(serializedUsedRatings)
-            setUsedRatings(usedRatings)
+            const r = unserializeRatings(serializedUsedRatings)
+            setUsedRatings(r)
         } catch {
             localStorage.setItem('usedRatings', serializeRatings(defaultUsedRatings))
             setUsedRatings(defaultUsedRatings)
@@ -64,72 +60,68 @@ export default function Ratings() {
     }, [])
 
     useEffect(() => {
-        const highlightByRating = localStorage.getItem('highlightByRating')
-        if (!highlightByRating) return
-        const numberHighlightByRating = Number(highlightByRating)
-        if (!isNaN(numberHighlightByRating)) {
-            setHighlightByRating(Boolean(numberHighlightByRating))
-        } else {
-            localStorage.setItem('highlightByRating', '1')
-            setHighlightByRating(true)
-        }
+        const stored = localStorage.getItem('highlightByRating')
+        if (!stored) return
+        const n = Number(stored)
+        if (!isNaN(n)) setHighlightByRating(Boolean(n))
+        else { localStorage.setItem('highlightByRating', '1'); setHighlightByRating(true) }
     }, [])
 
     function toggleHighlightByRating() {
-        const newHighlightByRating = !highlightByRating
+        const next = !highlightByRating
+        localStorage.setItem('highlightByRating', String(Number(next)))
+        setHighlightByRating(next)
+    }
 
-        localStorage.setItem('highlightByRating', String(Number(newHighlightByRating)))
-
-        setHighlightByRating(newHighlightByRating)
+    function toggleRating(rating: moveRating) {
+        const next = { ...usedRatings, [rating]: !usedRatings[rating as keyof typeof usedRatings] }
+        setUsedRatings(next)
+        localStorage.setItem('usedRatings', serializeRatings(next))
     }
 
     return (
-        <section>
-            <h1 className="block bg-backgroundBoxBox font-bold text-nowrap p-3 text-foreground">Ratings</h1>
-            <button onClick={toggleHighlightByRating} type="button" className="flex flex-row gap-2 items-center hover:text-foregroundHighlighted hover:bg-black transition-colors w-full relative p-2">
-                <div className="grid grid-cols-2 w-fit">
-                    {Array.from({ length: 4 }).map((_, i) => {
-                        const isEvenCol = i % 2 === 0
-                        const isEvenRow = Math.floor(i / 2) % 2 === 0
-
-                        const squareColor = isEvenCol ? (isEvenRow ? boardThemes[boardTheme].white : boardThemes[boardTheme].black) : (isEvenRow ? boardThemes[boardTheme].black : boardThemes[boardTheme].white)
-
-                        return (
-                            <div key={i} style={{ backgroundColor: squareColor }} className="h-5 w-5 relative">
-                                {i === 2 || i === 3 ? <div className="w-full h-full absolute top-0 left-0 opacity-50" style={{backgroundColor: highlightByRating ? 'var(--highlightGreat)' : boardThemes[boardTheme].highlight}} /> : null}
-                                {i === 3 ? (
-                                    <>
-                                        <PieceSVG className="absolute z-10 top-0 left-0" piece={QUEEN} size={20} color={WHITE} />
-                                        <RatingSVG rating="great" size={12} className="absolute top-0 right-0 translate-x-1/2 translate-y-[-50%]" />
-                                    </>
-                                ) : null}
-                            </div>
-                        )
-                    })}
+        <div className="flex flex-col">
+            {/* Global highlight toggle */}
+            <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-800">
+                <div className="flex flex-col gap-0.5">
+                    <span className="text-sm font-bold text-foreground">Highlight by rating</span>
+                    <span className="text-[11px] text-foregroundGrey">Color squares based on move quality</span>
                 </div>
-                <span className="font-bold text-lg">Highlight by rating</span>
-                <div style={{backgroundColor: "var(--foreground)", display: highlightByRating ? '' : 'none'}} className="w-3 h-3 rounded-full absolute right-3" />
-            </button>
-            {ratings.map((rating, i) => {
-                const color = rating === 'forced' ? 'var(--highlightGood)' : `var(--highlight${capitalizeFirst(rating)})`
+                <ToggleSwitch enabled={highlightByRating} onToggle={toggleHighlightByRating} />
+            </div>
 
-                function toggleRating() {
-                    const newUsedRatings = {
-                        ...usedRatings,
-                        [rating]: !usedRatings[rating as keyof typeof usedRatings]
-                    }
-                    setUsedRatings(newUsedRatings)
-                    localStorage.setItem('usedRatings', serializeRatings(newUsedRatings))
-                }
+            {/* Rating toggle grid */}
+            <div className="grid grid-cols-2 gap-2 p-4">
+                {ratings.map((rating) => {
+                    const isOn = usedRatings[rating as keyof typeof usedRatings]
+                    const color = rating === 'forced' ? 'var(--highlightGood)' : `var(--highlight${capitalizeFirst(rating)})`
 
-                return (
-                    <button onClick={toggleRating} type="button" key={i} className="flex flex-row gap-2 items-center hover:text-foregroundHighlighted hover:bg-black transition-colors w-full relative p-2">
-                        <RatingSVG rating={rating} size={35} className="w-[40px] h-[40px] flex justify-center items-center" />
-                        <span className="font-bold text-lg">{capitalizeFirst(rating)}</span>
-                        <div style={{backgroundColor: color, display: usedRatings[rating as keyof typeof usedRatings] ? '' : 'none'}} className="w-3 h-3 rounded-full absolute right-3" />
-                    </button>
-                )
-            })}
-        </section>
+                    return (
+                            <button
+                                key={rating}
+                                onClick={() => toggleRating(rating)}
+                                type="button"
+                                className={`group relative flex items-center gap-2.5 p-2.5 rounded-lg border transition-all duration-150 cursor-pointer text-left
+                                    ${isOn
+                                        ? 'border-accent/50 bg-backgroundBoxBox ring-1 ring-accent/20'
+                                        : 'border-neutral-800 bg-backgroundBoxDarker opacity-50 hover:opacity-75 hover:border-neutral-500'
+                                    }`}
+                            >
+                                <RatingSVG rating={rating} size={28} className="shrink-0 w-7 h-7 flex items-center justify-center" />
+                                <div className="flex flex-col gap-0.5 min-w-0">
+                                    <span className="text-xs font-bold text-foreground leading-none truncate">
+                                        {capitalizeFirst(rating)}
+                                    </span>
+                                </div>
+                                {/* Active color dot */}
+                                <div
+                                    className="absolute top-2 right-2 w-2 h-2 rounded-full transition-opacity"
+                                    style={{ backgroundColor: color, opacity: isOn ? 1 : 0.2 }}
+                                />
+                            </button>
+                    )
+                })}
+            </div>
+        </div>
     )
 }

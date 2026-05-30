@@ -77,7 +77,9 @@ export interface WrappedMetrics {
 
   // Monthly rating trend
   ratingByMonth: (number | null)[]; // [12] null if no games that month
-
+  
+  firstGameYear: number; // The year the user's first game was played
+  
   // Partial flag
   isPartial: boolean;
   fetchedFrom: Platform[];
