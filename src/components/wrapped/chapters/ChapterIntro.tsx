@@ -62,7 +62,7 @@ export default function ChapterIntro({ metrics, username, platform }: Props) {
             transition: 'all 0.8s cubic-bezier(0.16, 1, 0.3, 1)',
           }}
         >
-          Let's see who we're dealing with.
+          Let&apos;s see who we&apos;re dealing with.
         </h2>
 
         {/* Profile Picture Area */}
@@ -136,7 +136,7 @@ export default function ChapterIntro({ metrics, username, platform }: Props) {
             transition: 'opacity 1s ease 0.7s',
           }}
         >
-          "{quote}"
+          &ldquo;{quote}&rdquo;
         </p>
       </div>
     </div>

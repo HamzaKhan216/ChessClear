@@ -21,16 +21,6 @@ export default function WrappedBackground({ current }: Props) {
       color: ['#D4A843', '#E8C060', '#A07830', '#FFFFFF', '#F5E6C8', '#C0A060', '#FFD700'][Math.floor(Math.random() * 7)],
     })), []);
 
-  const warpParticles = useMemo(() =>
-    Array.from({ length: 40 }, (_, i) => ({
-      id: i,
-      left: '50%',
-      delay: `${Math.random() * 3}s`,
-      duration: `${1.5 + Math.random() * 2.5}s`,
-      size: `${2 + Math.random() * 5}px`,
-      angle: `${Math.random() * 360}deg`,
-    })), []);
-
   const rainParticles = useMemo(() =>
     Array.from({ length: 50 }, (_, i) => ({
       id: i,
@@ -287,6 +277,14 @@ export default function WrappedBackground({ current }: Props) {
       {current === 4 && (
         <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, #06080E 0%, #0C101C 40%, #111827 70%, #0A0D14 100%)' }}>
           <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 20%, rgba(212,168,67,0.04) 0%, transparent 50%)' }} />
+
+          {/* Pulsing golden glow */}
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full pointer-events-none animate-breath-scale"
+            style={{ background: 'radial-gradient(circle, rgba(212,168,67,0.08) 0%, transparent 50%)' }}
+          />
+          <div className="absolute bottom-1/4 right-1/4 w-[300px] h-[300px] rounded-full pointer-events-none animate-breath-scale"
+            style={{ background: 'radial-gradient(circle, rgba(212,168,67,0.05) 0%, transparent 50%)', animationDelay: '2s' }}
+          />
 
           <div
             className="absolute inset-0"
