@@ -127,7 +127,7 @@ export default function ChapterPersona({ persona, confidence, metrics }: Props) 
           >
             <div className="flex flex-col items-center gap-3">
               <span className="text-6xl opacity-20 select-none">♛</span>
-              <span className="text-foregroundGrey/20 text-xs font-mono tracking-[0.3em] uppercase">The Chess Room</span>
+              <span className="text-foregroundGrey/20 text-xs font-mono tracking-[0.3em] uppercase">ChessClear</span>
             </div>
           </div>
         </div>

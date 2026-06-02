@@ -42,7 +42,7 @@ export default function WrappedShareCard({ session, onReset }: Props) {
     `🏆 Best win: ${metrics.bestWinOpponentRating} rated\n` +
     `⚡ ${metrics.longestWinStreak} game win streak\n` +
     `${persona.emoji} Persona: ${persona.name}\n\n` +
-    `Get yours at The Chess Room →`;
+    `Get yours at ChessClear →`;
 
   const handleShare = async () => {
     setSharing(true);
@@ -149,7 +149,7 @@ export default function WrappedShareCard({ session, onReset }: Props) {
           {/* Header */}
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
-              <span className="text-white/40 text-[10px] font-bold uppercase tracking-[0.2em]">The Chess Room</span>
+              <span className="text-white/40 text-[10px] font-bold uppercase tracking-[0.2em]">ChessClear</span>
               <span className="text-white font-display text-xl font-bold">{year} Wrapped</span>
             </div>
             {/* GM Portrait */}
@@ -205,7 +205,7 @@ export default function WrappedShareCard({ session, onReset }: Props) {
 
           {/* Footer */}
           <div className="flex justify-between items-center">
-            <span className="text-white/20 text-[10px] font-mono">the-chess-room.vercel.app</span>
+            <span className="text-white/20 text-[10px] font-mono">chessclear.com</span>
             <span className="text-white/20 text-[10px] font-mono">{Math.round(confidence * 100)}% match</span>
           </div>
         </div>

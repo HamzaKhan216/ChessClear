@@ -1,6 +1,33 @@
 'use client';
 
 import React, { useEffect, useState, useRef } from 'react';
+
+const PUZZLES_FAQ = [
+  {
+    q: 'How does the puzzle rating system work?',
+    a: 'Every puzzle has a rating, and your personal puzzle rating starts at 1200. When you solve a puzzle above your current rating, your rating increases. When you fail, it drops slightly. Over many puzzles, your rating converges on your true tactical skill level.',
+  },
+  {
+    q: 'What tactical themes are covered?',
+    a: 'ChessClear\'s puzzle library covers dozens of motifs: fork, pin, skewer, discovered attack, back-rank mate, smothered mate, deflection, decoy, remove the defender, interference, zugzwang, endgame technique, and many more. Use the theme filter to drill specific patterns you want to reinforce.',
+  },
+  {
+    q: 'What is Puzzle Rush?',
+    a: 'Puzzle Rush (Blitz mode) is a timed challenge where you solve as many puzzles as possible before the clock runs out. It trains speed and accuracy together — exactly the combination you need when a tactic appears with two minutes left on your clock in a real game.',
+  },
+  {
+    q: 'Can I get a hint?',
+    a: 'Yes. The Hint button highlights the piece you need to move without revealing the complete solution. Use hints sparingly — working through a difficult position yourself builds stronger pattern recognition than relying on hints immediately.',
+  },
+  {
+    q: 'What happens if I give up on a puzzle?',
+    a: 'Clicking Give Up plays out the full solution on the board, move by move. Your streak resets, but watching the correct solution is still valuable for learning the pattern. The goal is to recognize it faster next time.',
+  },
+  {
+    q: 'Does my puzzle progress save?',
+    a: 'Yes. Your puzzle rating, streak, and solved history are saved locally in your browser. No account is needed. Your progress persists as long as you use the same browser on the same device.',
+  },
+];
 import Board, { drag } from '@/components/game/board';
 
 import PuzzleFilters from '@/components/puzzle/PuzzleFilters';
@@ -259,14 +286,16 @@ export default function PuzzlesPage() {
   const isWhite = puzzle ? (new Chess(puzzle.fen).turn() === 'b') : true;
 
   return (
-    <main className="flex flex-col vertical:flex-row h-full vertical:p-4 p-2 vertical:gap-6 gap-4 items-center vertical:items-stretch vertical:justify-center select-none w-full overflow-x-hidden overflow-y-auto">
+    <main className="flex flex-col h-full w-full overflow-x-hidden overflow-y-auto select-none">
+      {/* ── Game Section — fills the initial viewport ── */}
+      <div className="flex-shrink-0 h-full flex flex-col vertical:flex-row vertical:p-4 p-2 vertical:gap-6 gap-4 items-center vertical:items-stretch vertical:justify-center w-full">
 
       {status === 'error' && (
         <div className="flex flex-col items-center justify-center w-full h-full">
-          <div className="flex flex-col items-center gap-4 bg-backgroundBox p-8 rounded-borderRoundness shadow-lg border-border border-[1px]">
+          <div className="card p-8 shadow-lg flex flex-col items-center gap-4">
             <span className="text-lossRed text-xl font-bold">Failed to load puzzle</span>
             <span className="text-foregroundGrey">{error || 'Unknown error occurred'}</span>
-            <button onClick={() => fetchNewPuzzle()} className="bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover px-8 py-3 rounded-borderRoundness text-white font-bold transition-all shadow-lg">Retry</button>
+            <button onClick={() => fetchNewPuzzle()} className="btn-primary px-8 py-3">Retry</button>
           </div>
         </div>
       )}
@@ -363,7 +392,7 @@ export default function PuzzlesPage() {
               {/* Turn Indicator */}
               <div className={`flex flex-row items-center justify-center gap-6 py-6 px-8 -mx-6 -mt-6 rounded-t-borderRoundness rounded-b-none border-x-0 border-t-0 border-b-[1px] ${isWhite
                   ? 'bg-white border-neutral-200 text-neutral-900'
-                  : 'bg-[#454545] border-neutral-800 text-white'
+                  : 'bg-[#454545] border-border text-white'
                 }`}>
                 <div className={`h-8 w-8 rounded-[4px] border-2 ${isWhite
                     ? 'bg-white border-neutral-300 shadow-sm'
@@ -392,14 +421,14 @@ export default function PuzzlesPage() {
                 <button
                   onClick={handleHint}
                   disabled={status !== 'playing'}
-                  className="flex items-center justify-center gap-2 bg-backgroundBoxBox hover:bg-backgroundBoxBoxHover text-foreground py-4 rounded-borderRoundness font-bold transition-all duration-150 ease-out active:scale-[0.98] disabled:opacity-50 border-border border-[1px] hover:text-foregroundHighlighted"
+                  className="btn-secondary py-4"
                 >
                   Hint
                 </button>
                 <button
                   onClick={handleGiveUp}
                   disabled={status !== 'playing'}
-                  className="flex items-center justify-center gap-2 bg-[#2a1a1a] hover:bg-[#3d1a1a] text-lossRed py-4 rounded-borderRoundness font-bold transition-all duration-150 ease-out active:scale-[0.98] disabled:opacity-50 border-lossRed border-[1px]"
+                  className="btn-danger py-4"
                 >
                   Give Up
                 </button>
@@ -408,7 +437,7 @@ export default function PuzzlesPage() {
               {(status === 'solved' || status === 'failed') && (
                 <button
                   onClick={() => fetchNewPuzzle()}
-                  className="w-full bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover text-foreground py-4 rounded-borderRoundness font-extrabold text-xl transition-all duration-150 ease-out active:scale-[0.98] shadow-md hover:shadow-shadowBoxBoxHighlighted/20"
+                  className="btn-primary w-full py-4 text-xl"
                 >
                   Next Puzzle
                 </button>
@@ -437,6 +466,51 @@ export default function PuzzlesPage() {
           </div>
         </div>
       )}
+      </div>{/* end game section */}
+
+      {/* ── SEO Content — visible below the fold ── */}
+      <div className="w-full max-w-4xl mx-auto px-6 flex flex-col gap-0">
+
+        {/* About Section */}
+        <section className="border-t border-border pt-12">
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground mb-6">
+            Chess Tactics Puzzles — Train Your Pattern Recognition
+          </h2>
+          <div className="prose prose-invert max-w-none space-y-4 text-foregroundGrey leading-relaxed text-base sm:text-[0.95rem]">
+            <p>
+              Chess tactics are the foundation of improvement at every level. The ability to spot a fork, pin, discovered attack, or back-rank threat in seconds separates players who win material from players who miss it — and that ability is built through repetition. ChessClear&apos;s puzzle system delivers thousands of curated tactical positions sourced from real games, graded by difficulty, and paired with an intelligent rating system that adapts to your current level.
+            </p>
+            <h3 className="font-display text-xl font-bold text-foreground pt-2">Thousands of Puzzles from Real Games</h3>
+            <p>
+              Every puzzle in ChessClear&apos;s database comes from an actual game. Positions are real, tactics are genuine, and solutions are verified. Puzzles cover the full range of tactical patterns: forks, pins, skewers, discovered attacks, back-rank mates, smothered mates, deflection, decoy, interference, removal of the defender, zugzwang, and more. Solving puzzles drawn from real games trains the pattern recognition that transfers directly to your own play.
+            </p>
+            <h3 className="font-display text-xl font-bold text-foreground pt-2">Adaptive Rating System</h3>
+            <p>
+              ChessClear uses a puzzle rating system where every position has a difficulty rating and your personal rating adjusts with each attempt. Solve a puzzle above your current level and your rating rises. Fail one below your level and it drops slightly. Over time, the system learns your strengths and serves puzzles at exactly the difficulty where improvement happens fastest — challenging enough to require effort, achievable enough to build confidence.
+            </p>
+            <h3 className="font-display text-xl font-bold text-foreground pt-2">Puzzle Rush — Tactics Under Pressure</h3>
+            <p>
+              Puzzle Rush (Blitz mode) transforms tactics practice into a timed challenge. A countdown clock runs while a stream of rapid-fire puzzles arrives. Solve as many as you can before time expires. Puzzle Rush trains speed and accuracy together — precisely the skills you need when a combination appears with limited time on your clock in a tournament or blitz game.
+            </p>
+          </div>
+        </section>
+
+        {/* FAQ Section */}
+        <section className="border-t border-border pt-12 pb-12 mt-12">
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground mb-8">
+            Frequently Asked Questions
+          </h2>
+          <div className="space-y-4">
+            {PUZZLES_FAQ.map((item, i) => (
+              <div key={i} className="card p-5">
+                <h3 className="font-bold text-foreground text-base mb-2">{item.q}</h3>
+                <p className="text-foregroundGrey text-sm leading-relaxed">{item.a}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+      </div>
     </main>
   );
 }

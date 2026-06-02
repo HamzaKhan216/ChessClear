@@ -137,12 +137,12 @@ export default function Nav() {
     return (
         <nav className="flex flex-col navTop:h-screen navTop:w-max w-screen relative z-40">
             {/* ── Desktop / Mobile Top Bar ── */}
-            <div className="navTop:pt-1 navTop:pb-6 navTop:h-full w-full overflow-y-auto bg-backgroundBox flex navTop:flex-col flex-row justify-between select-none navTop:items-start items-stretch">
+            <div className="navTop:pt-1 navTop:pb-6 navTop:h-full w-full overflow-y-auto bg-backgroundBox flex navTop:flex-col flex-row justify-between select-none navTop:items-start items-center min-h-[56px] navTop:min-h-0 border-b border-border navTop:border-b-0">
                 <div ref={topLinksRef} className="flex navTop:flex-col flex-row">
                     {/* Logo — always visible */}
-                    <Link draggable={false} onClick={() => closeMobileNav()} onMouseEnter={() => setOpenedMenu(null)} href="/" className="flex flex-row gap-1 font-extrabold text-xl navTop:px-6 navTop:py-3 p-1.5 transition-colors hover:bg-backgroundBoxHover hover:text-foregroundHighlighted">
-                        <Image draggable={false} height={30} width={30} alt="logo" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/logo-new.png`} className="navTop:mt-[-2px]" />
-                        <div className="h-fit w-fit reduceNav:block hidden font-display whitespace-nowrap">The Chess<span className="text-sm font-light"> Room</span></div>
+                    <Link draggable={false} onClick={() => closeMobileNav()} onMouseEnter={() => setOpenedMenu(null)} href="/" className="flex flex-row gap-2.5 items-center font-extrabold text-xl navTop:px-6 navTop:py-3 px-4 py-0 transition-colors hover:bg-backgroundBoxHover hover:text-foregroundHighlighted">
+                        <Image draggable={false} height={30} width={30} alt="logo" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/logo-new.png`} className="navTop:mt-[-2px] shrink-0" />
+                        <div className="h-fit w-fit block navTop:hidden reduceNav:block font-display whitespace-nowrap">Chess<span className="text-sm font-light">Clear</span></div>
                     </Link>
 
                     {/* Desktop links — only show on non-mobile */}
@@ -202,42 +202,46 @@ export default function Nav() {
                 ref={mobileMenuRef}
                 className={`navTop:hidden fixed top-0 right-0 h-full w-[300px] max-w-[85vw] z-50 bg-backgroundBox border-l border-border shadow-2xl transform transition-transform duration-300 ease-out ${mobileOpen ? 'translate-x-0' : 'translate-x-full'}`}
             >
-                <div className="flex flex-col h-full pt-16 pb-6 overflow-y-auto">
+                <div className="flex flex-col h-full overflow-y-auto">
                     {/* Mobile drawer header */}
-                    <div className="px-6 pb-6 border-b border-border flex flex-row items-center gap-3">
-                        <Image draggable={false} height={36} width={36} alt="logo" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/logo-new.png`} />
-                        <span className="font-display text-xl font-bold text-foreground flex-1">The Chess Room</span>
+                    <div className="px-5 pt-5 pb-4 border-b border-border flex flex-row items-center gap-3 bg-backgroundBoxDarker">
+                        <Image draggable={false} height={38} width={38} alt="logo" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/logo-new.png`} className="shrink-0" />
+                        <div className="flex flex-col flex-1 min-w-0">
+                            <span className="font-display text-lg font-bold text-foreground leading-tight">ChessClear</span>
+                            <span className="text-xs text-foregroundGrey">Chess analysis platform</span>
+                        </div>
                         <button
                             onClick={() => setMobileOpen(false)}
                             className="flex items-center justify-center w-9 h-9 rounded-full hover:bg-backgroundBoxHover transition-colors cursor-pointer shrink-0"
                             aria-label="Close menu"
                         >
-                            <svg className="w-5 h-5 fill-foreground" viewBox="0 0 24 24">
+                            <svg className="w-4 h-4 fill-foreground" viewBox="0 0 24 24">
                                 <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
                             </svg>
                         </button>
                     </div>
 
                     {/* Nav links */}
-                    <div className="flex flex-col py-4">
-                        <Link draggable={false} onClick={closeMobileNav} href="/" className="flex flex-row items-center gap-4 px-6 py-4 text-lg font-bold text-foreground hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="fill-foregroundGrey shrink-0">
+                    <div className="flex flex-col pt-3 pb-2">
+                        <div className="px-6 pt-1 pb-2 text-[10px] font-bold text-foregroundGrey uppercase tracking-widest">Menu</div>
+                        <Link draggable={false} onClick={closeMobileNav} href="/" className="flex flex-row items-center gap-4 px-6 py-3.5 text-base font-bold text-foreground hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" className="fill-foregroundGrey shrink-0">
                                 <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                                 <polyline points="9 22 9 12 15 12 15 22" />
                             </svg>
                             Home
                         </Link>
-                        <Link draggable={false} onClick={closeMobileNav} href="/analyze" className="flex flex-row items-center gap-4 px-6 py-4 text-lg font-bold text-foreground hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
-                            <Image draggable={false} height={24} width={24} alt="" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/logo.svg`} className="opacity-70 shrink-0" />
+                        <Link draggable={false} onClick={closeMobileNav} href="/analyze" className="flex flex-row items-center gap-4 px-6 py-3.5 text-base font-bold text-foreground hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
+                            <Image draggable={false} height={22} width={22} alt="" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/logo.svg`} className="opacity-70 shrink-0" />
                             Analyze
                         </Link>
-                        <Link draggable={false} onClick={closeMobileNav} href="/play" className="flex flex-row items-center gap-4 px-6 py-4 text-lg font-bold text-foreground hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
-                            <Image draggable={false} height={24} width={24} alt="" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/standard.svg`} className="opacity-70 shrink-0" />
+                        <Link draggable={false} onClick={closeMobileNav} href="/play" className="flex flex-row items-center gap-4 px-6 py-3.5 text-base font-bold text-foreground hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
+                            <Image draggable={false} height={22} width={22} alt="" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/standard.svg`} className="opacity-70 shrink-0" />
                             Play Bots
                         </Link>
                         <MobileSubmenu
                             label="Puzzles"
-                            icon={<Image draggable={false} height={24} width={24} alt="" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/puzzle.svg`} className="opacity-70 shrink-0" />}
+                            icon={<Image draggable={false} height={22} width={22} alt="" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/puzzle.svg`} className="opacity-70 shrink-0" />}
                             isOpen={openedMenu === 'puzzles'}
                             onToggle={() => setOpenedMenu(prev => prev === "puzzles" ? null : "puzzles")}
                         >
@@ -245,40 +249,41 @@ export default function Nav() {
                                 draggable={false}
                                 onClick={() => { setMobileOpen(false); setOpenedMenu(null) }}
                                 href="/puzzles"
-                                className="flex flex-row items-center gap-3 px-4 py-3 text-base font-bold text-foreground hover:text-foregroundHighlighted transition-colors"
+                                className="flex flex-row items-center gap-3 px-4 py-3 text-sm font-bold text-foreground hover:text-foregroundHighlighted transition-colors"
                             >
-                                <Image draggable={false} height={24} width={24} alt="" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/puzzle.svg`} className="opacity-60 shrink-0" />
+                                <Image draggable={false} height={22} width={22} alt="" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/puzzle.svg`} className="opacity-60 shrink-0" />
                                 <span>Puzzles</span>
                             </Link>
                             <Link
                                 draggable={false}
                                 onClick={() => { setMobileOpen(false); setOpenedMenu(null) }}
                                 href="/puzzles/blitz"
-                                className="flex flex-row items-center gap-3 px-4 py-3 text-base font-bold text-foreground hover:text-foregroundHighlighted transition-colors"
+                                className="flex flex-row items-center gap-3 px-4 py-3 text-sm font-bold text-foreground hover:text-foregroundHighlighted transition-colors"
                             >
-                                <span className="text-xl opacity-60 shrink-0">⚡</span>
+                                <span className="text-lg opacity-60 shrink-0">⚡</span>
                                 <span>Puzzle Rush</span>
                             </Link>
                         </MobileSubmenu>
-                        <Link draggable={false} onClick={closeMobileNav} href="/wrapped" className="flex flex-row items-center gap-4 px-6 py-4 text-lg font-bold text-foreground hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
-                            <svg height={24} width={24} viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg" className="opacity-70 shrink-0" aria-hidden="true">
+                        <Link draggable={false} onClick={closeMobileNav} href="/wrapped" className="flex flex-row items-center gap-4 px-6 py-3.5 text-base font-bold text-foreground hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
+                            <svg height={22} width={22} viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg" className="opacity-70 shrink-0" aria-hidden="true">
                                 <text x="15" y="22" textAnchor="middle" fontSize="20" className="fill-foregroundGrey">♛</text>
                             </svg>
                             Wrapped
                         </Link>
                     </div>
 
-                    <hr className="border-neutral-600 mx-6" />
+                    <hr className="border-border mx-4" />
 
                     {/* Bottom links */}
-                    <div className="flex flex-col py-2">
-                        <Link draggable={false} onClick={closeMobileNav} href="/settings" className="flex flex-row items-center gap-4 px-6 py-3.5 text-sm font-bold text-foregroundGrey hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
+                    <div className="flex flex-col pt-3 pb-4">
+                        <div className="px-6 pt-1 pb-2 text-[10px] font-bold text-foregroundGrey uppercase tracking-widest">More</div>
+                        <Link draggable={false} onClick={closeMobileNav} href="/settings" className="flex flex-row items-center gap-4 px-6 py-3 text-sm font-bold text-foregroundGrey hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="fill-foregroundGrey shrink-0">
                                 <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z" />
                             </svg>
                             Settings
                         </Link>
-                        <Link draggable={false} onClick={closeMobileNav} href="/attributions" className="flex flex-row items-center gap-4 px-6 py-3.5 text-sm font-bold text-foregroundGrey hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
+                        <Link draggable={false} onClick={closeMobileNav} href="/attributions" className="flex flex-row items-center gap-4 px-6 py-3 text-sm font-bold text-foregroundGrey hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors">
                             <Licenses class="fill-foregroundGrey shrink-0" />
                             Attributions
                         </Link>

@@ -123,13 +123,13 @@ export default function PuzzleFilters({ onFilterChange, currentRating, currentTh
         </div>
       </div>
 
-      <button 
+      <button
         onClick={() => {
             onFilterChange(1200 + Math.floor(Math.random() * 800), null);
             setDiffOpen(false);
             setThemeOpen(false);
         }}
-        className="mt-4 w-full h-14 rounded-borderExtraRoundness text-xl bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover text-foreground transition-all duration-150 ease-out active:scale-[0.98] font-extrabold hover:shadow-shadowBoxBoxHighlighted/20"
+        className="btn-primary mt-4 w-full h-14 text-xl"
       >
         Random Puzzle
       </button>

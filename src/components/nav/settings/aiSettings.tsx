@@ -12,7 +12,7 @@ function SegmentControl({
     onChange: (key: string) => void
 }) {
     return (
-        <div className="flex flex-row gap-1 bg-backgroundBoxDarker p-1 rounded-lg border border-neutral-800">
+        <div className="flex flex-row gap-1 bg-backgroundBoxDarker p-1 rounded-lg border border-border">
             {options.map(opt => (
                 <button
                     key={opt.key}
@@ -41,9 +41,9 @@ export default function AISettings() {
     } = useContext(ConfigContext);
 
     return (
-        <div className="bg-backgroundBox rounded-lg border border-neutral-800 overflow-hidden">
+        <div className="bg-backgroundBox rounded-lg border border-border overflow-hidden">
             {/* Header */}
-            <div className="flex items-center gap-2.5 px-4 py-3 border-b border-neutral-800 bg-backgroundBoxDarker">
+            <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border bg-backgroundBoxDarker">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className="text-foregroundGrey">
                     <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
                 </svg>
@@ -87,7 +87,7 @@ export default function AISettings() {
                         value={provider === "groq" ? groqKey : geminiKey}
                         onChange={(e) => provider === "groq" ? setGroqKey(e.target.value) : setGeminiKey(e.target.value)}
                         placeholder={provider === "groq" ? "gsk_..." : "AIza..."}
-                        className="bg-backgroundBoxDarker text-foreground placeholder:text-foregroundGrey/40 px-3 py-2.5 rounded-lg text-sm outline-none border border-neutral-800 focus:border-backgroundBoxBoxHighlighted/60 transition-colors w-full"
+                        className="bg-backgroundBoxDarker text-foreground placeholder:text-foregroundGrey/40 px-3 py-2.5 rounded-lg text-sm outline-none border border-border focus:border-backgroundBoxBoxHighlighted/60 transition-colors w-full"
                     />
                 </div>
 

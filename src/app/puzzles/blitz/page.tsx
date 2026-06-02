@@ -224,7 +224,7 @@ export default function BlitzPuzzlesPage() {
                   key={d}
                   onClick={() => setDifficulty(d)}
                   className={`py-3 rounded-borderRoundness font-bold transition-all border outline-none active:scale-[0.97] ${difficulty === d
-                      ? 'bg-backgroundBoxBoxHighlighted border-borderHighlighted text-foreground shadow-md'
+                      ? 'bg-backgroundBoxBoxHighlighted border-borderHighlighted text-onAccent shadow-md'
                       : 'bg-backgroundBoxBox border-border text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-white'
                     }`}
                 >
@@ -242,7 +242,7 @@ export default function BlitzPuzzlesPage() {
           <button
             onClick={startRush}
             disabled={isLoading}
-            className="w-full bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover text-foreground py-5 rounded-borderRoundness font-extrabold text-2xl transition-all duration-150 ease-out active:scale-[0.98] shadow-md hover:shadow-shadowBoxBoxHighlighted/20 disabled:opacity-50"
+            className="btn-primary w-full py-5 text-2xl"
           >
             {isLoading ? 'Loading...' : 'Start Rush'}
           </button>
@@ -256,7 +256,7 @@ export default function BlitzPuzzlesPage() {
     const accuracy = totalAttempts > 0 ? Math.round((score / totalAttempts) * 100) : 0;
     return (
       <main className="flex flex-col items-center justify-center h-full w-full bg-backgroundBox p-6">
-        <div className="max-w-md w-full bg-backgroundBoxBox p-8 rounded-borderRoundness border-border border-[1px] shadow-xl flex flex-col items-center gap-8 relative overflow-hidden">
+        <div className="max-w-md w-full card p-8 shadow-xl flex flex-col items-center gap-8 relative overflow-hidden">
           {isNewHighScore && (
             <div className="absolute top-4 -right-12 bg-winGreen text-white px-12 py-1 rotate-45 font-black text-xs shadow-md">
               NEW RECORD
@@ -292,13 +292,13 @@ export default function BlitzPuzzlesPage() {
           <div className="flex flex-col gap-3 w-full">
             <button
               onClick={startRush}
-              className="w-full bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover text-foreground py-4 rounded-borderRoundness font-extrabold text-xl transition-all duration-150 ease-out active:scale-[0.98] shadow-md hover:shadow-shadowBoxBoxHighlighted/20"
+              className="btn-primary w-full py-4 text-xl"
             >
               Play Again
             </button>
             <Link
               href="/puzzles"
-              className="w-full bg-backgroundBox hover:bg-backgroundBoxHover text-foregroundGrey hover:text-foregroundHighlighted py-4 rounded-borderRoundness font-bold text-center border-border border-[1px] transition-all duration-150 ease-out active:scale-[0.98]"
+              className="btn-secondary w-full py-4 text-center"
             >
               Back to Puzzles
             </Link>
@@ -359,7 +359,7 @@ export default function BlitzPuzzlesPage() {
         {/* Turn Indicator */}
         <div className={`flex flex-row items-center justify-center gap-6 py-6 px-8 -mx-6 -mt-6 rounded-t-borderRoundness rounded-b-none border-x-0 border-t-0 border-b-[1px] ${isWhite
             ? 'bg-white border-neutral-200 text-neutral-900'
-            : 'bg-[#454545] border-neutral-800 text-white'
+            : 'bg-[#454545] border-border text-white'
           }`}>
           <div className={`h-8 w-8 rounded-[4px] border-2 ${isWhite
               ? 'bg-white border-neutral-300 shadow-sm'
@@ -420,7 +420,7 @@ export default function BlitzPuzzlesPage() {
         <div className="mt-auto pt-6 border-t border-border/50">
           <button
             onClick={abortRush}
-            className="w-full bg-[#2a1a1a] hover:bg-[#3d1a1a] text-lossRed py-4 rounded-borderRoundness font-bold transition-all duration-150 ease-out active:scale-[0.98] border-lossRed border-[1px] disabled:opacity-50"
+            className="btn-danger w-full py-4"
           >
             End Rush
           </button>

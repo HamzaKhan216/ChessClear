@@ -185,7 +185,7 @@ export default function Form(props: { setData: (data: Data) => void, selectGame:
                     </ul>
                 </div>
             </div>
-            <input type="submit" className="w-[85%] h-16 cursor-pointer rounded-borderExtraRoundness text-2xl bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover transition-all font-extrabold hover:shadow-shadowBoxBoxHighlighted" value={analyzeValue} />
+            <input type="submit" className="btn-primary w-[85%] h-16 text-2xl" value={analyzeValue} />
         </form>
     )
 }

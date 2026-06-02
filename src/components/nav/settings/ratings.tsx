@@ -82,7 +82,7 @@ export default function Ratings() {
     return (
         <div className="flex flex-col">
             {/* Global highlight toggle */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-800">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                 <div className="flex flex-col gap-0.5">
                     <span className="text-sm font-bold text-foreground">Highlight by rating</span>
                     <span className="text-[11px] text-foregroundGrey">Color squares based on move quality</span>
@@ -104,7 +104,7 @@ export default function Ratings() {
                                 className={`group relative flex items-center gap-2.5 p-2.5 rounded-lg border transition-all duration-150 cursor-pointer text-left
                                     ${isOn
                                         ? 'border-accent/50 bg-backgroundBoxBox ring-1 ring-accent/20'
-                                        : 'border-neutral-800 bg-backgroundBoxDarker opacity-50 hover:opacity-75 hover:border-neutral-500'
+                                        : 'border-border bg-backgroundBoxDarker opacity-50 hover:opacity-75 hover:border-neutral-500'
                                     }`}
                             >
                                 <RatingSVG rating={rating} size={28} className="shrink-0 w-7 h-7 flex items-center justify-center" />

@@ -1,6 +1,9 @@
 "use client"
 
 import { createContext, useState, Dispatch, SetStateAction, useRef } from 'react'
+import type { BgEffect } from '@/lib/themes'
+
+export type { BgEffect }
 
 export type menu = "settings" | "puzzles" | null
 
@@ -53,6 +56,12 @@ export const ConfigContext = createContext<{
     ttsSpeaking: [boolean, Dispatch<SetStateAction<boolean>>],
     aiMode: ["beginner" | "advanced", Dispatch<SetStateAction<"beginner" | "advanced">>],
 
+    themeId: [string, Dispatch<SetStateAction<string>>],
+    bgEffect: [BgEffect, Dispatch<SetStateAction<BgEffect>>],
+    bgEffectIntensity: [number, Dispatch<SetStateAction<number>>],
+    bgEffectColor: [string, Dispatch<SetStateAction<string>>],
+    bgEffectSize: [number, Dispatch<SetStateAction<number>>],
+
     boardMenuSettingsRef: React.MutableRefObject<HTMLButtonElement | null>,
 }>({
     openedMenu: [null, () => { }],
@@ -72,6 +81,12 @@ export const ConfigContext = createContext<{
     ttsEnabled: [true, () => { }],
     ttsSpeaking: [false, () => { }],
     aiMode: ["advanced", () => { }],
+
+    themeId: ['knight', () => { }],
+    bgEffect: ['constellations', () => { }],
+    bgEffectIntensity: [0.6, () => { }],
+    bgEffectColor: ['', () => { }],
+    bgEffectSize: [1, () => { }],
 
     boardMenuSettingsRef: { current: null },
 })
@@ -95,10 +110,31 @@ export default function ConfigContextProvider(props: { children: React.ReactNode
     const [ttsSpeaking, setTtsSpeaking] = useState<boolean>(false)
     const [aiMode, setAiMode] = useState<"beginner" | "advanced">("advanced")
 
+    const [themeId, setThemeId] = useState<string>(() => {
+        if (typeof window !== 'undefined') return localStorage.getItem('chessclear-theme-id') || 'knight'
+        return 'knight'
+    })
+    const [bgEffect, setBgEffect] = useState<BgEffect>(() => {
+        if (typeof window !== 'undefined') return (localStorage.getItem('chessclear-bg-effect') as BgEffect) || 'constellations'
+        return 'constellations'
+    })
+    const [bgEffectIntensity, setBgEffectIntensity] = useState<number>(() => {
+        if (typeof window !== 'undefined') { const v = parseFloat(localStorage.getItem('chessclear-bg-intensity') || ''); return isNaN(v) ? 0.6 : v }
+        return 0.6
+    })
+    const [bgEffectColor, setBgEffectColor] = useState<string>(() => {
+        if (typeof window !== 'undefined') return localStorage.getItem('chessclear-bg-color') || ''
+        return ''
+    })
+    const [bgEffectSize, setBgEffectSize] = useState<number>(() => {
+        if (typeof window !== 'undefined') { const v = parseFloat(localStorage.getItem('chessclear-bg-size') || ''); return isNaN(v) ? 1 : v }
+        return 1
+    })
+
     const boardMenuSettingsRef = useRef<HTMLButtonElement>(null)
 
     return (
-        <ConfigContext.Provider value={{ boardTheme: [boardTheme, setBoardTheme], pieceTheme: [pieceTheme, setPieceTheme], openedMenu: [openedMenu, setOpenedMenu], usedRatings: [usedRatings, setUsedRatings], highlightByRating: [highlightByRating, setHighlightByRating], showArrows: [showArrows, setShowArrows], arrowAfterMove: [arrowAfterMove, setArrowAfterMove], showLegalMoves: [showLegalMoves, setShowLegalMoves], animateMoves: [animateMoves, setAnimateMoves], boardSounds: [boardSounds, setBoardSounds], groqApiKey: [groqApiKey, setGroqApiKey], geminiApiKey: [geminiApiKey, setGeminiApiKey], aiProvider: [aiProvider, setAiProvider], autoAiReview: [autoAiReview, setAutoAiReview], ttsEnabled: [ttsEnabled, setTtsEnabled], ttsSpeaking: [ttsSpeaking, setTtsSpeaking], aiMode: [aiMode, setAiMode], boardMenuSettingsRef: boardMenuSettingsRef }}>
+        <ConfigContext.Provider value={{ boardTheme: [boardTheme, setBoardTheme], pieceTheme: [pieceTheme, setPieceTheme], openedMenu: [openedMenu, setOpenedMenu], usedRatings: [usedRatings, setUsedRatings], highlightByRating: [highlightByRating, setHighlightByRating], showArrows: [showArrows, setShowArrows], arrowAfterMove: [arrowAfterMove, setArrowAfterMove], showLegalMoves: [showLegalMoves, setShowLegalMoves], animateMoves: [animateMoves, setAnimateMoves], boardSounds: [boardSounds, setBoardSounds], groqApiKey: [groqApiKey, setGroqApiKey], geminiApiKey: [geminiApiKey, setGeminiApiKey], aiProvider: [aiProvider, setAiProvider], autoAiReview: [autoAiReview, setAutoAiReview], ttsEnabled: [ttsEnabled, setTtsEnabled], ttsSpeaking: [ttsSpeaking, setTtsSpeaking], aiMode: [aiMode, setAiMode], themeId: [themeId, setThemeId], bgEffect: [bgEffect, setBgEffect], bgEffectIntensity: [bgEffectIntensity, setBgEffectIntensity], bgEffectColor: [bgEffectColor, setBgEffectColor], bgEffectSize: [bgEffectSize, setBgEffectSize], boardMenuSettingsRef: boardMenuSettingsRef }}>
             {props.children}
         </ConfigContext.Provider>
     )

@@ -87,6 +87,11 @@
   --winGreen: var(--success);
   --lossRed: var(--error);
 
+  /* Danger surface (for destructive actions like "Give Up") */
+  --bg-danger-surface: color-mix(in srgb, var(--lossRed) 8%, var(--backgroundBox));
+  --bg-danger-surface-hover: color-mix(in srgb, var(--lossRed) 16%, var(--backgroundBox));
+  --border-danger: color-mix(in srgb, var(--lossRed) 40%, transparent);
+
   /* Rating/Highlight Colors */
   --highlightBrilliant:  #04b8ad;
   --highlightGreat:      #5c8bb0;
@@ -124,11 +129,75 @@ h1, h2, h3, .font-display {
 }
 
 * {
-  scrollbar-width: var(--scrollbarSize);
+  scrollbar-width: thin;
   scrollbar-color: var(--scrollbarColor) transparent;
 }
 
-/* Custom Chess Board SVG Arrow Styling fixes */
+/* ── Background Effects System ── */
+
+:root {
+  --bg-effect-intensity: 0.6;
+  --bg-effect-size: 1;
+  --text-on-accent: #F0F6FC;
+  /* --bg-effect-color is unset by default; canvas effects fall back to --accent */
+}
+
+#constellations-canvas, #embers-canvas, #sparkles-canvas,
+#synapse-canvas, #rain-canvas, #perlin-flow-canvas, #petals-canvas {
+  opacity: var(--bg-effect-intensity, 1);
+}
+
+body.bg-pattern-synapse {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--accent) calc(3.5% * var(--bg-effect-intensity, 1)), transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) calc(3.5% * var(--bg-effect-intensity, 1)), transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-attachment: fixed;
+}
+
+body.bg-pattern-dots {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--accent) calc(5% * var(--bg-effect-intensity, 1)), transparent) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+  background-attachment: fixed;
+}
+
+/* ── Breathing glow (for active/highlighted elements) ── */
+@keyframes ody-breathe {
+  0%, 100% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent),
+                0 0 22px 4px color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent),
+                0 0 40px 14px color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+}
+
+.animate-breathe {
+  animation: ody-breathe 1.4s ease-in-out infinite;
+}
+
+/* ── Staggered domino-in for lists/grids ── */
+@keyframes section-domino-in {
+  0% { opacity: 0; transform: translateY(8px) translateX(-4px) scale(0.92); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) translateX(0) scale(1); }
+}
+
+@keyframes section-domino-out {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+
+.stagger-children > * {
+  animation: section-domino-in 0.36s cubic-bezier(0.22, 1.61, 0.36, 1) backwards;
+  animation-delay: calc(0.05s * var(--index, 0));
+}
+
+/* ── Custom Chess Board SVG Arrow Styling fixes ── */
 .fill-bestArrow {
   color: var(--bestArrow) !important;
 }
@@ -380,15 +449,15 @@ h1, h2, h3, .font-display {
 /* Glassmorphism base for wrapped cards */
 .glass-card {
   background: rgba(22, 27, 34, 0.82);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
   box-shadow: 0 0 0 1px rgba(212, 168, 67, 0.06), 0 0 0 1px rgba(33, 38, 45, 0.6);
 }
 
 .glass-card-strong {
   background: rgba(13, 17, 23, 0.88);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
   box-shadow: 0 0 0 1px rgba(212, 168, 67, 0.08), 0 0 0 1px rgba(33, 38, 45, 0.6);
 }
 
@@ -571,5 +640,98 @@ h1, h2, h3, .font-display {
 
 .animate-spin-slow-reverse {
   animation: spin-slow-reverse 25s linear infinite;
+}
+
+/* ── Design System Utilities (Knight's Court) ───────────────────────────── */
+
+@layer components {
+  /* Primary CTA — gold, used for the main action on a screen
+     (Start Analyzing, Next Puzzle, Retry, Analyze submit, etc.) */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2
+           font-extrabold
+           whitespace-nowrap
+           transition-all duration-150 ease-out
+           active:scale-[0.98]
+           disabled:opacity-50 disabled:cursor-not-allowed;
+    background-color: var(--backgroundBoxBoxHighlighted);
+    color: var(--text-on-accent);
+    border-radius: var(--borderExtraRoundness);
+    box-shadow:
+      0 10px 15px -3px color-mix(in srgb, var(--accent) 10%, transparent),
+      0 4px 6px -4px color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  .btn-primary:hover {
+    background-color: var(--backgroundBoxBoxHighlightedHover);
+    box-shadow:
+      0 10px 15px -3px color-mix(in srgb, var(--backgroundBoxBoxHighlightedHover) 25%, transparent),
+      0 4px 6px -4px color-mix(in srgb, var(--backgroundBoxBoxHighlightedHover) 25%, transparent);
+  }
+
+  /* Secondary — outlined neutral, for supporting actions */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2
+           border
+           font-bold
+           whitespace-nowrap
+           transition-all duration-150 ease-out
+           active:scale-[0.98]
+           disabled:opacity-50 disabled:cursor-not-allowed;
+    background-color: var(--backgroundBox);
+    color: var(--foregroundGrey);
+    border-color: var(--border);
+    border-radius: var(--borderExtraRoundness);
+  }
+  .btn-secondary:hover {
+    background-color: var(--backgroundBoxHover);
+    border-color: var(--borderHighlighted);
+    color: var(--foregroundHighlighted);
+  }
+
+  /* Danger / destructive — red-tinted (e.g. "Give Up") */
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2
+           border
+           font-bold
+           whitespace-nowrap
+           transition-all duration-150 ease-out
+           active:scale-[0.98]
+           disabled:opacity-50 disabled:cursor-not-allowed;
+    background-color: var(--bg-danger-surface);
+    color: var(--lossRed);
+    border-color: var(--border-danger);
+    border-radius: var(--borderRoundness);
+  }
+  .btn-danger:hover {
+    background-color: var(--bg-danger-surface-hover);
+    border-color: var(--lossRed);
+  }
+
+  /* Standard surface card (4px radius) */
+  .card {
+    @apply border;
+    background-color: var(--backgroundBox);
+    border-color: var(--border);
+    border-radius: var(--borderRoundness);
+  }
+
+  /* Larger surface card (8px radius) */
+  .card-lg {
+    @apply border;
+    background-color: var(--backgroundBox);
+    border-color: var(--border);
+    border-radius: var(--borderExtraRoundness);
+  }
+
+  /* Interactive large card (with hover + click affordance) */
+  .card-lg-interactive {
+    @apply card-lg
+           transition-all duration-200 ease-out
+           active:scale-[0.98];
+  }
+  .card-lg-interactive:hover {
+    background-color: var(--backgroundBoxHover);
+    border-color: color-mix(in srgb, var(--borderHighlighted) 30%, var(--border));
+  }
 }
 

@@ -7,11 +7,12 @@ import Ratings from '@/components/nav/settings/ratings'
 import AISettings from '@/components/nav/settings/aiSettings'
 import Moves from '@/components/nav/settings/moves'
 import BestMoves from '@/components/nav/settings/bestMoves'
+import ThemeSettings from '@/components/nav/settings/ThemeSettings'
 import Image from 'next/image'
 
 function SectionCard({ children, className = '' }: { children: React.ReactNode; className?: string }) {
     return (
-        <div className={`bg-backgroundBox rounded-lg border border-neutral-800 overflow-hidden ${className}`}>
+        <div className={`card-lg overflow-hidden ${className}`}>
             {children}
         </div>
     )
@@ -19,7 +20,7 @@ function SectionCard({ children, className = '' }: { children: React.ReactNode; 
 
 function SectionHeader({ label, icon }: { label: string; icon?: React.ReactNode }) {
     return (
-        <div className="flex items-center gap-2.5 px-4 py-3 border-b border-neutral-800 bg-backgroundBoxDarker">
+        <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border bg-backgroundBoxDarker">
             {icon && <span className="text-foregroundGrey">{icon}</span>}
             <span className="text-xs font-bold text-foregroundGrey uppercase tracking-widest">{label}</span>
         </div>
@@ -30,7 +31,7 @@ export { SectionHeader }
 
 function PreviewCard() {
     return (
-        <div className="bg-backgroundBox rounded-lg border border-neutral-800 p-4 flex flex-col items-center gap-3">
+        <div className="card-lg p-4 flex flex-col items-center gap-3">
             <span className="text-[10px] font-bold text-foregroundGrey uppercase tracking-widest">Live Preview</span>
             <BoardPreview />
         </div>
@@ -39,9 +40,9 @@ function PreviewCard() {
 
 export default function SettingsPage() {
     return (
-        <div className="flex-grow h-full w-full overflow-hidden flex flex-col bg-backgroundBoxDarker">
+        <div className="flex-grow h-full w-full overflow-hidden flex flex-col">
             {/* Page header */}
-            <header className="shrink-0 px-6 pt-6 pb-4 bg-backgroundBoxDarker border-b border-neutral-800">
+            <header className="shrink-0 px-6 pt-6 pb-4 border-b border-border">
                 <div className="max-w-5xl mx-auto">
                     <h1 className="text-2xl font-extrabold flex flex-row items-center gap-3 text-foreground">
                         <Image
@@ -65,6 +66,13 @@ export default function SettingsPage() {
                         <div className="vertical:hidden">
                             <PreviewCard />
                         </div>
+
+                        <SectionCard>
+                            <SectionHeader label="Appearance & Background" icon={
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3zm0 2a7 7 0 0 1 6.93 6H5.07A7 7 0 0 1 12 5z"/></svg>
+                            }/>
+                            <ThemeSettings />
+                        </SectionCard>
 
                         <SectionCard>
                             <SectionHeader label="Board Theme" icon={
@@ -105,10 +113,8 @@ export default function SettingsPage() {
                     </div>
 
                     {/* ── Desktop sticky preview ── */}
-                    <div className="hidden vertical:block vertical:w-[300px] vertical:shrink-0 vertical:self-start">
-                        <div className="vertical:sticky vertical:top-6">
-                            <PreviewCard />
-                        </div>
+                    <div className="hidden vertical:block vertical:w-[300px] vertical:shrink-0 vertical:sticky vertical:top-6 vertical:self-start">
+                        <PreviewCard />
                     </div>
 
                 </div>

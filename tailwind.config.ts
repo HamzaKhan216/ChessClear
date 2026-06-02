@@ -13,6 +13,16 @@ export default {
   ],
   theme: {
     extend: {
+      screens: {
+        "navTop": `${navTop}px`,
+        "vertical": `${maxVertical}px`,
+        "reduceNav": "1280px",
+        "notFullDate": "1468px",
+        "reduceSummary": `${reduceSummary}px`,
+
+        "attributionsTwoColumns": "1000px",
+        "attributionsOneColumn": "700px",
+      },
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
@@ -67,6 +77,10 @@ export default {
         winGreen: "var(--winGreen)",
         lossRed: "var(--lossRed)",
 
+        danger: "var(--bg-danger-surface)",
+        dangerHover: "var(--bg-danger-surface-hover)",
+        borderDanger: "var(--border-danger)",
+
         error: "var(--error)",
         warning: "var(--warning)",
 
@@ -74,7 +88,7 @@ export default {
         accent: "var(--accent)",
         "accent-hover": "var(--accent-hover)",
         "accent-muted": "var(--accent-muted)",
-        
+
         surface: {
           0: "var(--surface-0)",
           1: "var(--surface-1)",
@@ -88,6 +102,7 @@ export default {
           secondary: "var(--text-secondary)",
           muted: "var(--text-muted)",
           accent: "var(--text-accent)",
+          onAccent: "var(--text-on-accent)",
         },
 
         sq: {
@@ -104,20 +119,12 @@ export default {
       borderRadius: {
         borderRoundness: "var(--borderRoundness)",
         borderExtraRoundness: "var(--borderExtraRoundness)",
+        md: "var(--borderRoundness)",
+        lg: "var(--borderExtraRoundness)",
       },
       boxShadow: {
         shadowBoxBoxHighlighted: "var(--shadowBoxBoxHighlighted) var(--backgroundBoxBoxHighlightedHover)",
       },
-    },
-    screens: {
-      "navTop": `${navTop}px`,
-      "vertical": `${maxVertical}px`,
-      "reduceNav": "1280px",
-      "notFullDate": "1468px",
-      "reduceSummary": `${reduceSummary}px`,
-
-      "attributionsTwoColumns": "1000px",
-      "attributionsOneColumn": "700px",
     },
   },
   plugins: [],

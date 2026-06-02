@@ -152,7 +152,7 @@ export default function Summary(props: { moves: move[], container: HTMLElement, 
                 <button
                     onClick={() => setShowPerspectiveModal(true)}
                     disabled={loadingAI}
-                    className="w-full bg-backgroundBoxBoxHighlighted hover:bg-backgroundBoxBoxHighlightedHover shadow-md font-bold py-3 px-4 rounded-borderRoundness transition-all duration-150 ease-out flex flex-row justify-center items-center gap-2 mb-4 active:scale-[0.98]"
+                    className="btn-primary w-full py-3 px-4 mb-4"
                 >
                 {loadingAI ? (
                     <>

@@ -1,6 +1,6 @@
 {
-  "name": "The Chess Room",
-  "short_name": "Chess Room",
+  "name": "ChessClear",
+  "short_name": "ChessClear",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",
