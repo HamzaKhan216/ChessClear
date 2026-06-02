@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   keywords: [
     "chess", "chess analysis", "free chess analyzer", "chess.com analyzer", "lichess analyzer",
     "analyze chess for free", "chess game analysis", "brilliant move chess", "chess puzzles",
-    "chess bots", "stockfish analysis", "chess improvement", "chess tactics", "the chess room",
+    "chess bots", "stockfish analysis", "chess improvement", "chess tactics", "chessclear",
     "chess wrapped", "free chess tools",
   ],
   authors: [{ name: 'ChessClear' }],

@@ -1,8 +1,8 @@
 {
-  "name": "the-chess-room",
+  "name": "chessclear",
   "version": "0.1.0",
   "private": true,
-  "homepage": "https://the-chess-room.vercel.app/",
+  "homepage": "https://chessclear.com/",
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
