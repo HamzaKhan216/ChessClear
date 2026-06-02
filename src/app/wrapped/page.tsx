@@ -148,7 +148,7 @@ export default function WrappedPage() {
   }, [audio]);
 
   return (
-    <main className="flex-1 flex flex-col h-full overflow-hidden bg-background">
+    <main className="wrapped-isolated flex-1 flex flex-col h-full overflow-hidden bg-background">
       {/* Entry screen */}
       {pageState === 'entry' && (
         <div className="flex-1 overflow-y-auto">

@@ -273,10 +273,10 @@ body.bg-pattern-dots {
   100% { background-position: -200% 0; }
 }
 
-/* Glow-pulse for accent highlights */
+/* Glow-pulse for accent highlights — driven by theme --accent */
 @keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 0 8px rgba(212,168,67,0.3); }
-  50% { box-shadow: 0 0 24px rgba(212,168,67,0.6); }
+  0%, 100% { box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent); }
+  50% { box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 60%, transparent); }
 }
 
 /* Float-drift for background pieces – subtle organic drift */
@@ -467,6 +467,85 @@ body.bg-pattern-dots {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+.gradient-accent-text {
+  background: linear-gradient(135deg,
+    var(--gradient-accent-from) 0%,
+    var(--gradient-accent-light) 30%,
+    var(--gradient-accent-dark) 60%,
+    var(--gradient-accent-to) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Wrapped feature isolation ─────────────────────────────────────────────
+ * Locks the entire Wrapped feature to Knight's Court colors regardless of
+ * which theme the user has selected. Prevents theme variables set on :root
+ * by deriveThemeVars from leaking into the Wrapped experience. */
+.wrapped-isolated {
+  --bg: #0D1117;
+  --surface-0: #0D1117;
+  --surface-1: #161B22;
+  --surface-2: #1C2333;
+  --surface-3: #243048;
+  --surface-4: #2D3A55;
+  --text-primary: #F0F6FC;
+  --text-secondary: #8B949E;
+  --text-muted: #484F58;
+  --text-accent: #D4A843;
+  --accent: #D4A843;
+  --accent-hover: #E8C060;
+  --accent-muted: #A07830;
+  --accent-glow: rgba(212, 168, 67, 0.18);
+  --accent-faint: rgba(212, 168, 67, 0.06);
+  --accent-faint-strong: rgba(212, 168, 67, 0.12);
+  --gradient-accent-from: #D4A843;
+  --gradient-accent-light: #E8C060;
+  --gradient-accent-dark: #A07830;
+  --gradient-accent-to: #D4A843;
+  --text-on-accent: #F0F6FC;
+  --border: #21262D;
+  --border-subtle: #161B22;
+
+  --background: #0D1117;
+  --foreground: #F0F6FC;
+  --foregroundHighlighted: #D4A843;
+  --foregroundGrey: #8B949E;
+  --foregroundBlack: #484F58;
+  --foregroundBlackDark: #1C2333;
+  --placeholder: #484F58;
+  --backgroundBox: #161B22;
+  --backgroundBoxDarker: #0D1117;
+  --backgroundBoxHover: #1C2333;
+  --backgroundBoxBox: #161B22;
+  --backgroundBoxBoxDisabled: rgba(36, 48, 72, 0.2);
+  --backgroundBoxBoxHover: #1C2333;
+  --backgroundBoxBoxHighlighted: #D4A843;
+  --backgroundBoxBoxHighlightedHover: #E8C060;
+  --backgroundWhiteClock: #1C2333;
+  --backgroundBlackClock: #243048;
+  --normalArrow: rgba(255, 255, 255, 0.5);
+  --bestArrow: #D4A843;
+  --badArrow: #DA3633;
+  --foregroundProfileWhite: #F0F6FC;
+  --foregroundProfileBlack: #F0F6FC;
+  --backgroundProfileWhite: #161B22;
+  --backgroundProfileBlack: #161B22;
+  --evaluationBarWhite: #F0F6FC;
+  --evaluationBarBlack: #1C2333;
+  --borderHighlighted: #D4A843;
+  --winGreen: #3FB950;
+  --lossRed: #DA3633;
+  --bg-danger-surface: #2A1419;
+  --bg-danger-surface-hover: #3A1A22;
+  --border-danger: rgba(218, 54, 51, 0.4);
+  --error: #DA3633;
+  --warning: #D29922;
+  --success: #3FB950;
+  --info: #4A9EDB;
+  --scrollbarColor: #21262D;
 }
 
 .gradient-white-text {

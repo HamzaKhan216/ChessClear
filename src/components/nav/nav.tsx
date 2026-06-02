@@ -4,6 +4,7 @@ import Image from "next/image"
 import Link from "next/link"
 
 import { useContext, useEffect, useRef, useState, useCallback } from "react"
+import { usePathname } from "next/navigation"
 import Licenses from "../svg/license"
 import { ConfigContext } from "@/context/config"
 
@@ -58,6 +59,8 @@ export const DONATE_URL = "https://www.paypal.com/donate/?hosted_button_id=S8SWJ
 
 export default function Nav() {
     const configContext = useContext(ConfigContext)
+    const pathname = usePathname()
+    const isWrapped = pathname === "/wrapped" || pathname?.startsWith("/wrapped/") === true
 
     const [openedMenu, setOpenedMenu] = configContext.openedMenu
     const [mobileOpen, setMobileOpen] = useState(false)
@@ -135,7 +138,27 @@ export default function Nav() {
     }, [mobileOpen])
 
     return (
-        <nav className="flex flex-col navTop:h-screen navTop:w-max w-screen relative z-40">
+        <>
+        {isWrapped && (
+            <Link
+                href="/"
+                aria-label="Back to home"
+                className="fixed top-3 left-3 z-50 flex items-center gap-2 h-10 pl-3 pr-4 rounded-full bg-backgroundBox/90 backdrop-blur-md border border-border hover:border-accent/50 hover:bg-backgroundBoxHover text-foreground hover:text-foregroundHighlighted text-sm font-bold shadow-lg transition-all duration-200 group"
+            >
+                <svg className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 12H5" />
+                    <polyline points="12 19 5 12 12 5" />
+                </svg>
+                <span className="hidden sm:inline">Back</span>
+            </Link>
+        )}
+        <nav
+            className={`flex flex-col navTop:h-screen navTop:w-max w-screen relative z-40 transition-transform duration-300 ease-in-out ${
+                isWrapped
+                    ? 'navTop:absolute navTop:left-0 navTop:top-0 navTop:-translate-x-full navTop:translate-y-0 -translate-y-full pointer-events-none'
+                    : ''
+            }`}
+        >
             {/* ── Desktop / Mobile Top Bar ── */}
             <div className="navTop:pt-1 navTop:pb-6 navTop:h-full w-full overflow-y-auto bg-backgroundBox flex navTop:flex-col flex-row justify-between select-none navTop:items-start items-center min-h-[56px] navTop:min-h-0 border-b border-border navTop:border-b-0">
                 <div ref={topLinksRef} className="flex navTop:flex-col flex-row">
@@ -304,5 +327,6 @@ export default function Nav() {
                 <PuzzlesMenu hidden={openedMenu !== 'puzzles'} />
             </div>}
         </nav>
+        </>
     )
 }

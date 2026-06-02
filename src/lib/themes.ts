@@ -112,6 +112,27 @@ function darken(hex: string, amount: number): string {
   return hslToHex(h, s, Math.max(0, l - amount))
 }
 
+function shiftHue(hex: string, degrees: number): string {
+  const [h, s, l] = hexToHSL(hex)
+  return hslToHex((h + degrees + 360) % 360, s, l)
+}
+
+export interface AccentGradientStops {
+  from: string
+  light: string
+  dark: string
+  to: string
+}
+
+export function generateAccentGradient(accentHex: string): AccentGradientStops {
+  return {
+    from: accentHex,
+    light: lighten(accentHex, 12),
+    dark: shiftHue(darken(accentHex, 22), -8),
+    to: accentHex,
+  }
+}
+
 export function isColorDark(hex: string): boolean {
   const [r, g, b] = hexToRgb(hex)
   return (0.299 * r + 0.587 * g + 0.114 * b) < 128
@@ -178,6 +199,8 @@ export function deriveThemeVars(colors: ThemeColors, textOnAccent?: string): Rec
   const useDarkText = Math.min(baseC, hoverC) >= 4.5
   const derivedTextOnAccent = useDarkText ? DARK_TEXT : LIGHT_TEXT
 
+  const gradient = generateAccentGradient(accent)
+
   return {
     '--bg': bg,
     '--surface-0': bg,
@@ -193,6 +216,12 @@ export function deriveThemeVars(colors: ThemeColors, textOnAccent?: string): Rec
     '--accent-hover': accentHover,
     '--accent-muted': darken(accent, 15),
     '--accent-glow': hexToRgba(accent, 0.18),
+    '--accent-faint': hexToRgba(accent, 0.06),
+    '--accent-faint-strong': hexToRgba(accent, 0.12),
+    '--gradient-accent-from': gradient.from,
+    '--gradient-accent-light': gradient.light,
+    '--gradient-accent-dark': gradient.dark,
+    '--gradient-accent-to': gradient.to,
     '--text-on-accent': textOnAccent || derivedTextOnAccent,
     '--border': border,
     '--border-subtle': dark ? darken(border, 4) : lighten(border, 4),

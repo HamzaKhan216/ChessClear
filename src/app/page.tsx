@@ -99,8 +99,8 @@ export default function Home() {
             fontSize: p.size,
             opacity: p.opacity,
             animation: `chess-piece-float ${p.duration} ease-in-out ${p.delay} infinite alternate`,
-            color: '#D4A843',
-            textShadow: '0 0 30px rgba(212,168,67,0.1)',
+            color: 'var(--accent)',
+            textShadow: '0 0 30px var(--accent-faint-strong)',
           }}
         >
           {p.piece}
@@ -110,23 +110,23 @@ export default function Home() {
       {/* ── Ambient Golden Glows ── */}
       <div
         className="absolute top-[15%] left-1/2 -translate-x-1/2 w-[700px] h-[700px] rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(212,168,67,0.06) 0%, transparent 60%)' }}
+        style={{ background: 'radial-gradient(circle, var(--accent-faint) 0%, transparent 60%)' }}
       />
       <div
         className="absolute bottom-0 right-[10%] w-[400px] h-[400px] rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(212,168,67,0.04) 0%, transparent 60%)' }}
+        style={{ background: 'radial-gradient(circle, var(--accent-faint) 0%, transparent 60%)' }}
       />
       <div
         className="absolute top-[60%] left-[5%] w-[300px] h-[300px] rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(33,38,45,0.5) 0%, transparent 60%)' }}
+        style={{ background: 'radial-gradient(circle, var(--surface-2) 0%, transparent 60%)' }}
       />
 
       {/* ── Subtle Grid Pattern ── */}
       <div
         className="absolute inset-0 pointer-events-none opacity-[0.03]"
         style={{
-          backgroundImage: `linear-gradient(rgba(212, 168, 67, 0.5) 1px, transparent 1px),
-                            linear-gradient(90deg, rgba(212, 168, 67, 0.5) 1px, transparent 1px)`,
+          backgroundImage: `linear-gradient(var(--accent) 1px, transparent 1px),
+                            linear-gradient(90deg, var(--accent) 1px, transparent 1px)`,
           backgroundSize: '60px 60px',
         }}
       />
@@ -140,7 +140,7 @@ export default function Home() {
             <div className="relative">
               <div
                 className="absolute inset-0 rounded-full animate-glow-pulse"
-                style={{ background: 'radial-gradient(circle, rgba(212,168,67,0.12) 0%, transparent 70%)' }}
+                style={{ background: 'radial-gradient(circle, var(--accent-faint-strong) 0%, transparent 70%)' }}
               />
               <Image
                 draggable={false}
@@ -155,7 +155,7 @@ export default function Home() {
           </div>
 
           <h1 className="font-display text-5xl sm:text-7xl lg:text-8xl font-bold leading-tight tracking-tight">
-            <span className="gradient-gold-text">ChessClear</span>
+            <span className="gradient-accent-text">ChessClear</span>
           </h1>
 
           <p className="text-foregroundGrey text-lg sm:text-xl max-w-lg leading-relaxed">
