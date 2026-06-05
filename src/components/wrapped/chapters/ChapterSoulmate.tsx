@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import type { WrappedMetrics } from '@/lib/wrapped/types';
 
 interface Props { metrics: WrappedMetrics; }
@@ -198,10 +199,12 @@ export default function ChapterSoulmate({ metrics }: Props) {
 
           {/* Portrait */}
           <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-accent/30 bg-black/20 flex items-center justify-center">
-            <img
+            <Image
               src={soulmate.image}
               alt={soulmate.name}
-              className="w-full h-full object-cover"
+              fill
+              sizes="96px"
+              className="object-cover"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
                 const fb = e.currentTarget.parentElement?.querySelector('.soulmate-fallback');

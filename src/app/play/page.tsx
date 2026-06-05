@@ -34,10 +34,10 @@ const FAQ = [
 export default function PlayPage() {
   return (
     <main className="flex flex-col h-full w-full overflow-x-hidden overflow-y-auto select-none">
-      {/* ── Game Section — fills the initial viewport ── */}
-      <div className="flex-shrink-0 h-full flex flex-col vertical:flex-row vertical:p-4 p-2 vertical:gap-2 gap-4 items-center vertical:justify-center w-full">
+      {/* ── Game Section — fills the initial viewport on desktop, content-height on mobile ── */}
+      <div className="flex-shrink-0 h-auto vertical:h-full flex flex-col vertical:flex-row vertical:p-4 p-2 vertical:gap-2 gap-4 items-center vertical:justify-center w-full">
         <AnalyzeContextProvider initialPageState="playBots" initialTab="playBots">
-          <div className="h-full flex navTop:flex-row flex-col vertical:gap-[10px] gap-[6px] w-min">
+          <div className="h-auto vertical:h-full flex navTop:flex-row flex-col vertical:gap-[10px] gap-[6px] w-min">
             <Game />
             <BoardMenu />
             <div className="bg-backgroundBox flex-row justify-center rounded-borderRoundness w-full navTop:hidden flex h-12">

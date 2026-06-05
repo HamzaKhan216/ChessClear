@@ -287,8 +287,8 @@ export default function PuzzlesPage() {
 
   return (
     <main className="flex flex-col h-full w-full overflow-x-hidden overflow-y-auto select-none">
-      {/* ── Game Section — fills the initial viewport ── */}
-      <div className="flex-shrink-0 h-full flex flex-col vertical:flex-row vertical:p-4 p-2 vertical:gap-6 gap-4 items-center vertical:items-stretch vertical:justify-center w-full">
+      {/* ── Game Section — fills the initial viewport on desktop, content-height on mobile ── */}
+      <div className="flex-shrink-0 h-auto vertical:h-full flex flex-col vertical:flex-row vertical:p-4 p-2 vertical:gap-6 gap-4 items-center vertical:items-stretch vertical:justify-center w-full">
 
       {status === 'error' && (
         <div className="flex flex-col items-center justify-center w-full h-full">

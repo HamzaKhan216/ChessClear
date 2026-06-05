@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import type { WrappedMetrics, Platform } from '@/lib/wrapped/types';
 import { fetchUserProfile } from '@/lib/wrapped/fetcher';
 import type { UserProfile } from '@/lib/wrapped/fetcher';
@@ -78,7 +79,7 @@ export default function ChapterIntro({ metrics, username, platform }: Props) {
           <div className="absolute rounded-full animate-glow-pulse" style={{ width: 160, height: 160 }} />
           <div className="relative w-36 sm:w-48 h-36 sm:h-48 rounded-full overflow-hidden ring-2 ring-accent/40 shadow-2xl shadow-accent/10">
             {profile?.avatarUrl ? (
-              <img src={profile.avatarUrl} alt={profile.username} className="w-full h-full object-cover" />
+              <Image src={profile.avatarUrl} alt={profile.username} fill sizes="(max-width: 640px) 144px, 192px" className="object-cover" unoptimized />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-6xl text-accent/40">
                 ♟

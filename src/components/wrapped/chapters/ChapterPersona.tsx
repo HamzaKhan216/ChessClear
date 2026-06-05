@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import type { WrappedPersona, WrappedMetrics } from '@/lib/wrapped/types';
 
 const PERSONA_GM_IMAGE: Record<string, string> = {
@@ -96,10 +97,12 @@ export default function ChapterPersona({ persona, confidence, metrics }: Props) 
 
             {/* Portrait */}
             <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-white/30 shadow-lg bg-black/20 flex items-center justify-center">
-              <img
+              <Image
                 src={PERSONA_GM_IMAGE[persona.id] ?? '/images/personas/default.png'}
                 alt={persona.name}
-                className="w-full h-full object-cover"
+                fill
+                sizes="96px"
+                className="object-cover"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                   const fb = e.currentTarget.parentElement?.querySelector<HTMLSpanElement>('.persona-emoji-fallback');

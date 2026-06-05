@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useEffect } from 'react';
+import Image from 'next/image';
 import type { WrappedSession } from '@/lib/wrapped/types';
 
 const PERSONA_GM_IMAGE: Record<string, string> = {
@@ -153,11 +154,13 @@ export default function WrappedShareCard({ session, onReset }: Props) {
               <span className="text-white font-display text-xl font-bold">{year} Wrapped</span>
             </div>
             {/* GM Portrait */}
-            <div className="w-14 h-14 rounded-full overflow-hidden border-2 border-accent/50 shadow-lg flex items-center justify-center bg-black/40 flex-shrink-0">
-              <img
+            <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-accent/50 shadow-lg flex items-center justify-center bg-black/40 flex-shrink-0">
+              <Image
                 src={PERSONA_GM_IMAGE[persona.id] ?? '/images/personas/default.png'}
                 alt={persona.name}
-                className="w-full h-full object-cover"
+                fill
+                sizes="56px"
+                className="object-cover"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                   const fb = e.currentTarget.parentElement?.querySelector<HTMLSpanElement>('.share-emoji-fallback');

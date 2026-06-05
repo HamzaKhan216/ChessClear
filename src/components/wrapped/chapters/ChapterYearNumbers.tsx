@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import type { WrappedMetrics, Platform } from '@/lib/wrapped/types';
 import { fetchUserProfile } from '@/lib/wrapped/fetcher';
 import type { UserProfile } from '@/lib/wrapped/fetcher';
@@ -77,10 +78,13 @@ export default function ChapterYearNumbers({ metrics, username, platform }: Prop
         }}
       >
         {profile?.avatarUrl ? (
-          <img
+          <Image
             src={profile.avatarUrl}
             alt={profile.username}
+            width={64}
+            height={64}
             className="w-16 h-16 rounded-full object-cover ring-2 ring-accent/30 shadow-lg shadow-accent/10"
+            unoptimized
           />
         ) : (
           <div className="w-16 h-16 rounded-full bg-[#1C2333] flex items-center justify-center ring-2 ring-accent/20">
