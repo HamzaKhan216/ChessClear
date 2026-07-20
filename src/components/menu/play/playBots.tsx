@@ -59,7 +59,7 @@ export default function PlayBots() {
     }
 
     return (
-        <div className="flex flex-col gap-6 p-6 h-full bg-backgroundBox">
+        <div id="play-bots-panel" className="flex flex-col gap-6 p-6 h-full bg-backgroundBox">
             <div className="flex flex-col gap-2">
                 <h2 className="text-2xl font-bold text-foreground tracking-tight">Choose Your Opponent</h2>
                 <p className="text-foregroundGrey text-sm">Select a bot to start a new game.</p>

@@ -257,6 +257,7 @@ export default function Game() {
         moveNumber,
         game,
         players,
+        pageState,
         onSpeakingChange: configContext.ttsSpeaking[1],
         onForward: gameController.forward
     })
@@ -327,7 +328,7 @@ export default function Game() {
                 else if (currentTab === 'moves') setTab('summary')
             }
         },
-        canControl: !drag.is && !analyzingMove
+        canControl: !drag.is && !analyzingMove && pageState !== 'loading'
     })
 
     async function handlePGN(pgn: string, depth: number) {
@@ -336,6 +337,7 @@ export default function Game() {
         setPageState('loading')
         setTab('moves')
         setGame([])
+        setCustomLine({ moveNumber: -1, moves: [], arrows: {} })
 
         if (!pgn) {
             pushPageError(setErrors, PGN_ERROR[0], PGN_ERROR[1])
@@ -508,7 +510,7 @@ export default function Game() {
             setIsNavTop(isNavTop)
 
             if (isNavTop) {
-                const paddingWidth = 8
+                const paddingWidth = 0
                 const gameButtonsHeight = 40
 
                 const boardHeight = window.innerHeight - (navHeight + paddingWidth + evalWidth + gapWidth + statusBarHeight + gapWidth + gapWidth + statusBarHeight + gapHeight + gameButtonsHeight + gapHeight + boardMenuWidth + paddingWidth)

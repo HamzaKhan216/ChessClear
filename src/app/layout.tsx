@@ -2,13 +2,7 @@ import type { Metadata } from "next"
 import "./globals.css"
 import Script from "next/script"
 
-import { DM_Sans, Playfair_Display, JetBrains_Mono } from 'next/font/google'
-
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  weight: ['400', '700'],
-  variable: '--font-sans',
-})
+import { Playfair_Display, JetBrains_Mono } from 'next/font/google'
 
 const playfairDisplay = Playfair_Display({
   subsets: ['latin'],
@@ -99,7 +93,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-        <body className={`flex navTop:flex-row flex-col navTop:items-stretch items-center justify-start h-screen w-screen overflow-x-hidden ${dmSans.variable} ${playfairDisplay.variable} ${jetbrainsMono.variable} ${dmSans.className}`}>
+        <body className={`flex navTop:flex-row flex-col navTop:items-stretch items-center justify-start h-screen w-screen overflow-x-hidden ${playfairDisplay.variable} ${jetbrainsMono.variable}`}>
           <ConfigContextProvider>
             <ErrorsContextProvider>
               <BgEffectWrapper />

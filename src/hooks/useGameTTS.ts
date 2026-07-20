@@ -2,12 +2,15 @@ import { useEffect, useRef } from 'react';
 import { speechService } from '@/utils/speech-service';
 import { move } from '@/engine/stockfish';
 
+type PageState = 'default' | 'loading' | 'analyze' | 'analyzeCustom' | 'playBots';
+
 interface TTSHookProps {
     enabled: boolean;
     playing: boolean;
     moveNumber: number;
     game: move[];
     players: { name: string }[];
+    pageState: PageState;
     onSpeakingChange: (isSpeaking: boolean) => void;
     onForward: () => void;
 }
@@ -18,6 +21,7 @@ export function useGameTTS({
     moveNumber,
     game,
     players,
+    pageState,
     onSpeakingChange,
     onForward
 }: TTSHookProps) {
@@ -30,6 +34,7 @@ export function useGameTTS({
     const playersRef = useRef(players);
     const onSpeakingChangeRef = useRef(onSpeakingChange);
     const onForwardRef = useRef(onForward);
+    const pageStateRef = useRef(pageState);
 
     useEffect(() => {
         enabledRef.current = enabled;
@@ -38,7 +43,8 @@ export function useGameTTS({
         playersRef.current = players;
         onSpeakingChangeRef.current = onSpeakingChange;
         onForwardRef.current = onForward;
-    }, [enabled, moveNumber, game, players, onSpeakingChange, onForward]);
+        pageStateRef.current = pageState;
+    }, [enabled, moveNumber, game, players, onSpeakingChange, onForward, pageState]);
 
     useEffect(() => {
         if (!playing) {
@@ -47,6 +53,10 @@ export function useGameTTS({
         }
 
         function playLoop() {
+            if (pageStateRef.current === 'loading') {
+                return;
+            }
+
             const currentMoveNumber = moveNumberRef.current;
             const currentGame = gameRef.current;
             const currentPlayers = playersRef.current;

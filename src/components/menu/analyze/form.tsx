@@ -85,14 +85,16 @@ export default function Form(props: { setData: (data: Data) => void, selectGame:
     function analyze(e: React.FormEvent) {
         e.preventDefault()
 
+        const trimmed = value.trim()
+
         switch (FORMATS[selected][0]) {
             case "Chess.com":
-                localStorage.setItem("chesscom", value)
-                selectGame(value, "chessCom")
+                localStorage.setItem("chesscom", trimmed)
+                selectGame(trimmed, "chessCom")
                 break
             case "Lichess.org":
-                localStorage.setItem("lichessorg", value)
-                selectGame(value, "lichessOrg")
+                localStorage.setItem("lichessorg", trimmed)
+                selectGame(trimmed, "lichessOrg")
                 break
             case "PGN":
                 setData({ format: "pgn", string: value })

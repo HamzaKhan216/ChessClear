@@ -108,6 +108,7 @@ export default function AnalyzeContextProvider(props: { children: React.ReactNod
     const moveNumberRef = useRef(moveNumber)
     const customLineRef = useRef(customLine)
     const gameLengthRef = useRef(game.length)
+    const pageStateRef = useRef(pageState)
 
     useEffect(() => {
         customLineRef.current = customLine
@@ -121,8 +122,13 @@ export default function AnalyzeContextProvider(props: { children: React.ReactNod
         gameLengthRef.current = game.length
     }, [game.length])
 
+    useEffect(() => {
+        pageStateRef.current = pageState
+    }, [pageState])
+
     const gameController: Controller = {
         back: () => {
+            if (pageStateRef.current === 'loading') return
             if (customLineRef.current.moveNumber > 0) {
                 setForward(false)
                 setAnimation(true)
@@ -141,6 +147,7 @@ export default function AnalyzeContextProvider(props: { children: React.ReactNod
             }
         },
         forward: () => {
+            if (pageStateRef.current === 'loading') return
             setReturnedToNormalGame(null)
             if (customLineRef.current.moveNumber >= 0) {
                 if (customLineRef.current.moveNumber < customLineRef.current.moves.length - 1) {
@@ -156,6 +163,7 @@ export default function AnalyzeContextProvider(props: { children: React.ReactNod
             }
         },
         first: () => {
+            if (pageStateRef.current === 'loading') return
             if (customLineRef.current.moveNumber >= 0) {
                 setAnimation(false)
                 setReturnedToNormalGame(customLineRef.current.moves[0].movement ?? null)
@@ -167,6 +175,7 @@ export default function AnalyzeContextProvider(props: { children: React.ReactNod
             }
         },
         last: () => {
+            if (pageStateRef.current === 'loading') return
             setReturnedToNormalGame(null)
             if (customLineRef.current.moveNumber >= 0) {
                 setAnimation(false)
@@ -177,9 +186,11 @@ export default function AnalyzeContextProvider(props: { children: React.ReactNod
             }
         },
         togglePlay: () => {
+            if (pageStateRef.current === 'loading') return
             setPlaying(prev => !prev)
         },
         play: () => {
+            if (pageStateRef.current === 'loading') return
             setPlaying(true)
         },
         pause: () => {

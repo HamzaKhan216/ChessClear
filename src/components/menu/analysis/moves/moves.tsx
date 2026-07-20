@@ -109,6 +109,8 @@ export default function Moves(props: { moves: move[], overallGameComment: string
     }, [moveNumber])
 
     function handleMoveClick(number: number) {
+        if (pageState === 'loading') return
+
         setMoveNumber(number)
 
         const numberDiff = moveNumber - number
@@ -187,8 +189,8 @@ export default function Moves(props: { moves: move[], overallGameComment: string
 
                                 return (
                                     <div key={`${i}-${j}`} className="w-1/2 flex flex-row gap-1 items-center">
-                                        <button type="button" onClick={() => handleMoveClick(currentMoveNumber)} className="w-[22px] outline-none">{shownRating ? <RatingSVG draggable rating={shownRating.rating} size={22} /> : null}</button>
-                                        <button type="button" onClick={() => handleMoveClick(currentMoveNumber)} className={`rounded-borderRoundness outline-none border-b-2 text-left px-2 w-fit ${isSelected ? 'bg-backgroundBoxBox border-backgroundBoxBoxHover' : 'border-transparent'} ${fgColorClass}`}>{move}</button>
+                                        <button type="button" disabled={pageState === 'loading'} onClick={() => handleMoveClick(currentMoveNumber)} className="w-[22px] outline-none disabled:opacity-50 disabled:cursor-not-allowed">{shownRating ? <RatingSVG draggable rating={shownRating.rating} size={22} /> : null}</button>
+                                        <button type="button" disabled={pageState === 'loading'} onClick={() => handleMoveClick(currentMoveNumber)} className={`rounded-borderRoundness outline-none border-b-2 text-left px-2 w-fit ${isSelected ? 'bg-backgroundBoxBox border-backgroundBoxBoxHover' : 'border-transparent'} ${fgColorClass} disabled:opacity-50 disabled:cursor-not-allowed`}>{move}</button>
                                     </div>
                                 )
                             })}

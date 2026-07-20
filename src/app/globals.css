@@ -117,7 +117,7 @@
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
 }
 
 h1, h2, h3, .font-display {
@@ -157,7 +157,7 @@ body.bg-pattern-synapse {
 
 body.bg-pattern-dots {
   background-image: radial-gradient(
-    color-mix(in srgb, var(--accent) calc(5% * var(--bg-effect-intensity, 1)), transparent) 1px,
+    color-mix(in srgb, var(--accent) calc(20% * var(--bg-effect-intensity, 1)), transparent) 1px,
     transparent 1px
   );
   background-size: 20px 20px;

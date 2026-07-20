@@ -1,6 +1,7 @@
 import { move, moveRating } from "@/engine/stockfish"
-import { useEffect, useState } from "react"
+import { useContext, useEffect, useState } from "react"
 import { getLastBookMove } from "./moves/moves"
+import { AnalyzeContext } from "@/context/analyze"
 
 function isImportantMove(moveNumber: number, rating: moveRating | undefined, prevRating: moveRating | undefined, nextRating: moveRating | undefined, lastBookMove: number): string | undefined {
     if (!rating) return
@@ -18,6 +19,8 @@ function isImportantMove(moveNumber: number, rating: moveRating | undefined, pre
 
 export default function GameChart(props: { moves: move[], container: HTMLElement, moveNumber: number, setMoveNumber: (moveNumber: number) => void, setAnimation: (animation: boolean) => void, setForward: (forward: boolean) => void }) {
     const { moves, container, moveNumber, setMoveNumber, setAnimation, setForward } = props
+
+    const [pageState] = useContext(AnalyzeContext).pageState
 
     const [hoveredMove, setHoveredMove] = useState(NaN)
     const [importantMoves, setImportantMoves] = useState<{color: (string|undefined), move: move}[]>([])
@@ -66,6 +69,7 @@ export default function GameChart(props: { moves: move[], container: HTMLElement
     }
 
     function changeMoveNumber() {
+        if (pageState === 'loading') return
         if (hoveredMove === moveNumber) return
 
         if (Math.abs(moveNumber - hoveredMove) === 1) {
@@ -113,7 +117,7 @@ export default function GameChart(props: { moves: move[], container: HTMLElement
     const strokeColor = moves[moveNumber]?.moveRating !== 'forced' ? `highlight${upperFirstLetter(moves[moveNumber]?.moveRating ?? '')}` : 'foregroundGrey'
 
     return (
-        <svg onClick={changeMoveNumber} onMouseMove={hoverMove} onMouseLeave={() => setHoveredMove(NaN)} width={size.width} height={size.height} className="bg-evaluationBarBlack rounded-borderRoundness">
+        <svg onClick={changeMoveNumber} onMouseMove={hoverMove} onMouseLeave={() => setHoveredMove(NaN)} width={size.width} height={size.height} className={`bg-evaluationBarBlack rounded-borderRoundness ${pageState === 'loading' ? 'pointer-events-none opacity-50' : ''}`}>
             <path fill="#ffffff"
                 d={`M 0 ${size.height * 0.5} ${moves.map((move, moveNumber) => {
                     const xRelation = getMoveX(moveNumber, totalMoves)

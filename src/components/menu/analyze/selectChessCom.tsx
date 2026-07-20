@@ -308,7 +308,7 @@ export default function SelectChessComGame(props: { username: string, depth: num
                 setDates(newDates)
             } catch {
                 stopSelecting()
-                await pushPageError(setErrors, USER_ERROR[0], USER_ERROR[0])
+                await pushPageError(setErrors, USER_ERROR[0], USER_ERROR[1])
             }
         })()
     }, [username])

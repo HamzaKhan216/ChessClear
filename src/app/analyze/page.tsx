@@ -3,6 +3,7 @@ import Game from "@/components/game/game"
 import Menu from "@/components/menu/menu"
 import AnalyzeContextProvider from "@/context/analyze"
 import GameButtons from "@/components/menu/analysis/gameButtons"
+import MobileScrollToButtons from "@/components/mobileScrollToButtons"
 
 const FAQ = [
   {
@@ -35,12 +36,13 @@ export default function AnalyzePage() {
   return (
     <main className="flex flex-col h-full w-full overflow-x-hidden overflow-y-auto select-none">
       {/* ── Game Section — fills the initial viewport on desktop, content-height on mobile ── */}
-      <div className="flex-shrink-0 h-auto vertical:h-full flex flex-col vertical:flex-row vertical:p-4 p-2 vertical:gap-2 gap-4 items-center vertical:justify-center w-full">
+      <div className="flex-shrink-0 h-auto vertical:h-full flex flex-col vertical:flex-row vertical:p-4 px-0 py-2 vertical:gap-2 gap-4 items-center vertical:justify-center w-full">
+        <MobileScrollToButtons />
         <AnalyzeContextProvider>
           <div className="h-auto vertical:h-full flex navTop:flex-row flex-col vertical:gap-[10px] gap-[6px] w-min">
             <Game />
             <BoardMenu />
-            <div className="bg-backgroundBox flex-row justify-center rounded-borderRoundness w-full navTop:hidden flex h-12">
+            <div id="mobile-game-buttons" className="bg-backgroundBox flex-row justify-center rounded-borderRoundness w-full navTop:hidden flex h-12">
               <div className="max-w-[500px] w-full flex flex-row justify-center scale-75">
                 <GameButtons />
               </div>

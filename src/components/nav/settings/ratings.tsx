@@ -101,11 +101,12 @@ export default function Ratings() {
                                 key={rating}
                                 onClick={() => toggleRating(rating)}
                                 type="button"
-                                className={`group relative flex items-center gap-2.5 p-2.5 rounded-lg border transition-all duration-150 cursor-pointer text-left
+                                className={`group relative flex items-center gap-2.5 p-2.5 rounded-lg transition-all duration-150 cursor-pointer text-left
                                     ${isOn
-                                        ? 'border-accent/50 bg-backgroundBoxBox ring-1 ring-accent/20'
-                                        : 'border-border bg-backgroundBoxDarker opacity-50 hover:opacity-75 hover:border-neutral-500'
+                                        ? 'bg-backgroundBoxBox'
+                                        : 'bg-backgroundBoxDarker opacity-50 hover:opacity-75'
                                     }`}
+                                style={isOn ? { boxShadow: '0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent)' } : undefined}
                             >
                                 <RatingSVG rating={rating} size={28} className="shrink-0 w-7 h-7 flex items-center justify-center" />
                                 <div className="flex flex-col gap-0.5 min-w-0">
