@@ -3,20 +3,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import Image from 'next/image';
 import type { WrappedSession } from '@/lib/wrapped/types';
-
-const PERSONA_GM_IMAGE: Record<string, string> = {
-  grinder:        '/images/gm_pictures/magnus_carlsen.png',
-  gambiteer:      '/images/gm_pictures/mikhail_tal.png',
-  bullet_king:    '/images/gm_pictures/hikaru_nakamura.png',
-  scholar:        '/images/gm_pictures/ding_liren.png',
-  night_owl:      '/images/gm_pictures/vishy_anand.png',
-  comeback_kid:   '/images/gm_pictures/garry_kasparov.png',
-  perfectionist:  '/images/gm_pictures/bobby_fischer.png',
-  chaos_agent:    '/images/gm_pictures/levon_aronian.png',
-  marathoner:     '/images/gm_pictures/fabiano_caruana.png',
-  tactician:      '/images/gm_pictures/judit_polgar.png',
-  eternal_optimist: '/images/gm_pictures/vishy_anand.png',
-};
+import { fetchUserProfile } from '@/lib/wrapped/fetcher';
 
 interface Props {
   session: WrappedSession;
@@ -30,8 +17,16 @@ export default function WrappedShareCard({ session, onReset }: Props) {
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   useEffect(() => { setMounted(true); }, []);
+
+  useEffect(() => {
+    const profilePlatform = session.platform === 'both' ? 'chess.com' : session.platform;
+    fetchUserProfile(username, profilePlatform).then((profile) => {
+      if (profile?.avatarUrl) setAvatarUrl(profile.avatarUrl);
+    });
+  }, [username, session.platform]);
 
   const winPct = Math.round(metrics.winRate * 100);
   const nightPct = Math.round(metrics.nightOwlIndex * 100);
@@ -153,22 +148,31 @@ export default function WrappedShareCard({ session, onReset }: Props) {
               <span className="text-white/40 text-[10px] font-bold uppercase tracking-[0.2em]">ChessClear</span>
               <span className="text-white font-display text-xl font-bold">{year} Wrapped</span>
             </div>
-            {/* GM Portrait */}
+            {/* Player Avatar */}
             <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-accent/50 shadow-lg flex items-center justify-center bg-black/40 flex-shrink-0">
-              <Image
-                src={PERSONA_GM_IMAGE[persona.id] ?? '/images/personas/default.png'}
-                alt={persona.name}
-                fill
-                sizes="56px"
-                className="object-cover"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                  const fb = e.currentTarget.parentElement?.querySelector<HTMLSpanElement>('.share-emoji-fallback');
-                  if (fb) fb.style.display = 'flex';
-                }}
-              />
-              <span className="share-emoji-fallback text-2xl hidden items-center justify-center">
-                {persona.emoji}
+              {avatarUrl ? (
+                <Image
+                  src={avatarUrl}
+                  alt={username}
+                  fill
+                  sizes="56px"
+                  className="object-cover"
+                  unoptimized
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                    const fb = e.currentTarget.parentElement?.querySelector<HTMLSpanElement>('.logo-fallback');
+                    if (fb) fb.style.display = 'flex';
+                  }}
+                />
+              ) : null}
+              <span className={`logo-fallback text-2xl items-center justify-center ${avatarUrl ? 'hidden' : 'flex'}`}>
+                <Image
+                  src="/images/logo.png"
+                  alt="ChessClear"
+                  width={32}
+                  height={32}
+                  className="object-contain"
+                />
               </span>
             </div>
           </div>

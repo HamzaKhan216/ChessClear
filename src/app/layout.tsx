@@ -70,6 +70,7 @@ import ErrorsContextProvider from "@/context/errors"
 import Nav from "@/components/nav/nav"
 import PageErrors from "@/components/errors/pageErrors"
 import BgEffectWrapper from "@/components/bg/BgEffectWrapper"
+import EngineLoadingBar from "@/components/EngineLoadingBar"
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -102,6 +103,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <Nav />
                 {children}
               </div>
+              <EngineLoadingBar />
             </ErrorsContextProvider>
           </ConfigContextProvider>
         {GA_ID && (

@@ -29,7 +29,7 @@ const WRAPPED_FAQ = [
   },
 ];
 import type { Platform, WrappedSession } from '@/lib/wrapped/types';
-import { fetchAllGames } from '@/lib/wrapped/fetcher';
+import { fetchAllGames, fetchUserProfile } from '@/lib/wrapped/fetcher';
 import { computeWrappedMetrics } from '@/lib/wrapped/metrics';
 import { classifyPersona } from '@/lib/wrapped/personas';
 import { getCachedSession, setCachedSession } from '@/lib/wrapped/cache';
@@ -112,6 +112,16 @@ export default function WrappedPage() {
 
       setProgress(98);
 
+      // Fetch user profile for avatar
+      let avatarUrl: string | undefined;
+      try {
+        const profilePlatform = platform === 'both' ? 'chess.com' : platform;
+        const profile = await fetchUserProfile(username, profilePlatform);
+        avatarUrl = profile?.avatarUrl ?? undefined;
+      } catch {
+        // Avatar fetch is non-critical
+      }
+
       const newSession: WrappedSession = {
         username,
         platform,
@@ -121,6 +131,7 @@ export default function WrappedPage() {
         persona,
         confidence,
         generatedAt: new Date().toISOString(),
+        avatarUrl,
       };
 
       // Persist to cache

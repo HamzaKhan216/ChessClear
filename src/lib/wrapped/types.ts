@@ -116,4 +116,5 @@ export interface WrappedSession {
   persona: WrappedPersona;
   confidence: number; // 0–1
   generatedAt: string; // ISO timestamp
+  avatarUrl?: string;
 }
