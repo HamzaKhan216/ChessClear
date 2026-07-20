@@ -1,9 +1,10 @@
 "use client"
 
 import Link from "next/link"
-import Image from "next/image"
 import { useContext } from "react"
 import { ConfigContext } from "@/context/config"
+import PuzzlesIcon from "../svg/puzzlesIcon"
+import LightningIcon from "../svg/lightningIcon"
 
 export default function PuzzlesMenu({ hidden }: { hidden: boolean }) {
     const configContext = useContext(ConfigContext)
@@ -22,7 +23,7 @@ export default function PuzzlesMenu({ hidden }: { hidden: boolean }) {
             >
                 <div className="flex items-center gap-4">
                     <div className="p-2 bg-backgroundBox rounded-lg">
-                        <Image height={32} width={32} alt="Puzzles" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/puzzle.svg`} />
+                        <PuzzlesIcon size={32} />
                     </div>
                     <div className="flex flex-col">
                         <span className="text-white font-bold text-lg">Puzzles</span>
@@ -39,7 +40,7 @@ export default function PuzzlesMenu({ hidden }: { hidden: boolean }) {
             >
                 <div className="flex items-center gap-4">
                     <div className="p-2 bg-backgroundBox rounded-lg">
-                        <span className="text-3xl">⚡</span>
+                        <LightningIcon size={32} className="fill-foregroundGrey" />
                     </div>
                     <div className="flex flex-col">
                         <span className="text-white font-bold text-lg">Puzzle Rush</span>
