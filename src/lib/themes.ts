@@ -57,6 +57,8 @@ export const THEMES: ThemePreset[] = [
   { id: 'gpt', label: 'GPT', colors: { bg: '#212121', fg: '#ececec', panel: '#171717', border: '#424242', accent: '#949494' } },
   { id: 'claude', label: 'Claude', colors: { bg: '#262624', fg: '#f5f4f0', panel: '#30302e', border: '#4a4a47', accent: '#c6613f' } },
   { id: 'cute', label: 'Cute', colors: { bg: '#fff0f5', fg: '#d4608a', panel: '#fff8fa', border: '#f0c0d0', accent: '#ff6b9d' }, defaultEffect: 'sparkles', effectColor: '#ff8cb8' },
+  { id: 'chesscom', label: 'Chess.com', colors: { bg: '#ffffff', fg: '#2e2c29', panel: '#f7f5f0', border: '#e6e1d8', accent: '#6cb64c' }, textOnAccent: '#ffffff' },
+  { id: 'chesscom-dark', label: 'Chess.com Dark', colors: { bg: '#312e2b', fg: '#f0ece8', panel: '#2b2926', border: '#403c38', accent: '#6cb64c' }, textOnAccent: '#ffffff' },
 ]
 
 // ── Color utilities ──
@@ -201,6 +203,13 @@ export function deriveThemeVars(colors: ThemeColors, textOnAccent?: string): Rec
 
   const gradient = generateAccentGradient(accent)
 
+  // For light backgrounds, muted text should be a neutral dark gray, not a
+  // blend of the (possibly colorful) fg with bg, which can wash out.
+  const mutedOnLight = '#6b7280'
+  const secondaryOnLight = '#4b5563'
+  const mutedText = dark ? blendColors(fg, bg, 0.72) : mutedOnLight
+  const secondaryText = dark ? blendColors(fg, bg, 0.45) : secondaryOnLight
+
   return {
     '--bg': bg,
     '--surface-0': bg,
@@ -209,8 +218,8 @@ export function deriveThemeVars(colors: ThemeColors, textOnAccent?: string): Rec
     '--surface-3': hslToHex(ph, ps, s3),
     '--surface-4': hslToHex(ph, ps, s4),
     '--text-primary': fg,
-    '--text-secondary': blendColors(fg, bg, 0.45),
-    '--text-muted': blendColors(fg, bg, 0.72),
+    '--text-secondary': secondaryText,
+    '--text-muted': mutedText,
     '--text-accent': accent,
     '--accent': accent,
     '--accent-hover': accentHover,
@@ -225,6 +234,32 @@ export function deriveThemeVars(colors: ThemeColors, textOnAccent?: string): Rec
     '--text-on-accent': textOnAccent || derivedTextOnAccent,
     '--border': border,
     '--border-subtle': dark ? darken(border, 4) : lighten(border, 4),
+
+    '--background': bg,
+    '--foreground': fg,
+    '--foregroundHighlighted': accent,
+    '--foregroundGrey': secondaryText,
+    '--foregroundBlack': mutedText,
+    '--foregroundBlackDark': hslToHex(ph, ps, s2),
+    '--placeholder': mutedText,
+    '--backgroundBox': panel,
+    '--backgroundBoxDarker': bg,
+    '--backgroundBoxHover': hslToHex(ph, ps, s2),
+    '--backgroundBoxBox': panel,
+    '--backgroundBoxBoxHover': hslToHex(ph, ps, s2),
+    '--backgroundBoxBoxHighlighted': accent,
+    '--backgroundBoxBoxHighlightedHover': accentHover,
+    '--backgroundWhiteClock': hslToHex(ph, ps, s2),
+    '--backgroundBlackClock': hslToHex(ph, ps, s3),
+    '--borderHighlighted': accent,
+    '--blackBoard': border,
+    '--whiteBoard': bg,
+    '--evaluationBarWhite': fg,
+    '--evaluationBarBlack': hslToHex(ph, ps, s2),
+    '--foregroundProfileWhite': fg,
+    '--foregroundProfileBlack': fg,
+    '--backgroundProfileWhite': panel,
+    '--backgroundProfileBlack': panel,
   }
 }
 
