@@ -1,9 +1,43 @@
 "use client"
 
-import { createContext, useState, Dispatch, SetStateAction, useRef } from 'react'
+import { createContext, useCallback, useEffect, useState, Dispatch, SetStateAction, useRef } from 'react'
 import type { BgEffect } from '@/lib/themes'
+import type { AIProvider } from '@/engine/models'
 
 export type { BgEffect }
+
+export type AIModelChoice = Record<AIProvider, string>
+
+function readStored<T>(key: string, fallback: T): T {
+    if (typeof window === 'undefined') return fallback
+    try {
+        const raw = localStorage.getItem(key)
+        return raw === null ? fallback : JSON.parse(raw) as T
+    } catch {
+        return fallback
+    }
+}
+
+function usePersistedSetting<T>(key: string, fallback: T): [T, Dispatch<SetStateAction<T>>] {
+    const [value, setValue] = useState<T>(fallback)
+    const fallbackRef = useRef(fallback)
+
+    useEffect(() => {
+        setValue(readStored(key, fallbackRef.current))
+    }, [key])
+
+    const setSetting = useCallback<Dispatch<SetStateAction<T>>>((next) => {
+        setValue(prev => {
+            const resolved = typeof next === 'function' ? (next as (current: T) => T)(prev) : next
+            try {
+                localStorage.setItem(key, JSON.stringify(resolved))
+            } catch { }
+            return resolved
+        })
+    }, [key])
+
+    return [value, setSetting]
+}
 
 export type menu = "settings" | "puzzles" | null
 
@@ -50,7 +84,8 @@ export const ConfigContext = createContext<{
     boardSounds: [boolean, Dispatch<SetStateAction<boolean>>],
     groqApiKey: [string, Dispatch<SetStateAction<string>>],
     geminiApiKey: [string, Dispatch<SetStateAction<string>>],
-    aiProvider: ["groq" | "gemini", Dispatch<SetStateAction<"groq" | "gemini">>],
+    aiProvider: [AIProvider, Dispatch<SetStateAction<AIProvider>>],
+    aiModel: [AIModelChoice, Dispatch<SetStateAction<AIModelChoice>>],
     autoAiReview: [boolean, Dispatch<SetStateAction<boolean>>],
     ttsEnabled: [boolean, Dispatch<SetStateAction<boolean>>],
     ttsSpeaking: [boolean, Dispatch<SetStateAction<boolean>>],
@@ -77,6 +112,7 @@ export const ConfigContext = createContext<{
     groqApiKey: ["", () => { }],
     geminiApiKey: ["", () => { }],
     aiProvider: ["groq", () => { }],
+    aiModel: [{ groq: "", gemini: "" }, () => { }],
     autoAiReview: [false, () => { }],
     ttsEnabled: [true, () => { }],
     ttsSpeaking: [false, () => { }],
@@ -102,9 +138,10 @@ export default function ConfigContextProvider(props: { children: React.ReactNode
     const [showLegalMoves, setShowLegalMoves] = useState<boolean>(true)
     const [animateMoves, setAnimateMoves] = useState<boolean>(true)
     const [boardSounds, setBoardSounds] = useState<boolean>(true)
-    const [groqApiKey, setGroqApiKey] = useState<string>("")
-    const [geminiApiKey, setGeminiApiKey] = useState<string>("")
-    const [aiProvider, setAiProvider] = useState<"groq" | "gemini">("groq")
+    const [groqApiKey, setGroqApiKey] = usePersistedSetting<string>("chessclear-groq-api-key", "")
+    const [geminiApiKey, setGeminiApiKey] = usePersistedSetting<string>("chessclear-gemini-api-key", "")
+    const [aiProvider, setAiProvider] = usePersistedSetting<AIProvider>("chessclear-ai-provider", "groq")
+    const [aiModel, setAiModel] = usePersistedSetting<AIModelChoice>("chessclear-ai-model", { groq: "", gemini: "" })
     const [autoAiReview, setAutoAiReview] = useState<boolean>(false)
     const [ttsEnabled, setTtsEnabled] = useState<boolean>(true)
     const [ttsSpeaking, setTtsSpeaking] = useState<boolean>(false)
@@ -134,7 +171,7 @@ export default function ConfigContextProvider(props: { children: React.ReactNode
     const boardMenuSettingsRef = useRef<HTMLButtonElement>(null)
 
     return (
-        <ConfigContext.Provider value={{ boardTheme: [boardTheme, setBoardTheme], pieceTheme: [pieceTheme, setPieceTheme], openedMenu: [openedMenu, setOpenedMenu], usedRatings: [usedRatings, setUsedRatings], highlightByRating: [highlightByRating, setHighlightByRating], showArrows: [showArrows, setShowArrows], arrowAfterMove: [arrowAfterMove, setArrowAfterMove], showLegalMoves: [showLegalMoves, setShowLegalMoves], animateMoves: [animateMoves, setAnimateMoves], boardSounds: [boardSounds, setBoardSounds], groqApiKey: [groqApiKey, setGroqApiKey], geminiApiKey: [geminiApiKey, setGeminiApiKey], aiProvider: [aiProvider, setAiProvider], autoAiReview: [autoAiReview, setAutoAiReview], ttsEnabled: [ttsEnabled, setTtsEnabled], ttsSpeaking: [ttsSpeaking, setTtsSpeaking], aiMode: [aiMode, setAiMode], themeId: [themeId, setThemeId], bgEffect: [bgEffect, setBgEffect], bgEffectIntensity: [bgEffectIntensity, setBgEffectIntensity], bgEffectColor: [bgEffectColor, setBgEffectColor], bgEffectSize: [bgEffectSize, setBgEffectSize], boardMenuSettingsRef: boardMenuSettingsRef }}>
+        <ConfigContext.Provider value={{ boardTheme: [boardTheme, setBoardTheme], pieceTheme: [pieceTheme, setPieceTheme], openedMenu: [openedMenu, setOpenedMenu], usedRatings: [usedRatings, setUsedRatings], highlightByRating: [highlightByRating, setHighlightByRating], showArrows: [showArrows, setShowArrows], arrowAfterMove: [arrowAfterMove, setArrowAfterMove], showLegalMoves: [showLegalMoves, setShowLegalMoves], animateMoves: [animateMoves, setAnimateMoves], boardSounds: [boardSounds, setBoardSounds], groqApiKey: [groqApiKey, setGroqApiKey], geminiApiKey: [geminiApiKey, setGeminiApiKey], aiProvider: [aiProvider, setAiProvider], aiModel: [aiModel, setAiModel], autoAiReview: [autoAiReview, setAutoAiReview], ttsEnabled: [ttsEnabled, setTtsEnabled], ttsSpeaking: [ttsSpeaking, setTtsSpeaking], aiMode: [aiMode, setAiMode], themeId: [themeId, setThemeId], bgEffect: [bgEffect, setBgEffect], bgEffectIntensity: [bgEffectIntensity, setBgEffectIntensity], bgEffectColor: [bgEffectColor, setBgEffectColor], bgEffectSize: [bgEffectSize, setBgEffectSize], boardMenuSettingsRef: boardMenuSettingsRef }}>
             {props.children}
         </ConfigContext.Provider>
     )
