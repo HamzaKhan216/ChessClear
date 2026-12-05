@@ -1,6 +1,7 @@
+import { AIProvider, invalidateModelCache, resolveModelChain } from "./models";
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
-const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemma-4-26b-a4b-it:generateContent";
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 export interface AIExplanationRequest {
     moveIndex: number;
@@ -14,8 +15,131 @@ export interface AIExplanationRequest {
     capturedPiece?: string;
 }
 
-export async function getAIExplanations(apiKey: string, moves: AIExplanationRequest[], provider: "groq" | "gemini" = "groq", aiMode: "beginner" | "advanced" = "advanced", botPersonality?: string): Promise<Record<number, string>> {
-    if (!apiKey) throw new Error(`${provider} API Key is missing`);
+export interface AIRequestOptions {
+    provider?: AIProvider;
+    aiMode?: "beginner" | "advanced";
+    botPersonality?: string;
+    model?: string;
+}
+
+class ProviderError extends Error {
+    status: number;
+
+    constructor(message: string, status: number) {
+        super(message);
+        this.name = "ProviderError";
+        this.status = status;
+    }
+}
+
+async function readError(response: Response): Promise<string> {
+    try {
+        const body = await response.json();
+        const error = body?.error;
+        if (typeof error === "string") return error;
+        if (typeof error?.message === "string") return error.message;
+        if (typeof body?.message === "string") return body.message;
+    } catch { }
+    return `HTTP ${response.status}`;
+}
+
+function isModelSpecific(status: number): boolean {
+    return status === 400 || status === 404 || status === 422 || status === 429 || status === 500 || status === 502 || status === 503;
+}
+
+function parseExplanations(text: string): Record<number, string> {
+    const cleaned = text.replace(/```json/gi, "").replace(/```/g, "").trim();
+    try {
+        return JSON.parse(cleaned);
+    } catch { }
+
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+        try {
+            return JSON.parse(cleaned.slice(start, end + 1));
+        } catch { }
+    }
+
+    throw new Error("The AI response could not be parsed as JSON");
+}
+
+async function requestGroq(apiKey: string, model: string, systemPrompt: string, userPrompt: string, jsonMode: boolean): Promise<string> {
+    const response = await fetch(GROQ_API_URL, {
+        method: "POST",
+        headers: {
+            "Authorization": `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            model,
+            messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: userPrompt }
+            ],
+            ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
+            temperature: 0.1,
+        }),
+    });
+
+    if (!response.ok) {
+        throw new ProviderError(await readError(response), response.status);
+    }
+
+    const data = await response.json();
+    const content = data?.choices?.[0]?.message?.content;
+    if (typeof content !== "string" || content.length === 0) {
+        throw new ProviderError("Groq returned an empty response", 500);
+    }
+    return content;
+}
+
+async function requestGemini(apiKey: string, model: string, systemPrompt: string, userPrompt: string, jsonMode: boolean): Promise<string> {
+    const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const response = await fetch(url, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            contents: [
+                {
+                    parts: [
+                        { text: systemPrompt + "\n\n" + userPrompt }
+                    ]
+                }
+            ],
+            generationConfig: {
+                temperature: 0.1,
+                ...(jsonMode ? { response_mime_type: "application/json" } : {}),
+            }
+        }),
+    });
+
+    if (!response.ok) {
+        throw new ProviderError(await readError(response), response.status);
+    }
+
+    const data = await response.json();
+    const parts = data?.candidates?.[0]?.content?.parts;
+    const text = Array.isArray(parts)
+        ? parts.map((part: { text?: string }) => part?.text ?? "").join("").trim()
+        : "";
+
+    if (text.length === 0) {
+        const blocked = data?.promptFeedback?.blockReason;
+        throw new ProviderError(blocked ? `Gemini blocked the request: ${blocked}` : "Gemini returned an empty response", 500);
+    }
+    return text;
+}
+
+export async function getAIExplanations(apiKey: string, moves: AIExplanationRequest[], options: AIRequestOptions = {}): Promise<Record<number, string>> {
+    const provider = options.provider ?? "groq";
+    const aiMode = options.aiMode ?? "advanced";
+    const botPersonality = options.botPersonality;
+    const key = (apiKey ?? "").trim();
+
+    if (!key) throw new Error(`${provider} API Key is missing`);
 
     const advancedPrompt = `You are a Grandmaster Chess Coach. You will be provided with a list of key moments from a chess game. 
 Each item contains data about the move: the move played ('san'), the engine evaluation before and after, the 'bestMove' that should have been played, the piece captured ('capturedPiece'), and who played it ('playedBy').
@@ -49,74 +173,39 @@ Return your response as a FLAT JSON object where the keys are the move indices (
     const systemPrompt = botPersonality ? botPrompt : (aiMode === "beginner" ? beginnerPrompt : advancedPrompt);
     const userPrompt = JSON.stringify(moves);
 
-    if (provider === "groq") {
-        try {
-            const response = await fetch(GROQ_API_URL, {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${apiKey}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    model: "llama-3.3-70b-versatile", 
-                    messages: [
-                        { role: "system", content: systemPrompt },
-                        { role: "user", content: userPrompt }
-                    ],
-                    response_format: { type: "json_object" },
-                    temperature: 0.1,
-                }),
-            });
+    let chain: string[];
+    try {
+        chain = await resolveModelChain(provider, key, options.model);
+    } catch (error) {
+        console.error(`${provider} model discovery failed:`, error);
+        throw error;
+    }
 
-            if (!response.ok) {
-                const err = await response.json();
-                throw new Error(err.error?.message || "Groq request failed");
-            }
+    let lastError: unknown = new Error("No model could produce a response");
 
-            const data = await response.json();
-            const content = data.choices[0].message.content;
-            const cleaned = content.replace(/```json/g, "").replace(/```/g, "").trim();
-            return JSON.parse(cleaned);
-        } catch (error) {
-            console.error("Groq Error:", error);
-            throw error;
-        }
-    } else {
-        // Gemini Logic
-        try {
-            const url = `${GEMINI_API_URL}?key=${apiKey}`;
-            const response = await fetch(url, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    contents: [
-                        {
-                            parts: [
-                                { text: systemPrompt + "\n\n" + userPrompt }
-                            ]
-                        }
-                    ],
-                    generationConfig: {
-                        temperature: 0.1,
-                        response_mime_type: "application/json"
+    for (const model of chain) {
+        for (const jsonMode of [true, false]) {
+            try {
+                const text = provider === "groq"
+                    ? await requestGroq(key, model, systemPrompt, userPrompt, jsonMode)
+                    : await requestGemini(key, model, systemPrompt, userPrompt, jsonMode);
+
+                return parseExplanations(text);
+            } catch (error) {
+                lastError = error;
+
+                if (error instanceof ProviderError) {
+                    if (error.status === 401 || error.status === 403) {
+                        console.error(`${provider} rejected the API key:`, error.message);
+                        throw error;
                     }
-                }),
-            });
-
-            if (!response.ok) {
-                const err = await response.json();
-                throw new Error(err.error?.message || "Gemini request failed");
+                    if (error.status === 404) invalidateModelCache(provider);
+                    if (!isModelSpecific(error.status)) break;
+                }
             }
-
-            const data = await response.json();
-            const text = data.candidates[0].content.parts[0].text;
-            const cleaned = text.replace(/```json/g, "").replace(/```/g, "").trim();
-            return JSON.parse(cleaned);
-        } catch (error) {
-            console.error("Gemini Error:", error);
-            throw error;
         }
     }
+
+    console.error(`${provider} AI request failed:`, lastError);
+    throw lastError;
 }

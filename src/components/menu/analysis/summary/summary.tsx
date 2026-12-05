@@ -28,7 +28,8 @@ export default function Summary(props: { moves: move[], container: HTMLElement, 
         groqApiKey: [groqKey],
         geminiApiKey: [geminiKey],
         aiProvider: [provider],
-        aiMode: [aiMode, setAiMode]
+        aiMode: [aiMode, setAiMode],
+        aiModel: [aiModel]
     } = useContext(ConfigContext);
     const { game: [, setGame], tab: [, setTab] } = useContext(AnalyzeContext);
     const { errors: [, setErrors] } = useContext(ErrorsContext);
@@ -71,7 +72,11 @@ export default function Summary(props: { moves: move[], container: HTMLElement, 
 
         setLoadingAI(true);
         try {
-            const rawExplanations = await getAIExplanations(apiKey, movesToReview, provider, aiMode);
+            const rawExplanations = await getAIExplanations(apiKey, movesToReview, {
+                provider,
+                aiMode,
+                model: aiModel[provider] || undefined,
+            });
             console.log("AI Coach Response:", rawExplanations);
 
             // Handle potential wrapping by the AI
@@ -95,8 +100,8 @@ export default function Summary(props: { moves: move[], container: HTMLElement, 
             setTimeout(() => {
                 setTab('moves');
             }, 1500);
-        } catch {
-            alert("AI Review failed. Check console for details.");
+        } catch (error) {
+            alert(`AI Review failed: ${error instanceof Error ? error.message : "Unknown error"}`);
         } finally {
             setLoadingAI(false);
         }
