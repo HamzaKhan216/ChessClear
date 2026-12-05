@@ -73,6 +73,7 @@ export default function Nav() {
     const topLinksRef = useRef<HTMLDivElement>(null)
     const menuRef = useRef<HTMLDivElement>(null)
     const mobileMenuRef = useRef<HTMLDivElement>(null)
+    const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
     const NAV_TOP_BREAKPOINT = 516
 
@@ -105,6 +106,23 @@ export default function Nav() {
     function closeMenu() {
         setOpenedMenu(null)
     }
+
+    const cancelHoverClose = useCallback(() => {
+        if (hoverCloseTimer.current) {
+            clearTimeout(hoverCloseTimer.current)
+            hoverCloseTimer.current = null
+        }
+    }, [])
+
+    const scheduleHoverClose = useCallback(() => {
+        cancelHoverClose()
+        hoverCloseTimer.current = setTimeout(() => {
+            hoverCloseTimer.current = null
+            setOpenedMenu(null)
+        }, 140)
+    }, [cancelHoverClose, setOpenedMenu])
+
+    useEffect(() => cancelHoverClose, [cancelHoverClose])
 
     const closeMobileNav = useCallback(() => {
         setMobileOpen(false)
@@ -184,7 +202,7 @@ export default function Nav() {
                                 <PlayBotsIcon size={30} className="transition-colors opacity-80 group-hover:opacity-100 shrink-0" />
                                 <div className="h-fit w-fit reduceNav:block hidden">Play Bots</div>
                             </Link>
-                            <div onClick={() => setOpenedMenu(prev => prev === "puzzles" ? null : "puzzles")} onMouseEnter={() => setOpenedMenu("puzzles")} className="text-lg outline-none font-bold navTop:px-6 navTop:py-2.5 p-1.5 hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors flex flex-row gap-2 group cursor-pointer">
+                            <div onClick={() => setOpenedMenu(prev => prev === "puzzles" ? null : "puzzles")} onMouseEnter={() => { cancelHoverClose(); setOpenedMenu("puzzles") }} onMouseLeave={scheduleHoverClose} className="text-lg outline-none font-bold navTop:px-6 navTop:py-2.5 p-1.5 hover:bg-backgroundBoxHover hover:text-foregroundHighlighted transition-colors flex flex-row gap-2 group cursor-pointer">
                                 <PuzzlesIcon size={30} className="transition-colors opacity-80 group-hover:opacity-100 shrink-0" />
                                 <div className="h-fit w-fit reduceNav:block hidden">Puzzles</div>
                             </div>
@@ -317,7 +335,7 @@ export default function Nav() {
             )}
 
             {/* ── Puzzles Submenu (desktop only) ── */}
-            {!isMobile && <div ref={menuRef} style={{ display: openedMenu ? '' : 'none' }} className="navTop:h-full h-fit max-h-[calc(100vh-42px)] navTop:max-h-full z-[500] p-2 bg-backgroundBoxDarker absolute navTop:left-full top-full navTop:top-0 select-none navTop:w-fit w-fit min-w-[300px] overflow-y-auto border-l border-border shadow-2xl">
+            {!isMobile && <div ref={menuRef} onMouseEnter={cancelHoverClose} onMouseLeave={scheduleHoverClose} style={{ display: openedMenu ? '' : 'none' }} className="navTop:h-full h-fit max-h-[calc(100vh-42px)] navTop:max-h-full z-[500] p-2 bg-backgroundBoxDarker absolute navTop:left-full top-full navTop:top-0 select-none navTop:w-fit w-fit min-w-[300px] overflow-y-auto border-l border-border shadow-2xl">
                 <PuzzlesMenu hidden={openedMenu !== 'puzzles'} />
             </div>}
         </nav>
