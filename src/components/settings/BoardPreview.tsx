@@ -15,7 +15,7 @@ const PREVIEW_POSITION = [
     ['wR', 'wN', 'wB', 'wQ', 'wK', null, null, 'wR'],
 ]
 
-export default function BoardPreview() {
+export default function BoardPreview({ compact = false }: { compact?: boolean }) {
     const configContext = useContext(ConfigContext)
     const [boardThemeIdx] = configContext.boardTheme
     const [pieceTheme] = configContext.pieceTheme
@@ -23,8 +23,8 @@ export default function BoardPreview() {
     const theme = boardThemes[boardThemeIdx]
 
     return (
-        <div className="flex flex-col items-center gap-3 w-full max-w-[200px] mx-auto">
-            <div className="w-full aspect-square grid grid-cols-2 rounded overflow-hidden"
+        <div className={`flex w-full gap-3 ${compact ? 'flex-row items-center' : 'flex-col items-center max-w-[200px] mx-auto'}`}>
+            <div className={`aspect-square grid grid-cols-2 rounded overflow-hidden ${compact ? 'w-16 shrink-0' : 'w-full'}`}
                 style={{
                     border: '1px solid rgba(255,255,255,0.1)',
                     boxShadow: '0 4px 24px rgba(0,0,0,0.3)',
@@ -55,11 +55,11 @@ export default function BoardPreview() {
                     })
                 )}
             </div>
-            <div className="flex flex-col items-center gap-1">
-                <span className="text-xs font-bold text-foreground tracking-wide">
+            <div className={`flex flex-col gap-1 min-w-0 ${compact ? 'items-start' : 'items-center'}`}>
+                <span className={`font-bold text-foreground tracking-wide ${compact ? 'text-xs leading-tight' : 'text-xs'}`}>
                     {theme.label}
                 </span>
-                <span className="text-[10px] text-foregroundGrey/60 font-mono">
+                <span className="text-[10px] text-foregroundGrey/60 font-mono truncate">
                     {pieceTheme.charAt(0).toUpperCase() + pieceTheme.slice(1)} pieces
                 </span>
             </div>
