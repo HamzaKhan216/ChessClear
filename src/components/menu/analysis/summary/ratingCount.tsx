@@ -1,6 +1,6 @@
 import RatingSVG from "@/components/svg/rating";
 import { move, moveRating } from "@/engine/stockfish";
-import { useEffect, useState } from "react";
+import { calculateRatingCounts } from "@/engine/ratingCounts";
 
 const ratings: moveRating[] = [
     "brilliant", // text-highlightBrilliant
@@ -20,19 +20,8 @@ function title(str: string) {
 }
 
 export default function RatingCount(props: { moves: move[] }) {
-    const [counter, setCounter] = useState<{ w: { [key: string]: number }, b: { [key: string]: number } }>({ w: {}, b: {} })
     const { moves } = props
-
-    useEffect(() => {
-        const newCounter: { w: { [key: string]: number }, b: { [key: string]: number } } = { w: {}, b: {} }
-        moves.forEach((move, i) => {
-            const rating = move.moveRating as string
-            const color = i % 2 === 0 ? 'b' : 'w'
-
-            newCounter[color][rating] = newCounter[color][rating] + 1 || 1
-        })
-        setCounter(newCounter)
-    }, [])
+    const counter = calculateRatingCounts(moves)
 
     return (
         <div className="w-[85%] flex flex-col gap-3 justify-center reduceSummary:pr-[35px] pr-[26px]">

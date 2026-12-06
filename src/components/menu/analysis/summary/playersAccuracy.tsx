@@ -1,6 +1,7 @@
 import { players } from "@/context/analyze";
 import Profile from "../../../svg/profile";
 import { move, position } from "@/engine/stockfish";
+import { calculatePlayerAccuracy, formatAccuracy, moveAccuracy } from "@/engine/accuracy";
 import { Dispatch, SetStateAction, useEffect } from "react";
 import RatingBox from "./ratingBox";
 import { Chess, Color } from "chess.js";
@@ -55,67 +56,38 @@ function pushAccuracyPhase(arr: accuracyPhases, value: number, phase: 'opening'|
     arr[phase][color].push(value)
 }
 
-function pushAccuracy(arr: { w: number[], b: number[] }, value: number, color: Color) {
-    arr[color].push(value)
-}
-
-export default function PlayersAccuracy(props: { reducedSummary: boolean, players: players, moves: move[], accuracy: [{ w: number, b: number }, Dispatch<SetStateAction<{ w: number, b: number }>>], setAccuracyPhases: Dispatch<SetStateAction<accuracyPhases>> }) {
+export default function PlayersAccuracy(props: { reducedSummary: boolean, players: players, moves: move[], accuracy: [{ w: number | null, b: number | null }, Dispatch<SetStateAction<{ w: number | null, b: number | null }>>], setAccuracyPhases: Dispatch<SetStateAction<accuracyPhases>> }) {
     const { players, setAccuracyPhases, moves } = props
     const [accuracy, setAccuracy] = props.accuracy
 
     useEffect(() => {
-        const accuracies: { w: number[], b: number[] } = { w: [], b: [] }
         const accuraciesPhases: accuracyPhases = { opening: { w: [], b: [] }, middlegame: { w: [], b: [] }, endgame: { w: [], b: [] } }
 
         let currentPhase: 'opening'|'middlegame'|'endgame' = 'opening'
         for (const move of moves) {
             const board = new Chess(move.fen).board()
             const color = move.color === 'w' ? 'b' : 'w'
-            const rating = move.moveRating
 
-            let moveAccuracy: number = NaN
-            switch (rating) {
-                case 'brilliant': case 'great': case 'best': case 'book':
-                    moveAccuracy = 100
-                    break
-                case 'excellent':
-                    moveAccuracy = 90
-                    break
-                case 'good':
-                    moveAccuracy = 70
-                    break
-                case 'inaccuracy': case 'miss':
-                    moveAccuracy = 30
-                    break
-                case 'mistake':
-                    moveAccuracy = 20
-                    break
-                case 'blunder':
-                    moveAccuracy = 0
-                    break
-            }
+            const accuracyValue = moveAccuracy(move.moveRating)
 
-            if (isNaN(moveAccuracy)) continue
-
-            pushAccuracy(accuracies, moveAccuracy, color)
+            if (accuracyValue === null) continue
 
             switch (currentPhase) {
                 case 'opening':
-                    pushAccuracyPhase(accuraciesPhases, moveAccuracy, 'opening', color)
+                    pushAccuracyPhase(accuraciesPhases, accuracyValue, 'opening', color)
                     if (isEndOpening(board)) currentPhase = 'middlegame'
                     break
                 case 'middlegame':
-                    pushAccuracyPhase(accuraciesPhases, moveAccuracy, 'middlegame', color)
+                    pushAccuracyPhase(accuraciesPhases, accuracyValue, 'middlegame', color)
                     if (isEndMiddlegame(board)) currentPhase = 'endgame'
                     break
                 case 'endgame':
-                    pushAccuracyPhase(accuraciesPhases, moveAccuracy, 'endgame', color)
+                    pushAccuracyPhase(accuraciesPhases, accuracyValue, 'endgame', color)
                     break
             }
         }
-        const newAccuracy = { w: avg(accuracies.w), b: avg(accuracies.b) }
 
-        setAccuracy(newAccuracy)
+        setAccuracy(calculatePlayerAccuracy(moves))
         setAccuracyPhases(accuraciesPhases)
     }, [moves])
 
@@ -139,8 +111,8 @@ export default function PlayersAccuracy(props: { reducedSummary: boolean, player
             <div className="flex flex-row w-full justify-between items-center">
                 <span className="font-bold text-foregroundGrey reduceSummary:text-lg text-base">Accuracy</span>
                 <div className="flex flex-row reduceSummary:w-[262px] w-[160px] justify-between">
-                    <RatingBox fontSize={props.reducedSummary ? 18 : undefined} width={props.reducedSummary ? 64 : undefined} paddingY={props.reducedSummary ? 4 : undefined} white>{accuracy.w.toFixed(1)}</RatingBox>
-                    <RatingBox fontSize={props.reducedSummary ? 18 : undefined} width={props.reducedSummary ? 64 : undefined} paddingY={props.reducedSummary ? 4 : undefined}>{accuracy.b.toFixed(1)}</RatingBox>
+                    <RatingBox fontSize={props.reducedSummary ? 18 : undefined} width={props.reducedSummary ? 64 : undefined} paddingY={props.reducedSummary ? 4 : undefined} white>{formatAccuracy(accuracy.w)}</RatingBox>
+                    <RatingBox fontSize={props.reducedSummary ? 18 : undefined} width={props.reducedSummary ? 64 : undefined} paddingY={props.reducedSummary ? 4 : undefined}>{formatAccuracy(accuracy.b)}</RatingBox>
                 </div>
             </div>
         </div>

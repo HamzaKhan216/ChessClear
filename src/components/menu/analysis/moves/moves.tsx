@@ -22,14 +22,14 @@ export const RATING_TEXT_COLORS = {
     blunder: "text-highlightBlunder",
 }
 
-function getRating(moveNumber: number, rating: moveRating | undefined, prevRating: moveRating | undefined, nextRating: moveRating | undefined, lastBookMove: number): { rating: moveRating, textClass: string } | undefined {
+export function getRating(moveNumber: number, rating: moveRating | undefined, prevRating: moveRating | undefined, nextRating: moveRating | undefined, lastBookMove: number): { rating: moveRating, textClass: string } | undefined {
     if (!rating) return
 
     if (moveNumber === lastBookMove) return { rating, textClass: RATING_TEXT_COLORS[rating] }
 
     if (rating === 'best' && prevRating === 'inaccuracy') return { rating, textClass: RATING_TEXT_COLORS[rating] }
 
-    if (rating === 'blunder' || rating === 'mistake' || rating === 'miss' || rating === 'great' || rating === 'brilliant') return { rating, textClass: RATING_TEXT_COLORS[rating] }
+    if (rating === 'blunder' || rating === 'mistake' || rating === 'miss' || rating === 'inaccuracy' || rating === 'great' || rating === 'brilliant') return { rating, textClass: RATING_TEXT_COLORS[rating] }
 
     return
 }

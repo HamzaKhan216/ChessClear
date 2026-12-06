@@ -3,7 +3,7 @@ import { useContext, useEffect, useState } from "react"
 import { getLastBookMove } from "./moves/moves"
 import { AnalyzeContext } from "@/context/analyze"
 
-function isImportantMove(moveNumber: number, rating: moveRating | undefined, prevRating: moveRating | undefined, nextRating: moveRating | undefined, lastBookMove: number): string | undefined {
+export function isImportantMove(moveNumber: number, rating: moveRating | undefined, prevRating: moveRating | undefined, nextRating: moveRating | undefined, lastBookMove: number): string | undefined {
     if (!rating) return
 
     if (moveNumber === lastBookMove) return 'highlightBook'
@@ -11,10 +11,35 @@ function isImportantMove(moveNumber: number, rating: moveRating | undefined, pre
     if (rating === 'blunder') return 'highlightBlunder'
     if (rating === 'mistake') return 'highlightMistake'
     if (rating === 'miss') return 'highlightMiss'
+    if (rating === 'inaccuracy') return 'highlightInaccuracy'
     if (rating === 'great') return 'highlightGreat'
     if (rating === 'brilliant') return 'highlightBrilliant'
 
     return
+}
+
+export function getEvaluationPercent(playedMove: move): number {
+    const OLD_PERCENTS = [-400, 400]
+    const NEW_PERCENTS = [0.075, 0.925]
+
+    const advantage = playedMove.previousStaticEvals?.[0] ?? ['cp', "0"]
+    const whiteMoving = playedMove.color === 'w'
+
+    const advantageAmount = Number(advantage[1]) * (whiteMoving ? 1 : -1)
+
+    const rawPercent = ((advantageAmount - OLD_PERCENTS[0]) * (NEW_PERCENTS[1] - NEW_PERCENTS[0])) / (OLD_PERCENTS[1] - OLD_PERCENTS[0]) + NEW_PERCENTS[0]
+    let percent
+    if (advantage[0] === 'mate') {
+        if (advantage[1]) {
+            percent = advantageAmount >= 0 ? 1 : 0
+        } else {
+            percent = whiteMoving ? 0 : 1
+        }
+    } else {
+        percent = Math.min(Math.max(rawPercent, NEW_PERCENTS[0]), NEW_PERCENTS[1])
+    }
+
+    return percent
 }
 
 export default function GameChart(props: { moves: move[], container: HTMLElement, moveNumber: number, setMoveNumber: (moveNumber: number) => void, setAnimation: (animation: boolean) => void, setForward: (forward: boolean) => void }) {
@@ -83,28 +108,8 @@ export default function GameChart(props: { moves: move[], container: HTMLElement
         setMoveNumber(hoveredMove)
     }
 
-    function getMoveY(move: move, moveNumber: number) {
-        const OLD_PERCENTS = [-400, 400]
-        const NEW_PERCENTS = [0.075, 0.925]
-
-        const advantage = move.previousStaticEvals?.[0] ?? ['cp', "0"]
-        const whiteMoving = moveNumber % 2 === 0
-
-        const advantageAmount = Number(advantage[1]) * (whiteMoving ? 1 : -1)
-
-        const rawPercent = ((advantageAmount - OLD_PERCENTS[0]) * (NEW_PERCENTS[1] - NEW_PERCENTS[0])) / (OLD_PERCENTS[1] - OLD_PERCENTS[0]) + NEW_PERCENTS[0]
-        let percent
-        if (advantage[0] === 'mate') {
-            if (advantage[1]) {
-                percent = advantageAmount >= 0 ? 1 : 0
-            } else {
-                percent = whiteMoving ? 0 : 1
-            }
-        } else {
-            percent = Math.min(Math.max(rawPercent, NEW_PERCENTS[0]), NEW_PERCENTS[1])
-        }
-
-        return percent
+    function getMoveY(move: move) {
+        return getEvaluationPercent(move)
     }
 
     function getMoveX(moveNumber: number, maxNumber: number) {
@@ -121,7 +126,7 @@ export default function GameChart(props: { moves: move[], container: HTMLElement
             <path fill="#ffffff"
                 d={`M 0 ${size.height * 0.5} ${moves.map((move, moveNumber) => {
                     const xRelation = getMoveX(moveNumber, totalMoves)
-                    const yRelation = 1 - getMoveY(move, moveNumber)
+                    const yRelation = 1 - getMoveY(move)
 
                     const x = size.width * xRelation
                     const y = size.height * yRelation
@@ -137,7 +142,7 @@ export default function GameChart(props: { moves: move[], container: HTMLElement
                 if (!(move.color || (i === moveNumber && moveNumber))) return
 
                 const xRelation = getMoveX(i, totalMoves)
-                const yRelation = 1 - getMoveY(move.move, i)
+                const yRelation = 1 - getMoveY(move.move)
 
                 const x = size.width * xRelation
                 const y = size.height * yRelation

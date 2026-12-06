@@ -21,7 +21,7 @@ export default function Summary(props: { moves: move[], container: HTMLElement, 
 
     const componentRef = useRef<HTMLDivElement>(null)
 
-    const [accuracy, setAccuracy] = useState({ w: NaN, b: NaN })
+    const [accuracy, setAccuracy] = useState<{ w: number | null, b: number | null }>({ w: null, b: null })
     const [accuracyPhases, setAccuracyPhases] = useState<accuracyPhases>({ opening: { w: [], b: [] }, middlegame: { w: [], b: [] }, endgame: { w: [], b: [] } })
 
     const {
@@ -128,7 +128,7 @@ export default function Summary(props: { moves: move[], container: HTMLElement, 
             <hr className="border-neutral-600 w-[85%]" />
             <RatingCount moves={moves} />
             <hr className="border-neutral-600 w-[85%]" />
-            <GameRating reducedSummary={reducedSummary} accuracy={accuracy} accuracyPhases={accuracyPhases} />
+            <GameRating reducedSummary={reducedSummary} accuracyPhases={accuracyPhases} />
             
             <div className="w-[85%] flex flex-col gap-2 mt-2">
                 <div className="flex flex-row gap-2 bg-backgroundProfileBlack p-1 rounded-lg border border-transparent">
