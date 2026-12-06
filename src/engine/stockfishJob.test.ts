@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { EngineJobError, getEngineJobRunner } from "./stockfishJob"
+import { analyze } from "./stockfish"
 
 class FakeWorker {
     posted: string[] = []
@@ -300,5 +301,64 @@ describe("EngineJobRunner", () => {
 
         expect(error).toBeInstanceOf(Error)
         expect(error.code).toBe("timeout")
+    })
+})
+
+describe("analyze integration", () => {
+    it("routes the search through the coordinator", async () => {
+        const controller = new AbortController()
+        const result = suppress(analyze(worker as unknown as Worker, START_FEN, 10, controller.signal))
+
+        expect(worker.posted).toContain(`position fen ${START_FEN}`)
+        expect(worker.goCommands).toEqual(["go depth 10"])
+
+        worker.emit("info depth 10 score cp 24")
+        worker.emit("bestmove e2e4")
+
+        await expect(result).resolves.toEqual({
+            bestMove: [{ col: 4, row: 1 }, { col: 4, row: 3 }],
+            staticEval: ["cp", "24"],
+            bestMoveCoronation: undefined,
+        })
+    })
+
+    it("uses a timed search when a time limit is given", async () => {
+        const controller = new AbortController()
+        const result = suppress(analyze(worker as unknown as Worker, START_FEN, 10, controller.signal, 500))
+
+        expect(worker.goCommands).toEqual(["go movetime 500"])
+
+        worker.emit("bestmove e2e4")
+
+        await expect(result).resolves.toMatchObject({ bestMove: [{ col: 4, row: 1 }, { col: 4, row: 3 }] })
+    })
+
+    it("maps the coordinator promotion to the coronation field", async () => {
+        const controller = new AbortController()
+        const result = suppress(analyze(worker as unknown as Worker, START_FEN, 10, controller.signal))
+
+        worker.emit("bestmove e7e8q")
+
+        const resolved = await result
+        expect(resolved.bestMoveCoronation).toBe("q")
+    })
+
+    it("rejects a coordinator timeout with the typed timeout code", async () => {
+        const controller = new AbortController()
+        const result = suppress(analyze(worker as unknown as Worker, START_FEN, 10, controller.signal))
+
+        await vi.advanceTimersByTimeAsync(30000)
+
+        await expect(result).rejects.toMatchObject({ code: "timeout" })
+        await expect(result).rejects.not.toMatchObject({ message: "cancelled" })
+    })
+
+    it("rejects an aborted analysis with the typed aborted code", async () => {
+        const controller = new AbortController()
+        const result = suppress(analyze(worker as unknown as Worker, START_FEN, 10, controller.signal))
+
+        controller.abort()
+
+        await expect(result).rejects.toMatchObject({ code: "aborted" })
     })
 })

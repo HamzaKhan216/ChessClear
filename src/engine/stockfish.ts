@@ -1,6 +1,7 @@
 import { players } from "@/context/analyze";
 import { BISHOP, Chess, Color, KNIGHT, Move, PAWN, PieceSymbol, QUEEN, ROOK, Square, WHITE } from "chess.js";
 import { SetStateAction } from "react";
+import { getEngineJobRunner } from "./stockfishJob";
 
 export type result = '1-0' | '0-1' | '1/2-1/2' | '*' | ''
 
@@ -204,65 +205,6 @@ export function deformatSquare(square: square) {
     const letters = 'abcdefgh'.split('')
 
     return `${letters[square.col]}${square.row + 1}`
-}
-
-function formatMove(evaluation: string) {
-    const line = evaluation.split('\n').filter(line => line.startsWith('bestmove'))[0]
-    const move = line?.split(/\s+/)[1]
-    if (move === '(none)') return { }
-
-    const movement = move ? [move.slice(0, 2), move.slice(2, 4)].map(square => {
-        const { col, row } = formatSquare(square)
-
-        return { col, row }
-    }) : undefined
-
-    const coronation = move ? move[4] as PieceSymbol : undefined
-
-    return { movement, coronation }
-}
-
-function formatStaticEval(evaluation: string) {
-    const cpMatch = evaluation.match(/score cp (-?\d+)/);
-    const mateMatch = evaluation.match(/score mate (-?\d+)/);
-    
-    if (mateMatch) return ['mate', mateMatch[1]];
-    if (cpMatch) return ['cp', cpMatch[1]];
-    
-    return undefined;
-}
-
-async function getBestMove(program: Worker, depth: number, signal: AbortSignal): Promise<{ bestMove: square[], coronation?: PieceSymbol, staticEval: string[] }> {
-    program.postMessage(`go depth ${depth}`)
-
-    let staticEval: string[]
-    return new Promise((resolve, reject) => {
-        function cleanUp() {
-            program.removeEventListener('message', readMessage)
-            signal?.removeEventListener('abort', handleAbort)
-        }
-
-        function readMessage(e: MessageEvent) {
-            const line = e.data
-
-            const { movement: bestMove, coronation } = formatMove(line)
-            staticEval = formatStaticEval(line) ?? staticEval
-
-            if (line.startsWith('bestmove')) {
-                cleanUp()
-                resolve({ bestMove: bestMove ?? [], coronation, staticEval })
-            }
-        }
-
-        function handleAbort() {
-            cleanUp()
-            reject(new Error('canceled'))
-        }
-
-        signal.addEventListener('abort', handleAbort)
-
-        program.addEventListener('message', readMessage)
-    })
 }
 
 function getMoveRating(staticEval: string[], previousStaticEvals: string[][], bestMoveSan: string, moveSan: string, fen: string, color: Color, sacrifice: boolean, previousSacrice: boolean, openings: openings): { comment: string, moveRating: moveRating } {
@@ -488,52 +430,16 @@ export function getBotThinkTime(pieceCount: number, difficulty: number): number 
 }
 
 export async function analyze(program: Worker, fen: string, depth: number, signal: AbortSignal, time?: number) {
-    program.postMessage(`position fen ${fen}`)
+    const runner = getEngineJobRunner(program)
 
-    try {
-        if (time) {
-            const { bestMove, staticEval, coronation } = await getBestMoveTimed(program, time, signal)
-            return { bestMove, staticEval, bestMoveCoronation: coronation }
-        }
-        const { bestMove, staticEval, coronation } = await getBestMove(program, depth, signal)
-        return { bestMove, staticEval, bestMoveCoronation: coronation }
-    } catch {
-        throw new Error('cancelled')
-    }
+    const { bestMove, staticEval, promotion } = await runner.run({
+        positionFen: fen,
+        goCommand: time ? `go movetime ${time}` : `go depth ${depth}`,
+    }, signal)
+
+    return { bestMove, staticEval, bestMoveCoronation: promotion }
 }
 
-async function getBestMoveTimed(program: Worker, time: number, signal: AbortSignal): Promise<{ bestMove: square[], coronation?: PieceSymbol, staticEval: string[] }> {
-    program.postMessage(`go movetime ${time}`)
-
-    let staticEval: string[]
-    return new Promise((resolve, reject) => {
-        function cleanUp() {
-            program.removeEventListener('message', readMessage)
-            signal?.removeEventListener('abort', handleAbort)
-        }
-
-        function readMessage(e: MessageEvent) {
-            const line = e.data
-
-            const { movement: bestMove, coronation } = formatMove(line)
-            staticEval = formatStaticEval(line) ?? staticEval
-
-            if (line.startsWith('bestmove')) {
-                cleanUp()
-                resolve({ bestMove: bestMove ?? [], coronation, staticEval })
-            }
-        }
-
-        function handleAbort() {
-            cleanUp()
-            reject(new Error('canceled'))
-        }
-
-        signal.addEventListener('abort', handleAbort)
-
-        program.addEventListener('message', readMessage)
-    })
-}
 
 function getAttackersDefenders(chess: Chess, color: Color, to: Square) {
     const attackers = chess.attackers(to, invertColor(color))
