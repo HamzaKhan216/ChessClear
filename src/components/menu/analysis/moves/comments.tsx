@@ -3,6 +3,7 @@ import RatingSVG from "@/components/svg/rating"
 import { moveRating } from "@/engine/stockfish"
 import { ConfigContext } from "@/context/config"
 import { AnalyzeContext } from "@/context/analyze"
+import { OverallGameComment } from "./overallGameComment"
 
 const RATING_FORMATS_GUIDE = {
     _isA_Move: 'is a _ move',
@@ -51,7 +52,7 @@ export function FormatEval(props: { evaluation: string[], white: boolean, smalle
     )
 }
 
-export default function Comments(props: { aiComment?: string, comment?: string, rating?: moveRating, moveSan?: string, evaluation: string[], white: boolean, overallGameComment: string, moveNumber?: number }) {
+export default function Comments(props: { aiComment?: string, comment?: string, rating?: moveRating, moveSan?: string, evaluation: string[], white: boolean, overallGameComment: OverallGameComment, moveNumber?: number }) {
     const { aiComment, comment, rating, moveSan, evaluation, white, overallGameComment, moveNumber } = props
     const { ttsEnabled: [ttsEnabled, setTtsEnabled], ttsSpeaking: [, setTtsSpeaking] } = useContext(ConfigContext);
     const { players: [players], playing: [playing] } = useContext(AnalyzeContext);
@@ -113,9 +114,13 @@ export default function Comments(props: { aiComment?: string, comment?: string, 
     }, [aiComment, comment, ttsEnabled, playing]);
 
     if (!moveSan || moveNumber === 0) {
-        if (overallGameComment && (moveNumber === -1 || !moveSan)) {
+        if (overallGameComment.length > 0 && (moveNumber === -1 || !moveSan)) {
             return (
-                <div className="bg-white w-[85%] rounded-borderExtraRoundness p-4 font-bold text-lg text-foregroundBlack" dangerouslySetInnerHTML={{ __html: overallGameComment }} />
+                <div className="bg-white w-[85%] rounded-borderExtraRoundness p-4 font-bold text-lg text-foregroundBlack">
+                    {overallGameComment.map((part, index) => part.type === "player"
+                        ? <span key={index} className="font-extrabold" style={{ color: "var(--foregroundBlackDark)" }}>{part.value}</span>
+                        : <span key={index}>{part.value}</span>)}
+                </div>
             )
         } else {
             return (

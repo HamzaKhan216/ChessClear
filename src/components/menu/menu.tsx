@@ -13,7 +13,7 @@ import Star from "../svg/star"
 import BoardIcon from "../svg/boardIcon"
 import Summary from "./analysis/summary/summary"
 import Moves from "./analysis/moves/moves"
-import getOverallGameComment from "./analysis/moves/overallGameComment"
+import { getStructuredOverallGameComment, OverallGameComment } from "./analysis/moves/overallGameComment"
 import SelectLichessOrgGame from "./analyze/selectLichessOrg"
 import PlayBots from "./play/playBots"
 
@@ -26,7 +26,7 @@ export default function Menu() {
 
     const [selected, select] = useState(0)
 
-    const [overallGameComment, setOverallGameComment] = useState("")
+    const [overallGameComment, setOverallGameComment] = useState<OverallGameComment>([])
 
     const analyzeContext = useContext(AnalyzeContext)
 
@@ -85,7 +85,7 @@ export default function Menu() {
 
     useEffect(() => {
         const playerNames = players.map(player => player.name) as [ string, string ]
-        setOverallGameComment(getOverallGameComment(playerNames, result))
+        setOverallGameComment(getStructuredOverallGameComment(playerNames, result))
     }, [players, result])
 
     function stopSelecting() {

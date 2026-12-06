@@ -6,6 +6,7 @@ import { WHITE } from "chess.js"
 import GameChart from "../gameChart"
 import RatingSVG from "@/components/svg/rating"
 import { getMoves } from "@/components/game/game"
+import { OverallGameComment } from "./overallGameComment"
 
 export const RATING_TEXT_COLORS = {
     forced: "",
@@ -41,7 +42,7 @@ export function getLastBookMove(moves: move[]) {
     return -1
 }
 
-export default function Moves(props: { moves: move[], overallGameComment: string, container: HTMLElement, moveNumber: number, setMoveNumber: (moveNumber: number) => void, setAnimation: (animation: boolean) => void, setForward: (forward: boolean) => void, customLine: CustomLine, returnedToNormalGame: square[] | null, analyzingMove: boolean }) {
+export default function Moves(props: { moves: move[], overallGameComment: OverallGameComment, container: HTMLElement, moveNumber: number, setMoveNumber: (moveNumber: number) => void, setAnimation: (animation: boolean) => void, setForward: (forward: boolean) => void, customLine: CustomLine, returnedToNormalGame: square[] | null, analyzingMove: boolean }) {
     const { moves, overallGameComment, container, moveNumber, setMoveNumber, setAnimation, setForward, customLine, returnedToNormalGame, analyzingMove } = props
 
     const analyzeContext = useContext(AnalyzeContext)

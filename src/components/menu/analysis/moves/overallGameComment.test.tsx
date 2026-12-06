@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
-import getOverallGameComment, { getStructuredOverallGameComment } from "./overallGameComment"
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
+import { getStructuredOverallGameComment } from "./overallGameComment"
 
 const HOSTILE = `</span><img src=x onerror=alert(1)>`
 
@@ -36,7 +38,12 @@ describe("getStructuredOverallGameComment", () => {
         expect([...new Set(first.filter(part => part.type === "player").map(part => part.value))].sort()).toEqual(["Black", "White"])
     })
 
-    it("still exposes the legacy string builder", () => {
-        expect(typeof getOverallGameComment(["White", "Black"], "1-0")).toBe("string")
+    it("has no raw-HTML compatibility surface", () => {
+        const source = readFileSync(resolve(process.cwd(), "src/components/menu/analysis/moves/overallGameComment.tsx"), "utf8")
+
+        expect(source).not.toContain("dangerouslySetInnerHTML")
+        expect(source).not.toContain("export default")
+        expect(source).not.toMatch(/<span/)
+        expect(source).not.toContain("__WINNER__</span>")
     })
 })
