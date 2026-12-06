@@ -10,6 +10,12 @@ import AISettings from '@/components/nav/settings/aiSettings'
 import Moves from '@/components/nav/settings/moves'
 import BestMoves from '@/components/nav/settings/bestMoves'
 import ThemeSettings from '@/components/nav/settings/ThemeSettings'
+import { prefersReducedMotion } from '@/utils/motion'
+
+export function scrollSettingsToSection(container: HTMLElement, el: HTMLElement) {
+    const delta = el.getBoundingClientRect().top - container.getBoundingClientRect().top
+    container.scrollTo({ top: container.scrollTop + delta - 16, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+}
 
 function BoardIcon() {
     return (
@@ -223,8 +229,7 @@ export default function SettingsPage() {
         const el = sectionRefs.current[navRequest.id]
         if (!container || !el) return
 
-        const delta = el.getBoundingClientRect().top - container.getBoundingClientRect().top
-        container.scrollTo({ top: container.scrollTop + delta - 16, behavior: 'smooth' })
+        scrollSettingsToSection(container, el)
     }, [navRequest])
 
     const navigate = (id: SectionId) => {
