@@ -2,6 +2,7 @@
 
 import { Dispatch, SetStateAction, useContext, useEffect, useRef, useState } from "react"
 import { ErrorsContext, PageErrorProps } from "@/context/errors"
+import { prefersReducedMotion } from "@/utils/motion"
 
 const TIME_IN_SCREEN = 7500
 
@@ -35,6 +36,7 @@ function PageError(props: { title: string, description?: string, errorKey: numbe
         const newErrorElement = document.querySelector(`[data-errorkey="${newErrorKey}"]`) as HTMLDivElement
 
         if (!newErrorElement || !errorRef.current) return
+        if (prefersReducedMotion()) return
 
 
         const newErrorHeight = newErrorElement.offsetHeight
