@@ -144,9 +144,11 @@ export default function Game() {
         })()
     }, [])
 
-    const { isReady: engineReady, postMessage, workerRef: engineWorkerRef } = useStockfish(
+    const { status: engineStatus, postMessage, workerRef: engineWorkerRef, retry: retryEngine } = useStockfish(
         (title, msg) => pushPageError(setErrors, title, msg)
     )
+
+    const engineReady = engineStatus === "ready"
 
     useEffect(() => {
         if (pageState === 'playBots' && game.length === 1 && engineReady) {
@@ -684,6 +686,13 @@ export default function Game() {
 
     return (
     <div className="flex flex-col gap-[6px]">
+        {engineStatus === "error" && (
+            <div role="alert" className="w-full rounded-borderRoundness bg-backgroundBox border border-error p-4 flex flex-col items-start gap-3">
+                <h2 className="text-xl font-extrabold text-error">Engine Error</h2>
+                <p className="text-foreground">The chess engine could not be started. Retry the engine to continue the analysis.</p>
+                <button type="button" onClick={retryEngine} className="rounded-borderRoundness bg-foreground text-background px-4 py-2 font-bold">Retry engine</button>
+            </div>
+        )}
         <div ref={gameRef} tabIndex={0} data-game-region="true" aria-label="Chess game" style={{ gap: gap }} className="h-full flex navTop:flex-row flex-col outline-none">
             <div style={{ [isNavTop ? "width" : "height"]: gameHeight }} className="flex navTop:flex-row flex-col items-center">
                 <Evaluation size={boardSize} navTop={isNavTop} white={white} advantage={analyzingMove ? previousMove?.previousStaticEvals?.[0] ?? ["cp", "0"] : move?.previousStaticEvals?.[0] ?? ['cp', "0"]} whiteMoving={(analyzingMove ? previousMove?.color ?? WHITE : move?.color ?? WHITE) === WHITE} />
