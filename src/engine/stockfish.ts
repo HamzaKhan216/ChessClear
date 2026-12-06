@@ -2,6 +2,7 @@ import { players } from "@/context/analyze";
 import { BISHOP, Chess, Color, KNIGHT, Move, PAWN, PieceSymbol, QUEEN, ROOK, Square, WHITE } from "chess.js";
 import { SetStateAction } from "react";
 import { getEngineJobRunner } from "./stockfishJob";
+import { EngineJobError } from "./stockfishJob";
 
 export type result = '1-0' | '0-1' | '1/2-1/2' | '*' | ''
 
@@ -151,9 +152,9 @@ async function setHashValue(stockfish: Worker, hash: number) {
     stockfish.postMessage(`setoption name Hash value ${hash}`)
 }
 
-export async function prepareStockfish(stockfish: Worker, threads: number, hash: number) {
+export async function prepareStockfish(stockfish: Worker, threads: number, hash: number, signal?: AbortSignal, timeoutMs = 30000) {
     stockfish.postMessage("uci")
-    await waitTillReady(stockfish)
+    await waitTillReady(stockfish, signal, timeoutMs)
 
     stockfish.postMessage(`setoption name Threads value ${threads}`)
     await setHashValue(stockfish, hash)
@@ -554,9 +555,10 @@ function cleanStockfish(stockfish: Worker) {
     stockfish.postMessage("ucinewgame")
 }
 
-async function waitTillReady(engine: Worker, signal?: AbortSignal) {
+export async function waitTillReady(engine: Worker, signal?: AbortSignal, timeoutMs = 30000) {
     return new Promise((resolve, reject) => {
         function cleanUp() {
+            clearTimeout(timeout)
             engine.removeEventListener('message', isReadyOk)
             signal?.removeEventListener('abort', handleAbort)
         }
@@ -570,8 +572,15 @@ async function waitTillReady(engine: Worker, signal?: AbortSignal) {
 
         function handleAbort() {
             cleanUp()
-            reject(new Error('canceled'))
+            reject(new EngineJobError('aborted', 'Engine preparation aborted'))
         }
+
+        function handleTimeout() {
+            cleanUp()
+            reject(new EngineJobError('timeout', 'Engine preparation timed out'))
+        }
+
+        const timeout = setTimeout(handleTimeout, timeoutMs)
 
         signal?.addEventListener('abort', handleAbort)
 
@@ -651,7 +660,9 @@ export async function parseMove(stockfish: Worker, depth: number, move: Move, ch
 
         try {
             ({ staticEval, bestMove, bestMoveCoronation } = await analyze(stockfish, move.after, depth, signal))
-        } catch {
+        } catch (error) {
+            if (error instanceof EngineJobError && error.code !== 'aborted') throw error
+
             handleAbort()
             bestMove = undefined
             staticEval = []
@@ -693,7 +704,9 @@ export async function parsePosition(stockfish: Worker, chess: Chess, depth: numb
     let analyzeObject
     try {
         analyzeObject = await analyze(stockfish, fen, depth, signal)
-    } catch {
+    } catch (error) {
+        if (error instanceof EngineJobError && error.code !== 'aborted') throw error
+
         handleAbort()
         analyzeObject = { bestMove: [], staticEval: [] }
     }
@@ -716,135 +729,159 @@ export async function parsePosition(stockfish: Worker, chess: Chess, depth: numb
 }
 
 export function parsePGN(stockfish: Worker, rawPgn: string, depth: number, openings: openings, setProgress: React.Dispatch<SetStateAction<number>>, signal: AbortSignal, onMove?: (moves: move[]) => void): Promise<{ metadata: { time: number, players: players, result: result }, moves: move[] }> {
-    return new Promise(async (resolve, reject) => {
+    return new Promise((resolve, reject) => {
         function handleAbort() {
             reject(new Error('canceled'))
             signal.removeEventListener('abort', handleAbort)
             setProgress(0)
         }
 
+        function fail(error: unknown) {
+            signal.removeEventListener('abort', handleAbort)
+            setProgress(0)
+            reject(error)
+        }
+
         signal.addEventListener('abort', handleAbort)
 
-        const chess = new Chess()
+        async function run() {
+            const chess = new Chess()
 
-        // Extract %clk annotations BEFORE chess.js strips comments
-        const clockTimes = parseClockTimes(rawPgn)
+            // Extract %clk annotations BEFORE chess.js strips comments
+            const clockTimes = parseClockTimes(rawPgn)
 
-        const pgn = clearPgn(rawPgn)
+            const pgn = clearPgn(rawPgn)
 
-        try {
-            chess.loadPgn(pgn)
-        } catch {
-            reject(new Error('pgn'))
-        }
+            try {
+                chess.loadPgn(pgn)
+            } catch {
+                fail(new Error('pgn'))
+                return
+            }
 
-        const headers = chess.header()
+            const headers = chess.header()
 
-        const players = getPlayers(headers)
-        const time = getTime(headers)
-        const result = getResult(headers, pgn)
+            const players = getPlayers(headers)
+            const time = getTime(headers)
+            const result = getResult(headers, pgn)
 
-        const history = chess.history({ verbose: true })
+            const history = chess.history({ verbose: true })
 
-        const totalMoves = history.length
-        let progress = 0
+            const totalMoves = history.length
+            let progress = 0
 
-        const metadata = { players, time, result }
+            const metadata = { players, time, result }
 
-        const moves: move[] = []
+            const moves: move[] = []
 
-        cleanStockfish(stockfish)
-        try {
-            await waitTillReady(stockfish, signal)
-        } catch {
-            handleAbort()
-        }
+            cleanStockfish(stockfish)
+            try {
+                await waitTillReady(stockfish, signal)
+            } catch (error) {
+                if (error instanceof EngineJobError && error.code !== 'aborted') {
+                    fail(error)
+                    return
+                }
 
-        if (signal.aborted) handleAbort()
+                handleAbort()
+                return
+            }
 
-        let moveNumber = 0, previousBestMoveSan, previousSacrifice = false, previousStaticEvals: string[][] = []
-        for (const move of history) {
-            const positionDepth = moveNumber === 0
-                ? getDynamicDepth(getPieceCount(move.before), depth)
-                : getDynamicDepth(getPieceCount(move.after), depth)
+            if (signal.aborted) handleAbort()
 
-            if (moveNumber === 0) {
-                chess.load(move.before)
+            let moveNumber = 0, previousBestMoveSan, previousSacrifice = false, previousStaticEvals: string[][] = []
+            for (const move of history) {
+                const positionDepth = moveNumber === 0
+                    ? getDynamicDepth(getPieceCount(move.before), depth)
+                    : getDynamicDepth(getPieceCount(move.after), depth)
+
+                if (moveNumber === 0) {
+                    chess.load(move.before)
+                    const {
+                        fen,
+                        bestMove,
+                        bestMoveSan,
+                        color,
+                        sacrifice,
+                        previousStaticEvals: newPreviousStaticEvals,
+                    } = await parsePosition(stockfish, chess, positionDepth, signal, handleAbort)
+
+                    if (!newPreviousStaticEvals) return
+
+                    moves.push({
+                        fen,
+                        bestMove,
+                        bestMoveSan,
+                        color,
+                        sacrifice,
+                        previousStaticEvals: newPreviousStaticEvals
+                    })
+
+                    onMove?.([...moves])
+                    previousStaticEvals = newPreviousStaticEvals
+                    previousSacrifice = false
+                    previousBestMoveSan = bestMoveSan
+                }
+
                 const {
                     fen,
+                    movement,
                     bestMove,
-                    bestMoveSan,
+                    moveRating,
+                    comment,
                     color,
+                    capture,
+                    castle,
+                    san,
+                    bestMoveSan,
                     sacrifice,
                     previousStaticEvals: newPreviousStaticEvals,
-                } = await parsePosition(stockfish, chess, positionDepth, signal, handleAbort)
+                } = await parseMove(stockfish, positionDepth, move, chess, previousStaticEvals, previousBestMoveSan, previousSacrifice, openings, handleAbort, signal)
 
-                if (!newPreviousStaticEvals) return
+                // clockTimes is indexed by half-move (0 = White move 1, 1 = Black move 1, ...)
+                // moveNumber at this point equals the half-move index for this move
+                const clockTime = clockTimes.length > moveNumber ? clockTimes[moveNumber] : undefined
 
                 moves.push({
                     fen,
+                    movement,
                     bestMove,
-                    bestMoveSan,
+                    moveRating,
+                    comment,
                     color,
+                    capture,
+                    castle,
+                    san,
+                    bestMoveSan,
                     sacrifice,
-                    previousStaticEvals: newPreviousStaticEvals
+                    previousStaticEvals: newPreviousStaticEvals,
+                    clockTime,
                 })
 
                 onMove?.([...moves])
+                if (!newPreviousStaticEvals || sacrifice === undefined) continue
+
                 previousStaticEvals = newPreviousStaticEvals
-                previousSacrifice = false
+
                 previousBestMoveSan = bestMoveSan
+
+                moveNumber++
+                previousSacrifice = sacrifice
+
+                progress++
+                setProgress((progress / totalMoves) * 100)
             }
 
-            const {
-                fen,
-                movement,
-                bestMove,
-                moveRating,
-                comment,
-                color,
-                capture,
-                castle,
-                san,
-                bestMoveSan,
-                sacrifice,
-                previousStaticEvals: newPreviousStaticEvals,
-            } = await parseMove(stockfish, positionDepth, move, chess, previousStaticEvals, previousBestMoveSan, previousSacrifice, openings, handleAbort, signal)
-
-            // clockTimes is indexed by half-move (0 = White move 1, 1 = Black move 1, ...)
-            // moveNumber at this point equals the half-move index for this move
-            const clockTime = clockTimes.length > moveNumber ? clockTimes[moveNumber] : undefined
-
-            moves.push({
-                fen,
-                movement,
-                bestMove,
-                moveRating,
-                comment,
-                color,
-                capture,
-                castle,
-                san,
-                bestMoveSan,
-                sacrifice,
-                previousStaticEvals: newPreviousStaticEvals,
-                clockTime,
-            })
-
-            onMove?.([...moves])
-            if (!newPreviousStaticEvals || sacrifice === undefined) continue
-
-            previousStaticEvals = newPreviousStaticEvals
-
-            previousBestMoveSan = bestMoveSan
-
-            moveNumber++
-            previousSacrifice = sacrifice
-    
-            progress++
-            setProgress((progress / totalMoves) * 100)
+            resolve({ metadata, moves })
         }
 
-        resolve({ metadata, moves })
+        run().catch((error) => {
+            if (error instanceof EngineJobError && error.code === 'aborted') {
+                handleAbort()
+                return
+            }
+
+            fail(error)
+        })
     })
 }
