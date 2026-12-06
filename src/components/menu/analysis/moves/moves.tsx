@@ -7,6 +7,7 @@ import GameChart from "../gameChart"
 import RatingSVG from "@/components/svg/rating"
 import { getMoves } from "@/components/game/game"
 import { OverallGameComment } from "./overallGameComment"
+import { prefersReducedMotion } from "@/utils/motion"
 
 export const RATING_TEXT_COLORS = {
     forced: "",
@@ -92,7 +93,7 @@ export default function Moves(props: { moves: move[], overallGameComment: Overal
         const gap = 4
 
         moveListRef.current.scrollTo({
-            behavior: moveNumber ? "smooth" : "instant",
+            behavior: moveNumber ? (prefersReducedMotion() ? "instant" : "smooth") : "instant",
             top: (turnHeight * Math.floor((moveNumber - 1) / 2)) + (gap * (Math.floor((moveNumber - 1) / 2))),
         })
     }
