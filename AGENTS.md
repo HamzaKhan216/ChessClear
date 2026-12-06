@@ -42,10 +42,22 @@ Local `.env` is gitignored; never commit it. If you see one on disk, treat its c
 - **All app state is client-side**. `ConfigContextProvider` (`src/context/config.tsx`) is a `'use client'` provider that wraps the whole app, persists theme/board/AI settings to `localStorage` (keys prefixed `chessclear-`), and exposes state via a giant context object. Add new settings there. No backend storage of user data.
 - **External chess data** (Chess.com, Lichess) is fetched **directly from the browser** — no proxy. CORS is handled by those APIs.
 
-## Scripts (root)
+## Scripts (`scripts/`)
 
-- `import-puzzles.mjs` — one-off CSV → Turso import. Run with `node --env-file=.env import-puzzles.mjs`. The CSV path is **hardcoded** to a Windows absolute path (`D:\\Hamza\\Programs\\Anti Gravity\\Chess analyzer\\Turso\\...`). Edit that constant before running on another machine. Lichess puzzle DB CSV.
-- `decompress.py`, `dns-test.mjs`, `chess_wrapped_prompt.md`, `research-...txt`, `let`, `lint-output.txt`, `errors.md`, `implementation_plan.md`, `design.md`, `optimize.md`, `puzzle_setup.md` — all gitignored scratch artifacts. **Do not treat as docs.** If you need ground truth, read the source.
+- `scripts/import-puzzles.mjs` — one-off CSV → Turso import. Run with `node --env-file=.env scripts/import-puzzles.mjs`. The CSV path is **hardcoded** to a Windows absolute path (`D:\\Hamza\\Programs\\Anti Gravity\\Chess analyzer\\Turso\\...`). Edit that constant before running on another machine. Lichess puzzle DB CSV.
+- `scripts/decompress.py`, `scripts/dns-test.mjs`, `scripts/inspect_db.js`, `scripts/check_counts.ts`, `scripts/check_explain.ts`, `scripts/check_schema.ts` — one-off database/ops utilities.
+- `docs/chess-design.md`, `docs/chess_wrapped_prompt.md`, `docs/research-...txt`, `docs/errors.md`, `docs/implementation_plan.md`, `docs/optimize.md` — gitignored scratch artifacts. **Do not treat as docs.** If you need ground truth, read the source.
+- `docs/design.md`, `docs/puzzle_setup.md` — tracked project documentation (design system reference, Turso puzzle DB setup).
+
+## Repo layout
+
+```
+src/          Application code (app router, components, context, engine, hooks, lib, utils)
+public/       Static assets served at the site root
+scripts/      One-off database/ops utilities (not part of the build)
+docs/         Documentation and design references
+tmp/          Transient output (gitignored)
+```
 
 ## OpenCode config
 

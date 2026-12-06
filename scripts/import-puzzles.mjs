@@ -13,7 +13,7 @@ const authToken = process.env.TURSO_AUTH_TOKEN;
 
 if (!dbUrl) {
   console.error('❌ Error: TURSO_DATABASE_URL is not defined in environment variables.');
-  console.log('Try running with: node --env-file=.env import-puzzles.mjs');
+  console.log('Try running with: node --env-file=.env scripts/import-puzzles.mjs');
   process.exit(1);
 }
 

@@ -62,7 +62,7 @@ zstd -d lichess_db_puzzle.csv.zst
 Step 5 — Create the Import Script
 Install the Turso client:
 bashnpm install @libsql/client
-Create import-puzzles.js in your project root:
+Create import-puzzles.mjs in the scripts/ folder:
 javascriptimport { createClient } from '@libsql/client';
 import fs from 'fs';
 import readline from 'readline';
@@ -156,7 +156,7 @@ async function insertBatch(rows) {
 
 importPuzzles().catch(console.error);
 Run it:
-bashnode import-puzzles.js
+bashnode scripts/import-puzzles.mjs
 This will take 1–3 hours for 1.5M puzzles. You can cancel and rerun anytime — INSERT OR IGNORE skips already-imported rows safely.
 
 Step 6 — Add Turso to Your Vercel App

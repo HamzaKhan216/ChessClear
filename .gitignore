@@ -29,9 +29,6 @@ scratch/
 implementation_plan.md
 task.md
 walkthrough.md
-design.md
-puzzle_setup.md
-let
 optimize.md
 
 # debug
@@ -75,8 +72,17 @@ opencode.json
 chess_brilliance_prompt_for_codex.md
 
 analysis_summary_prompt.md
-docs/
 CLAUDE.md
+chess_wrapped_prompt.md
 research-how-beautifully-the-themes-and-colors.txt
+
+# Local-only files inside docs/ — tracked docs live alongside them
+docs/*
+!docs/design.md
+!docs/puzzle_setup.md
+!docs/ATTRIBUTIONS
+!docs/images/
+
+# Transient output
+tmp/
 lint-output.txt
-chess-design.md
