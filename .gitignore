@@ -86,3 +86,7 @@ docs/*
 # Transient output
 tmp/
 lint-output.txt
+# superpowers scratch
+.superpowers/
+!src/test/
+!src/test/**
