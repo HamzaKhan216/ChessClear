@@ -1,11 +1,13 @@
 "use client"
 
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useState } from "react";
 import NextMove from "../../svg/nextMove";
 import Play from "../../svg/play";
 import SkipGame from "../../svg/skipGame";
 import Pause from "../../svg/pause";
 import { AnalyzeContext } from "@/context/analyze";
+
+const BUTTON_CLASS = "flex items-center justify-center p-1 rounded-borderRoundness disabled:opacity-50 disabled:cursor-not-allowed"
 
 export default function GameButtons({ showPlayPause = true }: { showPlayPause?: boolean }) {
     const [playPauseHover, setPlayPauseHover] = useState(false)
@@ -13,59 +15,45 @@ export default function GameButtons({ showPlayPause = true }: { showPlayPause?: 
     const analyzeContext = useContext(AnalyzeContext)
 
     const [playing] = analyzeContext.playing
-    const [moveNumber] = analyzeContext.moveNumber
     const [pageState] = analyzeContext.pageState
     const gameController = analyzeContext.gameController
 
-    const moveNumberRef = useRef(moveNumber)
-
-    useEffect(() => {
-        moveNumberRef.current = moveNumber
-    }, [moveNumber])
-
     const disabled = pageState === 'loading'
 
-    function previousMove() {
+    function run(action: () => void) {
         if (disabled) return
-        gameController.back()
-    }
-
-    function nextMove() {
-        if (disabled) return
-        gameController.forward()
-    }
-
-    function firstMove() {
-        if (disabled) return
-        gameController.first()
-    }
-
-    function lastMove() {
-        if (disabled) return
-        gameController.last()
-    }
-
-    function play() {
-        if (disabled) return
-        gameController.play()
-    }
-
-    function pause() {
-        gameController.pause()
+        action()
     }
 
     return (
         <div className="w-[85%] rounded-borderRoundness p-3 flex flex-row justify-around items-center">
-            <SkipGame click={firstMove} class={`h-[45px] rotate-180 fill-foregroundGrey transition-colors ${disabled ? '' : 'hover:fill-foregroundHighlighted'}`} />
-            <NextMove click={previousMove} class={`h-[25px] rotate-180 fill-foregroundGrey transition-colors ${disabled ? '' : 'hover:fill-foregroundHighlighted'}`} />
+            <button type="button" aria-label="First move" className={BUTTON_CLASS} disabled={disabled} onClick={() => run(gameController.first)}>
+                <SkipGame class={`h-[45px] rotate-180 fill-foregroundGrey transition-colors ${disabled ? '' : 'hover:fill-foregroundHighlighted'}`} />
+            </button>
+            <button type="button" aria-label="Previous move" className={BUTTON_CLASS} disabled={disabled} onClick={() => run(gameController.back)}>
+                <NextMove class={`h-[25px] rotate-180 fill-foregroundGrey transition-colors ${disabled ? '' : 'hover:fill-foregroundHighlighted'}`} />
+            </button>
             {showPlayPause && (
-                <div onMouseEnter={() => setPlayPauseHover(true)} onMouseLeave={() => setPlayPauseHover(false)}>
-                    <Play click={play} class={`h-[25px] transition-colors pl-1 ${playPauseHover ? 'fill-foregroundHighlighted' : 'fill-foregroundGrey'} ${playing ? 'hidden' : ''}`} />
-                    <Pause click={pause} class={`h-[25px] transition-colors pr-1 ${playPauseHover ? 'fill-foregroundHighlighted' : 'fill-foregroundGrey'} ${!playing ? 'hidden' : ''}`} />
-                </div>
+                <button
+                    type="button"
+                    aria-label={playing ? "Pause" : "Play"}
+                    className={BUTTON_CLASS}
+                    disabled={disabled}
+                    onMouseEnter={() => setPlayPauseHover(true)}
+                    onMouseLeave={() => setPlayPauseHover(false)}
+                    onClick={() => run(playing ? gameController.pause : gameController.play)}
+                >
+                    {playing
+                        ? <Pause class={`h-[25px] transition-colors pr-1 ${playPauseHover ? 'fill-foregroundHighlighted' : 'fill-foregroundGrey'}`} />
+                        : <Play class={`h-[25px] transition-colors pl-1 ${playPauseHover ? 'fill-foregroundHighlighted' : 'fill-foregroundGrey'}`} />}
+                </button>
             )}
-            <NextMove click={nextMove} class={`h-[25px] fill-foregroundGrey transition-colors ${disabled ? '' : 'hover:fill-foregroundHighlighted'}`} />
-            <SkipGame click={lastMove} class={`h-[45px] fill-foregroundGrey transition-colors ${disabled ? '' : 'hover:fill-foregroundHighlighted'}`} />
+            <button type="button" aria-label="Next move" className={BUTTON_CLASS} disabled={disabled} onClick={() => run(gameController.forward)}>
+                <NextMove class={`h-[25px] fill-foregroundGrey transition-colors ${disabled ? '' : 'hover:fill-foregroundHighlighted'}`} />
+            </button>
+            <button type="button" aria-label="Last move" className={BUTTON_CLASS} disabled={disabled} onClick={() => run(gameController.last)}>
+                <SkipGame class={`h-[45px] fill-foregroundGrey transition-colors ${disabled ? '' : 'hover:fill-foregroundHighlighted'}`} />
+            </button>
         </div>
     )
 }

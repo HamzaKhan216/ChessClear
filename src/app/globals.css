@@ -813,4 +813,19 @@ body.bg-pattern-dots {
     border-color: color-mix(in srgb, var(--borderHighlighted) 30%, var(--border));
   }
 }
-
+
+/* Keyboard focus baseline */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Reduced-motion baseline */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

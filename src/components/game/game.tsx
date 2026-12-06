@@ -102,7 +102,7 @@ export default function Game() {
     const [materialAdvantage] = analyzeContext.materialAdvantage
     const [result, setResult] = analyzeContext.result
     const setProgress = analyzeContext.progress[1]
-    const [tab, setTab] = analyzeContext.tab
+    const [, setTab] = analyzeContext.tab
     const [analyzeController, setAnalyzeController] = analyzeContext.analyzeController
     const [customLine, setCustomLine] = analyzeContext.customLine
     const [returnedToNormalGame] = analyzeContext.returnedToNormalGame
@@ -118,9 +118,6 @@ export default function Game() {
 
     const componentRef = useRef<HTMLDivElement>(null)
     const gameRef = useRef<HTMLDivElement>(null)
-
-
-    const tabRef = useRef(tab)
 
 
     const dragRef = useRef(drag)
@@ -239,10 +236,6 @@ export default function Game() {
 
     }, [game, moveNumber, pageState, analyzingMove, players])
 
-    useEffect(() => {
-        tabRef.current = tab
-    }, [tab])
-
     const ttsEnabledRef = useRef(configContext.ttsEnabled[0])
     const ttsSpeakingRef = useRef(configContext.ttsSpeaking[0])
 
@@ -316,18 +309,12 @@ export default function Game() {
     }
 
     useGameControls({
+        regionRef: gameRef,
         onBack: gameController.back,
         onForward: gameController.forward,
         onFirst: gameController.first,
         onLast: gameController.last,
         onTogglePlay: gameController.togglePlay,
-        onTabSwitch: () => {
-            const currentTab = tabRef.current
-            if (pageState === "analyze") {
-                if (currentTab === 'summary') setTab('moves')
-                else if (currentTab === 'moves') setTab('summary')
-            }
-        },
         canControl: !drag.is && !analyzingMove && pageState !== 'loading'
     })
 
@@ -697,7 +684,7 @@ export default function Game() {
 
     return (
     <div className="flex flex-col gap-[6px]">
-        <div ref={gameRef} tabIndex={0} style={{ gap: gap }} className="h-full flex navTop:flex-row flex-col outline-none">
+        <div ref={gameRef} tabIndex={0} data-game-region="true" aria-label="Chess game" style={{ gap: gap }} className="h-full flex navTop:flex-row flex-col outline-none">
             <div style={{ [isNavTop ? "width" : "height"]: gameHeight }} className="flex navTop:flex-row flex-col items-center">
                 <Evaluation size={boardSize} navTop={isNavTop} white={white} advantage={analyzingMove ? previousMove?.previousStaticEvals?.[0] ?? ["cp", "0"] : move?.previousStaticEvals?.[0] ?? ['cp', "0"]} whiteMoving={(analyzingMove ? previousMove?.color ?? WHITE : move?.color ?? WHITE) === WHITE} />
             </div>
