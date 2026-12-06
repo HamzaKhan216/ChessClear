@@ -33,6 +33,53 @@ const COMMENTS = {
     ],
 }
 
+export type OverallGameCommentPart = { type: "text"; value: string } | { type: "player"; value: string }
+export type OverallGameComment = OverallGameCommentPart[]
+
+export function getStructuredOverallGameComment(playerNames: [string, string], result: result, random: () => number = Math.random): OverallGameComment {
+    const [ white, black ] = playerNames
+
+    let commentList: string[], winner: string, loser: string
+    switch (result) {
+        case '1-0':
+            commentList = COMMENTS.win
+            winner = white
+            loser = black
+            break
+        case '0-1':
+            commentList = COMMENTS.win
+            winner = black
+            loser = white
+            break
+        case '1/2-1/2':
+            commentList = COMMENTS.draw
+            winner = random() >= 0.5 ? white : black
+            loser = winner === white ? black : white
+            break
+        case '*': case '':
+            commentList = COMMENTS.unknown
+            winner = random() >= 0.5 ? white : black
+            loser = winner === white ? black : white
+            break
+        default:
+            commentList = COMMENTS.unknown
+            winner = white
+            loser = black
+            break
+    }
+
+    const template = commentList[Math.floor(random() * commentList.length)]
+
+    return template
+        .split(/(__WINNER__|__LOSER__)/)
+        .filter(segment => segment.length > 0)
+        .map(segment => segment === "__WINNER__"
+            ? { type: "player", value: winner }
+            : segment === "__LOSER__"
+                ? { type: "player", value: loser }
+                : { type: "text", value: segment })
+}
+
 export default function getOverallGameComment(playerNames: [string, string], result: result) {
     const [ white, black ] = playerNames
 
