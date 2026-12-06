@@ -3,6 +3,7 @@ import { RefObject, useContext, useEffect, useRef, useState } from "react";
 import { BISHOP, BLACK, Chess, Color, KING, KNIGHT, PAWN, PieceSymbol, QUEEN, ROOK, Square, WHITE } from "chess.js";
 import { Howl } from "howler";
 import { ConfigContext } from "@/context/config";
+import { prefersReducedMotion } from "@/utils/motion";
 import { boardThemes } from "../nav/settings/themes";
 import { arrow } from "./game";
 import PieceSVG from "../svg/piece";
@@ -600,6 +601,7 @@ export default function Board(props: { cleanArrows: () => void, sacrifice?: bool
 
     function animateMove(element: HTMLElement, move: square[], zIndex: number, forward: boolean, white: boolean, squareSize: number) {
         if (move.length === 0) return
+        if (prefersReducedMotion()) return
         const [from, to] = move
     
         const fromElementPosition = {
