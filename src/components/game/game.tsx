@@ -19,9 +19,13 @@ import { useStockfish } from "@/hooks/useStockfish"
 import { useGameTTS } from "@/hooks/useGameTTS"
 import { useGameControls } from "@/hooks/useGameControls"
 import { getBotCommentary } from "@/config/bots"
+import { EngineJobError } from "@/engine/stockfishJob"
 
 // const NOT_SUPPORTED_WASM_THREADS_WARNING = ['WebAssembly threads not supported', 'The app may run slower. Try updating your browser for better performance.']
 const NOT_SUPPORTED_WASM_WARNING = ['WebAssembly not supported', 'The app may run very slow. Try updating your browser for better performance.']
+
+const ENGINE_NOT_READY_ERROR = ['Engine Error', 'The chess engine is not ready. Retry the engine, then submit the analysis again.']
+const ENGINE_FAILED_ERROR = ['Engine Error', 'The chess engine could not complete the analysis. Retry the engine and try again.']
 
 export type arrow = square[]
 export interface AllGameArrows { [key: number]: arrow[] }
@@ -194,6 +198,13 @@ export default function Game() {
                         analyzeMove(lastMove.fen, { from, to, promotion: bestMoveCoronation }, lastMove.sacrifice ?? false, lastMove.previousStaticEvals ?? [], true, lastMove.bestMoveSan)
                     }
                 } catch (e: any) {
+                    if (e instanceof EngineJobError) {
+                        if (e.code === 'timeout' || e.code === 'worker-error') {
+                            pushPageError(setErrors, ENGINE_FAILED_ERROR[0], ENGINE_FAILED_ERROR[1])
+                            setPageState('default')
+                        }
+                        return
+                    }
                     if (e?.message === 'cancelled' || e?.message === 'canceled') return
                     console.error('Bot analysis failed', e)
                 }
@@ -323,6 +334,12 @@ export default function Game() {
     async function handlePGN(pgn: string, depth: number) {
         const PGN_ERROR = ['Error reading PGN', 'Please, provide a valid PGN.']
 
+        if (engineStatus !== 'ready') {
+            pushPageError(setErrors, ENGINE_NOT_READY_ERROR[0], ENGINE_NOT_READY_ERROR[1])
+            setPageState('default')
+            return
+        }
+
         setPageState('loading')
         setTab('moves')
         setGame([])
@@ -364,6 +381,17 @@ export default function Game() {
             if (boardSounds) setTimeout(() => gameStartSound.play(), 100)
             setPageState('analyze')
         } catch (e: any) {
+            if (e instanceof EngineJobError) {
+                if (e.code === 'timeout' || e.code === 'worker-error') {
+                    pushPageError(setErrors, ENGINE_FAILED_ERROR[0], ENGINE_FAILED_ERROR[1])
+                } else {
+                    setAnalyzeController(new AbortController())
+                }
+
+                setPageState('default')
+                return
+            }
+
             switch (e.message) {
                 case 'pgn':
                     pushPageError(setErrors, PGN_ERROR[0], PGN_ERROR[1])
@@ -386,6 +414,12 @@ export default function Game() {
         // would otherwise reset pageState from 'playBots' → 'loading' → 'default',
         // causing the menu to switch the tab away from 'playBots'.
         if (pageState === 'playBots') return
+
+        if (fen && engineStatus !== 'ready') {
+            pushPageError(setErrors, ENGINE_NOT_READY_ERROR[0], ENGINE_NOT_READY_ERROR[1])
+            setPageState('default')
+            return
+        }
 
         const FEN_ERROR = ['Error reading FEN', 'Please, provide a valid FEN.']
 
@@ -445,6 +479,17 @@ export default function Game() {
                 resolve(move)
             })
         } catch (e: any) {
+            if (e instanceof EngineJobError) {
+                if (e.code === 'timeout' || e.code === 'worker-error') {
+                    pushPageError(setErrors, ENGINE_FAILED_ERROR[0], ENGINE_FAILED_ERROR[1])
+                } else {
+                    setAnalyzeController(new AbortController())
+                }
+
+                setPageState('default')
+                return
+            }
+
             switch (e.message) {
                 case 'fen':
                     pushPageError(setErrors, FEN_ERROR[0], FEN_ERROR[1])
@@ -575,6 +620,12 @@ export default function Game() {
     }
 
     async function analyzeMove(previousFen: string, movement: { from: string, to: string, promotion?: PieceSymbol }, previousSacrifice: boolean, previousStaticEvals: string[][], animation: boolean, previousBestMoveSan?: string) {
+        if (engineStatus !== 'ready') {
+            pushPageError(setErrors, ENGINE_NOT_READY_ERROR[0], ENGINE_NOT_READY_ERROR[1])
+            setPageState('default')
+            return
+        }
+
         const chess = new Chess(previousFen)
         const unanalyzedMoveObj = chess.move(movement)
 
@@ -631,7 +682,16 @@ export default function Game() {
                 setCustomLine(prev => ({ ...prev, moveNumber: prev.moveNumber, moves: [...prev.moves.slice(0, prev.moveNumber), move] }))
             }
         } catch (e) {
-            console.error("Analyze move error:", e)
+            if (e instanceof EngineJobError) {
+                if (e.code === 'timeout' || e.code === 'worker-error') {
+                    pushPageError(setErrors, ENGINE_FAILED_ERROR[0], ENGINE_FAILED_ERROR[1])
+                    setPageState('default')
+                } else {
+                    setAnalyzeController(new AbortController())
+                }
+            } else {
+                console.error("Analyze move error:", e)
+            }
         } finally {
             setAnalyzingMove(false)
         }
