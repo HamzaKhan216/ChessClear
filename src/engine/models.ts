@@ -1,3 +1,5 @@
+import { AIRequestError, createAIRequestDeadline } from "./aiDeadline"
+
 export type AIProvider = "groq" | "gemini"
 
 export interface AIModel {
@@ -133,10 +135,11 @@ async function readJson(response: Response): Promise<unknown> {
     }
 }
 
-async function fetchGroqModels(apiKey: string): Promise<AIModel[]> {
+async function fetchGroqModels(apiKey: string, signal?: AbortSignal): Promise<AIModel[]> {
     const response = await fetch(GROQ_MODELS_URL, {
         headers: { Authorization: `Bearer ${apiKey}` },
         cache: "no-store",
+        signal,
     })
 
     const body = await readJson(response)
@@ -156,9 +159,10 @@ async function fetchGroqModels(apiKey: string): Promise<AIModel[]> {
         }))
 }
 
-async function fetchGeminiModels(apiKey: string): Promise<AIModel[]> {
+async function fetchGeminiModels(apiKey: string, signal?: AbortSignal): Promise<AIModel[]> {
     const response = await fetch(`${GEMINI_MODELS_URL}?key=${encodeURIComponent(apiKey)}&pageSize=1000`, {
         cache: "no-store",
+        signal,
     })
 
     const body = await readJson(response)
@@ -185,24 +189,46 @@ async function fetchGeminiModels(apiKey: string): Promise<AIModel[]> {
 export async function getModelCatalog(
     provider: AIProvider,
     apiKey: string,
-    options?: { force?: boolean },
+    options?: { force?: boolean; signal?: AbortSignal; timeoutMs?: number },
 ): Promise<AIModel[]> {
     const key = (apiKey ?? "").trim()
-    if (!key) return []
-
-    const cached = readCache(provider)
-    if (cached && !options?.force && Date.now() - cached.fetchedAt < CACHE_TTL) {
-        return cached.models
-    }
+    const hasDeadline = options?.signal !== undefined || options?.timeoutMs !== undefined
+    const deadline = createAIRequestDeadline(options?.signal, options?.timeoutMs ?? 30000)
 
     try {
-        const raw = provider === "groq" ? await fetchGroqModels(key) : await fetchGeminiModels(key)
-        const ranked = rankModels(provider, raw)
-        if (ranked.length > 0) writeCache(provider, ranked)
-        return ranked
-    } catch (error) {
-        if (cached) return cached.models
-        throw error
+        if (!key) return []
+
+        if (options?.signal?.aborted) {
+            throw new AIRequestError("aborted", "AI model catalog request aborted")
+        }
+
+        const cached = readCache(provider)
+        if (!hasDeadline && cached && !options?.force && Date.now() - cached.fetchedAt < CACHE_TTL) {
+            return cached.models
+        }
+
+        try {
+            const raw = provider === "groq"
+                ? await fetchGroqModels(key, deadline.signal)
+                : await fetchGeminiModels(key, deadline.signal)
+            const ranked = rankModels(provider, raw)
+            if (ranked.length > 0) writeCache(provider, ranked)
+            return ranked
+        } catch (error) {
+            if (deadline.signal.aborted) {
+                const reason = deadline.signal.reason
+                const code = reason instanceof AIRequestError ? reason.code : deadline.timedOut() ? "timeout" : "aborted"
+                throw new AIRequestError(
+                    code,
+                    code === "timeout" ? "AI model catalog request timed out" : "AI model catalog request aborted",
+                )
+            }
+
+            if (cached) return cached.models
+            throw error
+        }
+    } finally {
+        deadline.dispose()
     }
 }
 
@@ -214,8 +240,9 @@ export async function resolveModelChain(
     provider: AIProvider,
     apiKey: string,
     preferred?: string,
+    options?: { force?: boolean; signal?: AbortSignal; timeoutMs?: number },
 ): Promise<string[]> {
-    const models = await getModelCatalog(provider, apiKey)
+    const models = await getModelCatalog(provider, apiKey, options)
     if (models.length === 0) {
         throw new Error(`No usable ${provider} models are available for this key`)
     }

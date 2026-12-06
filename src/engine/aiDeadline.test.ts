@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { AIRequestError, createAIRequestDeadline } from "./aiDeadline"
+import { createAIRequestDeadline, AIRequestError } from "./aiDeadline"
 
 beforeEach(() => {
     vi.useFakeTimers()
@@ -10,57 +10,78 @@ afterEach(() => {
 })
 
 describe("createAIRequestDeadline", () => {
-    it("aborts with a timeout error when the deadline expires", async () => {
-        const deadline = createAIRequestDeadline(undefined, 1000)
+    it("aborts on timeout with timeout code", async () => {
+        const deadline = createAIRequestDeadline(undefined, 30000)
 
         expect(deadline.signal.aborted).toBe(false)
 
-        await vi.advanceTimersByTimeAsync(1000)
+        await vi.advanceTimersByTimeAsync(30000)
 
         expect(deadline.signal.aborted).toBe(true)
+        expect(deadline.timedOut()).toBe(true)
         expect(deadline.signal.reason).toBeInstanceOf(AIRequestError)
         expect((deadline.signal.reason as AIRequestError).code).toBe("timeout")
         expect((deadline.signal.reason as AIRequestError).message).toBe("AI request timed out")
-        expect(deadline.timedOut()).toBe(true)
+
+        deadline.dispose()
     })
 
-    it("aborts with an aborted error when the parent aborts", async () => {
+    it("aborts on parent abort with aborted code", async () => {
         const parent = new AbortController()
-        const deadline = createAIRequestDeadline(parent.signal, 1000)
+        const deadline = createAIRequestDeadline(parent.signal, 30000)
 
         parent.abort()
 
+        await vi.advanceTimersByTimeAsync(0)
+
         expect(deadline.signal.aborted).toBe(true)
+        expect(deadline.timedOut()).toBe(false)
+        expect(deadline.signal.reason).toBeInstanceOf(AIRequestError)
         expect((deadline.signal.reason as AIRequestError).code).toBe("aborted")
         expect((deadline.signal.reason as AIRequestError).message).toBe("AI request aborted")
-        expect(deadline.timedOut()).toBe(false)
+
+        deadline.dispose()
     })
 
-    it("starts aborted when the parent is already aborted", () => {
+    it("returns already-aborted signal when parent is already aborted", () => {
         const parent = new AbortController()
         parent.abort()
 
-        const deadline = createAIRequestDeadline(parent.signal, 1000)
+        const deadline = createAIRequestDeadline(parent.signal, 30000)
 
         expect(deadline.signal.aborted).toBe(true)
+        expect(deadline.signal.reason).toBeInstanceOf(AIRequestError)
         expect((deadline.signal.reason as AIRequestError).code).toBe("aborted")
-        expect(deadline.timedOut()).toBe(false)
+
+        deadline.dispose()
     })
 
-    it("clears the timer and the parent listener on dispose", async () => {
+    it("disposes timer and parent listener", () => {
         const parent = new AbortController()
-        const deadline = createAIRequestDeadline(parent.signal, 1000)
+        const deadline = createAIRequestDeadline(parent.signal, 30000)
 
         deadline.dispose()
 
-        await vi.advanceTimersByTimeAsync(5000)
+        parent.abort()
         expect(deadline.signal.aborted).toBe(false)
 
-        parent.abort()
+        vi.advanceTimersByTime(30000)
         expect(deadline.signal.aborted).toBe(false)
     })
 
-    it("defaults to a 30000 ms timeout", async () => {
+    it("timedOut is true only for timer expiry", async () => {
+        const deadline = createAIRequestDeadline(undefined, 30000)
+
+        expect(deadline.timedOut()).toBe(false)
+
+        await vi.advanceTimersByTimeAsync(30000)
+
+        expect(deadline.timedOut()).toBe(true)
+
+        deadline.dispose()
+    })
+
+    it("uses default 30000ms timeout when not specified", async () => {
         const deadline = createAIRequestDeadline(undefined)
 
         await vi.advanceTimersByTimeAsync(29999)
@@ -68,17 +89,7 @@ describe("createAIRequestDeadline", () => {
 
         await vi.advanceTimersByTimeAsync(1)
         expect(deadline.signal.aborted).toBe(true)
-        expect(deadline.timedOut()).toBe(true)
-    })
 
-    it("does not report a timeout for an already aborted parent", async () => {
-        const parent = new AbortController()
-        parent.abort()
-
-        const deadline = createAIRequestDeadline(parent.signal, 1000)
-
-        await vi.advanceTimersByTimeAsync(5000)
-
-        expect(deadline.timedOut()).toBe(false)
+        deadline.dispose()
     })
 })

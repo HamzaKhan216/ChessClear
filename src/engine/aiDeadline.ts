@@ -18,36 +18,33 @@ export type AIRequestDeadline = {
 
 export function createAIRequestDeadline(parentSignal: AbortSignal | undefined, timeoutMs = 30000): AIRequestDeadline {
     const controller = new AbortController()
-    let timedOut = false
-    let disposed = false
+    let timedOutFlag = false
+    let parentAbortHandler: (() => void) | null = null
 
     const timer = setTimeout(() => {
-        if (controller.signal.aborted) return
-        timedOut = true
+        timedOutFlag = true
         controller.abort(new AIRequestError("timeout", "AI request timed out"))
     }, timeoutMs)
-
-    function handleParentAbort() {
-        if (controller.signal.aborted) return
-        controller.abort(new AIRequestError("aborted", "AI request aborted"))
-    }
 
     if (parentSignal) {
         if (parentSignal.aborted) {
             controller.abort(new AIRequestError("aborted", "AI request aborted"))
         } else {
-            parentSignal.addEventListener("abort", handleParentAbort)
+            parentAbortHandler = () => {
+                controller.abort(new AIRequestError("aborted", "AI request aborted"))
+            }
+            parentSignal.addEventListener("abort", parentAbortHandler)
         }
     }
 
     return {
         signal: controller.signal,
-        timedOut: () => timedOut,
+        timedOut: () => timedOutFlag,
         dispose: () => {
-            if (disposed) return
-            disposed = true
             clearTimeout(timer)
-            parentSignal?.removeEventListener("abort", handleParentAbort)
+            if (parentAbortHandler && parentSignal) {
+                parentSignal.removeEventListener("abort", parentAbortHandler)
+            }
         },
     }
 }

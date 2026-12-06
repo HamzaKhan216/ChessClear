@@ -1,4 +1,5 @@
 import { AIProvider, invalidateModelCache, resolveModelChain } from "./models";
+import { AIRequestError, createAIRequestDeadline } from "./aiDeadline";
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -20,6 +21,8 @@ export interface AIRequestOptions {
     aiMode?: "beginner" | "advanced";
     botPersonality?: string;
     model?: string;
+    signal?: AbortSignal;
+    timeoutMs?: number;
 }
 
 class ProviderError extends Error {
