@@ -66,9 +66,9 @@ export function useStockfish(setErrors: (title: string, message: string) => void
                 setStatus("ready");
             })
             .catch((err) => {
-                console.error("Stockfish initialization rejected:", err);
                 clearTimeout(errorTimeout);
                 if (cancelled) return;
+                console.error("Stockfish initialization rejected:", err);
                 setStatus("error");
                 setErrors('Engine Error', "Failed to prepare the chess engine. Please try reloading the page or restarting your browser.");
             });

@@ -134,6 +134,26 @@ describe("useStockfish", () => {
         expect(worker.terminated).toBe(true)
     })
 
+    it("does not report an error when unmounted during preparation", async () => {
+        FakeWorker.autoReady = false
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        const { unmount } = render(createElement(Harness))
+
+        await waitFor(() => expect(FakeWorker.instances).toHaveLength(1))
+
+        unmount()
+
+        await act(async () => {
+            await Promise.resolve()
+        })
+
+        expect(consoleError).not.toHaveBeenCalled()
+        expect(setErrors.mock.calls).toEqual([])
+
+        consoleError.mockRestore()
+    })
+
     it("becomes an error when the worker cannot be created", async () => {
         Object.defineProperty(window, "Worker", {
             value: class {
