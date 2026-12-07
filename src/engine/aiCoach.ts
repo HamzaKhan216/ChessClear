@@ -50,6 +50,18 @@ function isModelSpecific(status: number): boolean {
     return status === 400 || status === 404 || status === 422 || status === 429 || status === 500 || status === 502 || status === 503;
 }
 
+function toDeadlineError(signal: AbortSignal, timedOut: boolean): AIRequestError | null {
+    if (!signal.aborted) return null;
+
+    const reason = signal.reason;
+    if (reason instanceof AIRequestError) return reason;
+
+    return new AIRequestError(
+        timedOut ? "timeout" : "aborted",
+        timedOut ? "AI request timed out" : "AI request aborted",
+    );
+}
+
 function parseExplanations(text: string): Record<number, string> {
     const cleaned = text.replace(/```json/gi, "").replace(/```/g, "").trim();
     try {
@@ -67,7 +79,7 @@ function parseExplanations(text: string): Record<number, string> {
     throw new Error("The AI response could not be parsed as JSON");
 }
 
-async function requestGroq(apiKey: string, model: string, systemPrompt: string, userPrompt: string, jsonMode: boolean): Promise<string> {
+async function requestGroq(apiKey: string, model: string, systemPrompt: string, userPrompt: string, jsonMode: boolean, signal?: AbortSignal): Promise<string> {
     const response = await fetch(GROQ_API_URL, {
         method: "POST",
         headers: {
@@ -83,6 +95,7 @@ async function requestGroq(apiKey: string, model: string, systemPrompt: string, 
             ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
             temperature: 0.1,
         }),
+        signal,
     });
 
     if (!response.ok) {
@@ -97,7 +110,7 @@ async function requestGroq(apiKey: string, model: string, systemPrompt: string, 
     return content;
 }
 
-async function requestGemini(apiKey: string, model: string, systemPrompt: string, userPrompt: string, jsonMode: boolean): Promise<string> {
+async function requestGemini(apiKey: string, model: string, systemPrompt: string, userPrompt: string, jsonMode: boolean, signal?: AbortSignal): Promise<string> {
     const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const response = await fetch(url, {
         method: "POST",
@@ -117,6 +130,7 @@ async function requestGemini(apiKey: string, model: string, systemPrompt: string
                 ...(jsonMode ? { response_mime_type: "application/json" } : {}),
             }
         }),
+        signal,
     });
 
     if (!response.ok) {
@@ -143,6 +157,8 @@ export async function getAIExplanations(apiKey: string, moves: AIExplanationRequ
     const key = (apiKey ?? "").trim();
 
     if (!key) throw new Error(`${provider} API Key is missing`);
+
+    const deadline = createAIRequestDeadline(options.signal, options.timeoutMs ?? 30000);
 
     const advancedPrompt = `You are a Grandmaster Chess Coach. You will be provided with a list of key moments from a chess game. 
 Each item contains data about the move: the move played ('san'), the engine evaluation before and after, the 'bestMove' that should have been played, the piece captured ('capturedPiece'), and who played it ('playedBy').
@@ -176,39 +192,49 @@ Return your response as a FLAT JSON object where the keys are the move indices (
     const systemPrompt = botPersonality ? botPrompt : (aiMode === "beginner" ? beginnerPrompt : advancedPrompt);
     const userPrompt = JSON.stringify(moves);
 
-    let chain: string[];
     try {
-        chain = await resolveModelChain(provider, key, options.model);
-    } catch (error) {
-        console.error(`${provider} model discovery failed:`, error);
-        throw error;
-    }
+        let chain: string[];
+        try {
+            chain = await resolveModelChain(provider, key, options.model, { signal: deadline.signal });
+        } catch (error) {
+            console.error(`${provider} model discovery failed:`, error);
+            throw toDeadlineError(deadline.signal, deadline.timedOut()) ?? error;
+        }
 
-    let lastError: unknown = new Error("No model could produce a response");
+        let lastError: unknown = new Error("No model could produce a response");
 
-    for (const model of chain) {
-        for (const jsonMode of [true, false]) {
-            try {
-                const text = provider === "groq"
-                    ? await requestGroq(key, model, systemPrompt, userPrompt, jsonMode)
-                    : await requestGemini(key, model, systemPrompt, userPrompt, jsonMode);
+        for (const model of chain) {
+            for (const jsonMode of [true, false]) {
+                const expired = toDeadlineError(deadline.signal, deadline.timedOut());
+                if (expired) throw expired;
 
-                return parseExplanations(text);
-            } catch (error) {
-                lastError = error;
+                try {
+                    const text = provider === "groq"
+                        ? await requestGroq(key, model, systemPrompt, userPrompt, jsonMode, deadline.signal)
+                        : await requestGemini(key, model, systemPrompt, userPrompt, jsonMode, deadline.signal);
 
-                if (error instanceof ProviderError) {
-                    if (error.status === 401 || error.status === 403) {
-                        console.error(`${provider} rejected the API key:`, error.message);
-                        throw error;
+                    return parseExplanations(text);
+                } catch (error) {
+                    const deadlineError = toDeadlineError(deadline.signal, deadline.timedOut());
+                    if (deadlineError) throw deadlineError;
+
+                    lastError = error;
+
+                    if (error instanceof ProviderError) {
+                        if (error.status === 401 || error.status === 403) {
+                            console.error(`${provider} rejected the API key:`, error.message);
+                            throw error;
+                        }
+                        if (error.status === 404) invalidateModelCache(provider);
+                        if (!isModelSpecific(error.status)) break;
                     }
-                    if (error.status === 404) invalidateModelCache(provider);
-                    if (!isModelSpecific(error.status)) break;
                 }
             }
         }
-    }
 
-    console.error(`${provider} AI request failed:`, lastError);
-    throw lastError;
+        console.error(`${provider} AI request failed:`, lastError);
+        throw lastError;
+    } finally {
+        deadline.dispose();
+    }
 }
