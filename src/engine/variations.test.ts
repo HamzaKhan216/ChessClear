@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { move } from "./stockfish"
-import { appendChild, applyBestChild, createOriginalTree } from "./variations"
+import { appendChild, applyBestChild, createOriginalTree, getActiveMoves, getActivePath, getNodeMove, selectChild, selectPathIndex, selectVariationNode, stepActiveNode } from "./variations"
 import type { BranchVariationNode, OriginalVariationNode, VariationKind, VariationTree } from "./variations"
 
 const SAMPLE_MOVE: move = {
@@ -171,5 +171,159 @@ describe("applyBestChild", () => {
         const tree = createOriginalTree(1)
 
         expect(() => applyBestChild(tree, "missing", SAMPLE_MOVE)).toThrow("Unknown variation node: missing")
+    })
+})
+
+function fixture() {
+    const base = createOriginalTree(3)
+    const engine = appendChild(base, "original-1", branch({ san: "Nf3" }), "engine")
+    const user = appendChild(engine.tree, "original-1", branch({ san: "Bc4" }), "user")
+
+    return {
+        tree: user.tree,
+        engineId: engine.nodeId,
+        userId: user.nodeId,
+    }
+}
+
+const ORIGINAL_MOVES = [branch({ san: "e4" }), branch({ san: "e5" }), branch({ san: "Nf3" })]
+
+describe("getActivePath", () => {
+    it("returns the root-to-node path inclusive", () => {
+        const { tree, engineId } = fixture()
+
+        expect(getActivePath(tree, "original-2").map(node => node.id)).toEqual([
+            "original-0",
+            "original-1",
+            "original-2",
+        ])
+        expect(getActivePath(tree, engineId).map(node => node.id)).toEqual([
+            "original-0",
+            "original-1",
+            engineId,
+        ])
+    })
+
+    it("rejects an unknown node", () => {
+        const { tree } = fixture()
+
+        expect(() => getActivePath(tree, "missing")).toThrow("Unknown variation node: missing")
+    })
+})
+
+describe("getActiveMoves", () => {
+    it("resolves original and branch nodes", () => {
+        const { tree, engineId, userId } = fixture()
+
+        expect(getActiveMoves(tree, "original-0", ORIGINAL_MOVES)).toEqual([])
+        expect(getActiveMoves(tree, "original-2", ORIGINAL_MOVES).map(move => move.san)).toEqual(["e4", "e5"])
+        expect(getActiveMoves(tree, engineId, ORIGINAL_MOVES).map(move => move.san)).toEqual(["e4", "Nf3"])
+        expect(getActiveMoves(tree, userId, ORIGINAL_MOVES).map(move => move.san)).toEqual(["e4", "Bc4"])
+    })
+
+    it("rejects a missing original move with its index", () => {
+        const { tree } = fixture()
+
+        expect(() => getActiveMoves(tree, "original-2", [branch()])).toThrow("Missing original move at index 1")
+    })
+})
+
+describe("getNodeMove", () => {
+    it("resolves original moves from the supplied list and branch moves from the node", () => {
+        const { tree, engineId } = fixture()
+
+        expect(getNodeMove(tree, "original-2", ORIGINAL_MOVES).san).toBe("e5")
+        expect(getNodeMove(tree, engineId, ORIGINAL_MOVES).san).toBe("Nf3")
+    })
+
+    it("rejects an unknown node", () => {
+        const { tree } = fixture()
+
+        expect(() => getNodeMove(tree, "missing", ORIGINAL_MOVES)).toThrow("Unknown variation node: missing")
+    })
+})
+
+describe("stepActiveNode", () => {
+    it("walks back to the parent and forward to the active child", () => {
+        const plain = createOriginalTree(3)
+        const { tree, userId } = fixture()
+
+        expect(stepActiveNode(plain, "original-2", "back")).toBe("original-1")
+        expect(stepActiveNode(plain, "original-1", "forward")).toBe("original-2")
+        expect(stepActiveNode(tree, "original-1", "forward")).toBe(userId)
+    })
+
+    it("stays put at the boundaries", () => {
+        const { tree } = fixture()
+
+        expect(stepActiveNode(tree, "original-0", "back")).toBe("original-0")
+        expect(stepActiveNode(tree, "original-3", "forward")).toBe("original-3")
+    })
+
+    it("returns the selected sibling after backing out of it", () => {
+        const { tree, userId } = fixture()
+        const selected = selectVariationNode(tree, userId)
+
+        const parent = stepActiveNode(selected.tree, selected.nodeId, "back")
+        expect(parent).toBe("original-1")
+        expect(stepActiveNode(selected.tree, parent, "forward")).toBe(userId)
+    })
+})
+
+describe("selectVariationNode", () => {
+    it("updates every ancestor link on the selected path without mutating the input", () => {
+        const { tree, userId } = fixture()
+        const snapshot = structuredClone(tree)
+
+        const selected = selectVariationNode(tree, userId)
+
+        expect(tree).toEqual(snapshot)
+        expect(selected.nodeId).toBe(userId)
+        expect(selected.tree.nodes["original-0"].activeChildId).toBe("original-1")
+        expect(selected.tree.nodes["original-1"].activeChildId).toBe(userId)
+        expect(selected.tree.nodes[userId].activeChildId).toBe(null)
+    })
+
+    it("rejects an unknown node", () => {
+        const { tree } = fixture()
+
+        expect(() => selectVariationNode(tree, "missing")).toThrow("Unknown variation node: missing")
+    })
+})
+
+describe("selectPathIndex", () => {
+    it("clamps to the active path and selects the matching node", () => {
+        const { tree, userId } = fixture()
+
+        expect(selectPathIndex(tree, userId, 0).nodeId).toBe("original-0")
+        expect(selectPathIndex(tree, userId, 1).nodeId).toBe("original-1")
+        expect(selectPathIndex(tree, userId, 2).nodeId).toBe(userId)
+        expect(selectPathIndex(tree, userId, -4).nodeId).toBe("original-0")
+        expect(selectPathIndex(tree, userId, 99).nodeId).toBe(userId)
+    })
+
+    it("keeps the selected sibling reachable with forward after clamping", () => {
+        const { tree, userId } = fixture()
+        const viaIndex = selectPathIndex(tree, userId, 99)
+
+        const parent = stepActiveNode(viaIndex.tree, viaIndex.nodeId, "back")
+        expect(stepActiveNode(viaIndex.tree, parent, "forward")).toBe(userId)
+    })
+})
+
+describe("selectChild", () => {
+    it("selects a child that belongs to the parent", () => {
+        const { tree, userId } = fixture()
+
+        const selected = selectChild(tree, "original-1", userId)
+
+        expect(selected.nodeId).toBe(userId)
+        expect(selected.tree.nodes["original-1"].activeChildId).toBe(userId)
+    })
+
+    it("rejects a node that is not a child of the parent", () => {
+        const { tree } = fixture()
+
+        expect(() => selectChild(tree, "original-0", "original-2")).toThrow("Unknown variation child: original-2")
     })
 })

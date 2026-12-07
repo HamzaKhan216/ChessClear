@@ -110,3 +110,84 @@ export function applyBestChild(
 
     return appendChild(tree, parentId, childMove, "engine")
 }
+
+export function getActivePath(tree: VariationTree, activeNodeId: string): VariationNode[] {
+    const node = requireNode(tree, activeNodeId)
+    const path: VariationNode[] = [node]
+
+    let parentId = node.parentId
+    while (parentId !== null) {
+        const parent = requireNode(tree, parentId)
+        path.unshift(parent)
+        parentId = parent.parentId
+    }
+
+    return path
+}
+
+export function getNodeMove(tree: VariationTree, nodeId: string, originalMoves: move[]): move {
+    const node = requireNode(tree, nodeId)
+    if (node.kind !== "original") return node.move
+
+    const originalMove = originalMoves[node.moveIndex]
+    if (!originalMove) throw new Error("Missing original move at index " + node.moveIndex)
+
+    return originalMove
+}
+
+export function getActiveMoves(tree: VariationTree, activeNodeId: string, originalMoves: move[]): move[] {
+    return getActivePath(tree, activeNodeId)
+        .filter(node => node.parentId !== null)
+        .map(node => getNodeMove(tree, node.id, originalMoves))
+}
+
+export function stepActiveNode(
+    tree: VariationTree,
+    activeNodeId: string,
+    direction: "back" | "forward",
+): string {
+    const node = requireNode(tree, activeNodeId)
+
+    if (direction === "back") return node.parentId ?? activeNodeId
+    return node.activeChildId ?? activeNodeId
+}
+
+export function selectVariationNode(
+    tree: VariationTree,
+    nodeId: string,
+): { tree: VariationTree; nodeId: string } {
+    const path = getActivePath(tree, nodeId)
+    const nodes: Record<string, VariationNode> = { ...tree.nodes }
+
+    for (let index = 0; index < path.length - 1; index += 1) {
+        const node = path[index]
+        nodes[node.id] = { ...node, activeChildId: path[index + 1].id }
+    }
+
+    return { tree: { rootId: tree.rootId, nodes }, nodeId }
+}
+
+export function selectPathIndex(
+    tree: VariationTree,
+    activeNodeId: string,
+    index: number,
+): { tree: VariationTree; nodeId: string } {
+    const path = getActivePath(tree, activeNodeId)
+    const clampedIndex = Math.min(Math.max(index, 0), path.length - 1)
+
+    return selectVariationNode(tree, path[clampedIndex].id)
+}
+
+export function selectChild(
+    tree: VariationTree,
+    parentId: string,
+    childId: string,
+): { tree: VariationTree; nodeId: string } {
+    const parent = requireNode(tree, parentId)
+
+    if (!parent.childIds.includes(childId)) {
+        throw new Error("Unknown variation child: " + childId)
+    }
+
+    return selectVariationNode(tree, childId)
+}
