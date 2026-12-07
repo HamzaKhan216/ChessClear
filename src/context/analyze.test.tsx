@@ -194,3 +194,75 @@ describe("AnalyzeContext variation tree", () => {
         expect(context.activeMoves.map(move => move.san)).toEqual(["e4", "Bc4"])
     })
 })
+
+describe("AnalyzeContext tree navigation", () => {
+    it("navigates back, forward, first and last through the selected continuation", () => {
+        setup()
+        loadGame([M0, M1, M2])
+
+        let branchId = ""
+        act(() => {
+            branchId = context.addVariationChild("original-1", M3, "user")
+        })
+
+        act(() => context.gameController.back())
+        expect(context.activeNodeId).toBe("original-1")
+        expect(context.moveNumber[0]).toBe(0)
+
+        act(() => context.gameController.forward())
+        expect(context.activeNodeId).toBe(branchId)
+        expect(context.moveNumber[0]).toBe(1)
+
+        act(() => context.gameController.first())
+        expect(context.activeNodeId).toBe("original-0")
+        expect(context.moveNumber[0]).toBe(0)
+
+        act(() => context.gameController.last())
+        expect(context.activeNodeId).toBe(branchId)
+        expect(context.moveNumber[0]).toBe(1)
+    })
+
+    it("last follows the root continuation instead of stopping at the root", () => {
+        setup()
+        loadGame([M0, M1, M2])
+
+        act(() => context.gameController.first())
+        act(() => context.gameController.last())
+
+        expect(context.activeNodeId).toBe("original-3")
+        expect(context.moveNumber[0]).toBe(2)
+    })
+
+    it("keeps the branch reachable and never rebuilds the tree while navigating", () => {
+        setup()
+        loadGame([M0, M1])
+
+        let branchId = ""
+        act(() => {
+            branchId = context.addVariationChild("original-1", M2, "user")
+        })
+
+        act(() => context.gameController.first())
+        act(() => context.gameController.last())
+        expect(context.activeNodeId).toBe(branchId)
+        expect(context.variationTree.nodes[branchId]).toBeTruthy()
+
+        act(() => context.gameController.back())
+        expect(context.activeNodeId).toBe("original-1")
+        act(() => context.gameController.forward())
+        expect(context.activeNodeId).toBe(branchId)
+    })
+
+    it("stays put at the boundaries", () => {
+        setup()
+        loadGame([M0, M1])
+
+        act(() => context.gameController.first())
+        act(() => context.gameController.back())
+        expect(context.activeNodeId).toBe("original-0")
+
+        act(() => context.gameController.last())
+        act(() => context.gameController.forward())
+        expect(context.activeNodeId).toBe("original-2")
+    })
+})

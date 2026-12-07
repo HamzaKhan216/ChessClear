@@ -2,7 +2,7 @@
 
 import { AllGameArrows } from "@/components/game/game";
 import { move, result, square } from "@/engine/stockfish"
-import { appendChild as appendChildToTree, applyBestChild as applyBestChildToTree, createOriginalTree, getActiveMoves, getActivePath, replaceNodeMove as replaceNodeMoveInTree, selectPathIndex as selectPathIndexInTree, selectVariationNode, syncOriginalTree as syncOriginalTreeData, updateNodeArrows as updateNodeArrowsInTree } from "@/engine/variations"
+import { appendChild as appendChildToTree, applyBestChild as applyBestChildToTree, createOriginalTree, getActiveMoves, getActivePath, replaceNodeMove as replaceNodeMoveInTree, selectPathIndex as selectPathIndexInTree, selectVariationNode, stepActiveNode, syncOriginalTree as syncOriginalTreeData, updateNodeArrows as updateNodeArrowsInTree } from "@/engine/variations"
 import type { VariationNode, VariationTree } from "@/engine/variations"
 import { createContext, useState, Dispatch, SetStateAction, useRef, useEffect } from 'react'
 
@@ -137,25 +137,10 @@ export default function AnalyzeContextProvider(props: { children: React.ReactNod
     const [variationTree, setVariationTree] = useState<VariationTree>(() => createOriginalTree(1))
     const [activeNodeId, setActiveNodeId] = useState("original-0")
 
-    const moveNumberRef = useRef(moveNumber)
-    const customLineRef = useRef(customLine)
-    const gameLengthRef = useRef(game.length)
     const pageStateRef = useRef(pageState)
     const variationTreeRef = useRef(variationTree)
     const activeNodeIdRef = useRef(activeNodeId)
     const gameRef = useRef(game)
-
-    useEffect(() => {
-        customLineRef.current = customLine
-    }, [customLine])
-
-    useEffect(() => {
-        moveNumberRef.current = moveNumber
-    }, [moveNumber])
-
-    useEffect(() => {
-        gameLengthRef.current = game.length
-    }, [game.length])
 
     useEffect(() => {
         pageStateRef.current = pageState
@@ -259,61 +244,47 @@ export default function AnalyzeContextProvider(props: { children: React.ReactNod
     const gameController: Controller = {
         back: () => {
             if (pageStateRef.current === 'loading') return
-            if (customLineRef.current.moveNumber > 0) {
-                setForward(false)
-                setAnimation(true)
-                setReturnedToNormalGame(null)
-                setCustomLine(prev => ({ ...prev, moveNumber: prev.moveNumber - 1 }))
-            } else if (customLineRef.current.moveNumber === 0) {
-                setForward(false)
-                setAnimation(true)
-                setReturnedToNormalGame(customLineRef.current.moves[0].movement ?? null)
-                setCustomLine({ moveNumber: -1, moves: [], arrows: {} })
-            } else if (moveNumberRef.current > 0) {
-                setForward(false)
-                setAnimation(true)
-                setReturnedToNormalGame(null)
-                setMoveNumber(prev => prev - 1)
-            }
+
+            const current = activeNodeIdRef.current
+            const previous = stepActiveNode(variationTreeRef.current, current, "back")
+            if (previous === current) return
+
+            setForward(false)
+            setAnimation(true)
+            selectTreeNode(variationTreeRef.current, previous)
         },
         forward: () => {
             if (pageStateRef.current === 'loading') return
-            setReturnedToNormalGame(null)
-            if (customLineRef.current.moveNumber >= 0) {
-                if (customLineRef.current.moveNumber < customLineRef.current.moves.length - 1) {
-                    setForward(true)
-                    setAnimation(true)
-                    setCustomLine(prev => ({ ...prev, moveNumber: prev.moveNumber + 1 }))
-                }
-                return
-            } else if (moveNumberRef.current < gameLengthRef.current - 1) {
-                setForward(true)
-                setAnimation(true)
-                setMoveNumber(prev => prev + 1)
-            }
+
+            const current = activeNodeIdRef.current
+            const next = stepActiveNode(variationTreeRef.current, current, "forward")
+            if (next === current) return
+
+            setForward(true)
+            setAnimation(true)
+            selectTreeNode(variationTreeRef.current, next)
         },
         first: () => {
             if (pageStateRef.current === 'loading') return
-            if (customLineRef.current.moveNumber >= 0) {
-                setAnimation(false)
-                setReturnedToNormalGame(customLineRef.current.moves[0].movement ?? null)
-                setCustomLine({ moveNumber: -1, moves: [], arrows: {} })
-            } else {
-                setAnimation(false)
-                setReturnedToNormalGame(null)
-                setMoveNumber(0)
-            }
+
+            setAnimation(false)
+            const selected = selectVariationNode(variationTreeRef.current, "original-0")
+            selectTreeNode(selected.tree, selected.nodeId)
         },
         last: () => {
             if (pageStateRef.current === 'loading') return
-            setReturnedToNormalGame(null)
-            if (customLineRef.current.moveNumber >= 0) {
-                setAnimation(false)
-                setCustomLine(prev => ({ ...prev, moveNumber: prev.moves.length - 1 }))
-            } else {
-                setAnimation(false)
-                setMoveNumber(gameLengthRef.current - 1)
+
+            setAnimation(false)
+            let nodeId = activeNodeIdRef.current
+            let node = variationTreeRef.current.nodes[nodeId]
+
+            while (node?.activeChildId) {
+                nodeId = node.activeChildId
+                node = variationTreeRef.current.nodes[nodeId]
             }
+
+            const selected = selectVariationNode(variationTreeRef.current, nodeId)
+            selectTreeNode(selected.tree, selected.nodeId)
         },
         togglePlay: () => {
             if (pageStateRef.current === 'loading') return
