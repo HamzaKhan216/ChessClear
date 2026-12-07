@@ -7,7 +7,9 @@ import Clock from "./clock"
 import Name from "./name"
 import Evaluation from "./evaluation"
 import { AnalyzeContext, CustomLine } from "@/context/analyze"
-import { analyze, deformatSquare, formatSquare, getCastle, getPieceCount, getBotThinkTime, invertColor, move, openings, parseMove, parsePGN, parsePosition, result, square } from "@/engine/stockfish"
+import { analyze, deformatSquare, formatSquare, getCastle, getPieceCount, getBotThinkTime, invertColor, move, parseMove, parsePGN, parsePosition, result, square } from "@/engine/stockfish"
+import { createOpeningLookup } from "@/engine/openingLookup"
+import type { OpeningLookup } from "@/engine/openingLookup"
 import { Chess, PieceSymbol, WHITE } from "chess.js"
 import { wasmSupported, wasmThreadsSupported } from "@/engine/wasmChecks"
 import { pushPageWarning, pushPageError } from "@/components/errors/pageErrors"
@@ -85,7 +87,7 @@ export default function Game() {
     const [captured, setCaptured] = useState<{ white: PieceSymbol[], black: PieceSymbol[] }>({ white: [], black: [] })
     const [arrows, setArrows] = useState<AllGameArrows>({0: []})
     const [gap, setGap] = useState(10)
-    const [openings, setOpenings] = useState<openings>({ })
+    const [openings, setOpenings] = useState<OpeningLookup>(() => createOpeningLookup({}))
     const [drag, setDrag] = useState<drag>({is: false, id: ''})
     const [isNavTop, setIsNavTop] = useState(false)
 
@@ -144,7 +146,7 @@ export default function Game() {
         (async () => {
             const openingsRes = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/openings/openings.json`)
             const openings = await openingsRes.json()
-            setOpenings(openings as openings)
+            setOpenings(createOpeningLookup(openings as Record<string, string>))
         })()
     }, [])
 

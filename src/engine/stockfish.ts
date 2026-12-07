@@ -3,6 +3,8 @@ import { BISHOP, Chess, Color, KNIGHT, Move, PAWN, PieceSymbol, QUEEN, ROOK, Squ
 import { SetStateAction } from "react";
 import { getEngineJobRunner } from "./stockfishJob";
 import { EngineJobError } from "./stockfishJob";
+import { getOpeningName } from "./openingLookup";
+import type { OpeningLookup } from "./openingLookup";
 
 export type result = '1-0' | '0-1' | '1/2-1/2' | '*' | ''
 
@@ -208,7 +210,7 @@ export function deformatSquare(square: square) {
     return `${letters[square.col]}${square.row + 1}`
 }
 
-function getMoveRating(staticEval: string[], previousStaticEvals: string[][], bestMoveSan: string, moveSan: string, fen: string, color: Color, sacrifice: boolean, previousSacrice: boolean, openings: openings): { comment: string, moveRating: moveRating } {
+function getMoveRating(staticEval: string[], previousStaticEvals: string[][], bestMoveSan: string, moveSan: string, fen: string, color: Color, sacrifice: boolean, previousSacrice: boolean, openings: OpeningLookup): { comment: string, moveRating: moveRating } {
     if (previousStaticEvals[0] === undefined) previousStaticEvals[0] = []
     if (previousStaticEvals[1] === undefined) previousStaticEvals[1] = []
     if (previousStaticEvals[2] === undefined) previousStaticEvals[2] = []
@@ -284,7 +286,7 @@ function getMoveRating(staticEval: string[], previousStaticEvals: string[][], be
     const isNotMateRelated = staticEval[0] !== 'mate' && previousStaticEvals[0][0] !== 'mate'
 
     // book
-    const openingName = openings[fen]
+    const openingName = getOpeningName(openings, fen)
     if (openingName) return { moveRating: 'book', comment: openingName }
 
     // standard
@@ -631,7 +633,7 @@ export function getCastle(san: string) {
     return san === 'O-O' ? 'k' : san === 'O-O-O' ? 'q' : undefined
 }
 
-export async function parseMove(stockfish: Worker, depth: number, move: Move, chess: Chess, previousStaticEvals: string[][], previousBestMoveSan: string | undefined, previousSacrifice: boolean, openings: openings, handleAbort: () => void, signal: AbortSignal): Promise<move> {
+export async function parseMove(stockfish: Worker, depth: number, move: Move, chess: Chess, previousStaticEvals: string[][], previousBestMoveSan: string | undefined, previousSacrifice: boolean, openings: OpeningLookup, handleAbort: () => void, signal: AbortSignal): Promise<move> {
     if (signal.aborted) handleAbort()
     const movement: square[] = [move.from, move.to].map(square => {
         const { col, row } = formatSquare(square)
@@ -728,7 +730,7 @@ export async function parsePosition(stockfish: Worker, chess: Chess, depth: numb
     }
 }
 
-export function parsePGN(stockfish: Worker, rawPgn: string, depth: number, openings: openings, setProgress: React.Dispatch<SetStateAction<number>>, signal: AbortSignal, onMove?: (moves: move[]) => void): Promise<{ metadata: { time: number, players: players, result: result }, moves: move[] }> {
+export function parsePGN(stockfish: Worker, rawPgn: string, depth: number, openings: OpeningLookup, setProgress: React.Dispatch<SetStateAction<number>>, signal: AbortSignal, onMove?: (moves: move[]) => void): Promise<{ metadata: { time: number, players: players, result: result }, moves: move[] }> {
     return new Promise((resolve, reject) => {
         function handleAbort() {
             reject(new Error('canceled'))

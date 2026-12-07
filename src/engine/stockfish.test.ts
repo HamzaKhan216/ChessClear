@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { Chess, Move } from "chess.js"
 import { parseMove, parsePGN, parsePosition, prepareStockfish, waitTillReady } from "./stockfish"
+import { createOpeningLookup } from "./openingLookup"
 
 class FakeWorker {
     posted: string[] = []
@@ -65,7 +66,7 @@ describe("parseMove", () => {
         const handleAbort = vi.fn()
         const chess = new Chess()
 
-        const promise = suppress(parseMove(worker as unknown as Worker, 10, firstMove(), chess, [], undefined, false, {}, handleAbort, controller.signal))
+        const promise = suppress(parseMove(worker as unknown as Worker, 10, firstMove(), chess, [], undefined, false, createOpeningLookup({}), handleAbort, controller.signal))
 
         await vi.advanceTimersByTimeAsync(30000)
 
@@ -78,7 +79,7 @@ describe("parseMove", () => {
         const handleAbort = vi.fn()
         const chess = new Chess()
 
-        const promise = suppress(parseMove(worker as unknown as Worker, 10, firstMove(), chess, [], undefined, false, {}, handleAbort, controller.signal))
+        const promise = suppress(parseMove(worker as unknown as Worker, 10, firstMove(), chess, [], undefined, false, createOpeningLookup({}), handleAbort, controller.signal))
 
         worker.fail()
 
@@ -91,8 +92,8 @@ describe("parseMove", () => {
         const chess = new Chess()
         const otherChess = new Chess()
 
-        const first = suppress(parseMove(worker as unknown as Worker, 10, firstMove(), chess, [], undefined, false, {}, handleAbort, controller.signal))
-        const second = suppress(parseMove(worker as unknown as Worker, 10, firstMove(), otherChess, [], undefined, false, {}, handleAbort, controller.signal))
+        const first = suppress(parseMove(worker as unknown as Worker, 10, firstMove(), chess, [], undefined, false, createOpeningLookup({}), handleAbort, controller.signal))
+        const second = suppress(parseMove(worker as unknown as Worker, 10, firstMove(), otherChess, [], undefined, false, createOpeningLookup({}), handleAbort, controller.signal))
 
         await expect(first).rejects.toMatchObject({ code: "superseded" })
 
@@ -106,12 +107,63 @@ describe("parseMove", () => {
         const handleAbort = vi.fn()
         const chess = new Chess()
 
-        const promise = suppress(parseMove(worker as unknown as Worker, 10, firstMove(), chess, [], undefined, false, {}, handleAbort, controller.signal))
+        const promise = suppress(parseMove(worker as unknown as Worker, 10, firstMove(), chess, [], undefined, false, createOpeningLookup({}), handleAbort, controller.signal))
 
         controller.abort()
 
         await expect(promise).resolves.toBeTruthy()
         expect(handleAbort).toHaveBeenCalled()
+    })
+})
+
+describe("parseMove opening classification", () => {
+    const AFTER_E4_FEN = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+
+    function abortedController() {
+        const controller = new AbortController()
+        controller.abort()
+        return controller
+    }
+
+    async function classify(lookup: ReturnType<typeof createOpeningLookup>) {
+        const controller = abortedController()
+        return parseMove(worker as unknown as Worker, 10, firstMove(), new Chess(), [], undefined, false, lookup, vi.fn(), controller.signal)
+    }
+
+    it("prefers the exact full-FEN name over an ambiguous normalized key", async () => {
+        const lookup = createOpeningLookup({
+            [AFTER_E4_FEN]: "Exact Opening",
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 2 2": "Other Name",
+        })
+
+        const result = await classify(lookup)
+
+        expect(result.moveRating).toBe("book")
+        expect(result.comment).toBe("Exact Opening")
+    })
+
+    it("labels a position found only through the normalized key", async () => {
+        const lookup = createOpeningLookup({
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 4 9": "Normalized Opening",
+        })
+
+        const result = await classify(lookup)
+
+        expect(result.moveRating).toBe("book")
+        expect(result.comment).toBe("Normalized Opening")
+    })
+
+    it("does not label an ambiguous normalized position", async () => {
+        const lookup = createOpeningLookup({
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 1 1": "One Name",
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 2 2": "Other Name",
+        })
+
+        const result = await classify(lookup)
+
+        expect(result.moveRating).not.toBe("book")
+        expect(result.comment).not.toBe("One Name")
+        expect(result.comment).not.toBe("Other Name")
     })
 })
 
@@ -134,7 +186,7 @@ describe("parsePGN", () => {
         const controller = new AbortController()
         const setProgress = vi.fn()
 
-        const promise = suppress(parsePGN(worker as unknown as Worker, "1. e4 e5 2. Nf3 Nc6 *", 10, {}, setProgress, controller.signal))
+        const promise = suppress(parsePGN(worker as unknown as Worker, "1. e4 e5 2. Nf3 Nc6 *", 10, createOpeningLookup({}), setProgress, controller.signal))
 
         await vi.advanceTimersByTimeAsync(30000)
 
