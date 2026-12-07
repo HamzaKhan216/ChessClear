@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { useEffect, useState } from "react"
-import { fireEvent, render, waitFor } from "@testing-library/react"
+import { fireEvent, render, waitFor, act } from "@testing-library/react"
 import { AnalyzeContext } from "@/context/analyze"
 import type { CustomLine } from "@/context/analyze"
 import { ErrorsContext } from "@/context/errors"
@@ -58,6 +58,10 @@ const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
 const defaultAnalyze = (AnalyzeContext as unknown as { _currentValue: React.ContextType<typeof AnalyzeContext> })._currentValue
 const setErrors = vi.fn()
+const resetVariationTree = vi.fn()
+const syncOriginalTree = vi.fn()
+
+type GameState = { pageState?: string; customLine?: CustomLine; setData?: (data: { format: "pgn" | "fen"; string: string }) => void }
 
 function toastMessages() {
     return setErrors.mock.calls.map(call => {
@@ -67,25 +71,28 @@ function toastMessages() {
     })
 }
 
-function renderGame(options: { data?: { format: "pgn" | "fen"; string: string }; state: { pageState?: string; customLine?: CustomLine } }) {
+function renderGame(options: { data?: { format: "pgn" | "fen"; string: string }; state: GameState }) {
     function Provider() {
         const [pageState, setPageState] = useState<"default" | "loading" | "analyze" | "analyzeCustom" | "playBots">("default")
         const [game, setGame] = useState<move[]>([])
         const [customLine, setCustomLine] = useState<CustomLine>({ moveNumber: -1, moves: [], arrows: {} })
-        const [data] = useState(options.data ?? { format: "fen", string: "" })
+        const [data, setData] = useState(options.data ?? { format: "fen", string: "" })
 
         useEffect(() => {
             options.state.pageState = pageState
             options.state.customLine = customLine
+            options.state.setData = setData
         })
 
         const value = {
             ...defaultAnalyze,
-            data: [data, vi.fn()],
+            data: [data, setData],
             pageState: [pageState, setPageState],
             game: [game, setGame],
             customLine: [customLine, setCustomLine],
             players: [[{ name: "White", elo: "?" }, { name: "Black", elo: "?" }], vi.fn()],
+            resetVariationTree,
+            syncOriginalTree,
         } as React.ContextType<typeof AnalyzeContext>
 
         return (
@@ -110,6 +117,8 @@ beforeEach(() => {
     engineHook.postMessage.mockReset()
     engineHook.workerRef.current = {} as Worker
     setErrors.mockReset()
+    resetVariationTree.mockReset()
+    syncOriginalTree.mockReset()
     vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({}) })))
 })
 
@@ -268,5 +277,71 @@ describe("Game engine failures", () => {
         fireEvent.click(getByText("Retry engine"))
 
         expect(engineHook.retry).toHaveBeenCalledTimes(1)
+    })
+})
+
+describe("Game variation tree boundaries", () => {
+    const M0: move = { fen: START_FEN, color: "w", san: "e4" }
+    const M1: move = { fen: START_FEN, color: "b", san: "e5" }
+
+    function pgnResult(moves: move[]) {
+        return {
+            metadata: { time: 0, players: [{ name: "White", elo: "?" }, { name: "Black", elo: "?" }], result: "*" },
+            moves,
+        }
+    }
+
+    it("resets a new PGN before parsing and syncs only after the full game", async () => {
+        engineHook.status = "ready"
+        let resolvePgn!: (value: ReturnType<typeof pgnResult>) => void
+        engineMocks.parsePGN.mockReturnValue(new Promise(resolve => {
+            resolvePgn = resolve as typeof resolvePgn
+        }))
+        const state: GameState = {}
+
+        renderGame({ data: { format: "pgn", string: "1. e4 e5" }, state })
+
+        await waitFor(() => expect(engineMocks.parsePGN).toHaveBeenCalledTimes(1))
+        expect(resetVariationTree).toHaveBeenCalledWith(1)
+        expect(syncOriginalTree).not.toHaveBeenCalled()
+
+        const onMove = engineMocks.parsePGN.mock.calls[0][6] as (moves: move[]) => void
+        act(() => onMove([M0]))
+        expect(resetVariationTree).toHaveBeenCalledTimes(1)
+        expect(syncOriginalTree).not.toHaveBeenCalled()
+
+        act(() => resolvePgn(pgnResult([M0, M1])))
+
+        await waitFor(() => expect(state.pageState).toBe("analyze"))
+        expect(resetVariationTree).toHaveBeenCalledTimes(1)
+        expect(syncOriginalTree).toHaveBeenCalledWith(2)
+    })
+
+    it("resets again for a second PGN with the same move count", async () => {
+        engineHook.status = "ready"
+        engineMocks.parsePGN.mockResolvedValue(pgnResult([M0, M1]))
+        const state: GameState = {}
+
+        renderGame({ data: { format: "pgn", string: "1. e4 e5" }, state })
+
+        await waitFor(() => expect(state.pageState).toBe("analyze"))
+        expect(resetVariationTree).toHaveBeenCalledTimes(1)
+        expect(syncOriginalTree).toHaveBeenCalledWith(2)
+
+        act(() => state.setData!({ format: "pgn", string: "1. d4 d5" }))
+
+        await waitFor(() => expect(resetVariationTree).toHaveBeenCalledTimes(2))
+        await waitFor(() => expect(syncOriginalTree).toHaveBeenCalledTimes(2))
+        expect(syncOriginalTree).toHaveBeenLastCalledWith(2)
+    })
+
+    it("resets the tree for a FEN analysis", async () => {
+        engineHook.status = "ready"
+        engineMocks.parsePosition.mockResolvedValue({ fen: START_FEN, color: "w" })
+        const state: GameState = {}
+
+        renderGame({ data: { format: "fen", string: START_FEN }, state })
+
+        await waitFor(() => expect(resetVariationTree).toHaveBeenCalledWith(1))
     })
 })

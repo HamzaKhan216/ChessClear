@@ -117,6 +117,8 @@ export default function Game() {
     const setMaterialAdvantage = analyzeContext.materialAdvantage[1]
 
     const gameController = analyzeContext.gameController
+    const resetVariationTree = analyzeContext.resetVariationTree
+    const syncOriginalTree = analyzeContext.syncOriginalTree
 
     const setErrors = errorsContext.errors[1]
 
@@ -355,6 +357,7 @@ export default function Game() {
 
         setPageState('loading')
         setTab('moves')
+        resetVariationTree(1)
         setGame([])
         setCustomLine({ moveNumber: -1, moves: [], arrows: {} })
 
@@ -388,6 +391,7 @@ export default function Game() {
             }
             setGame(moves)
             setResult(metadata.result)
+            syncOriginalTree(moves.length)
             setAnimation(false)
             setArrows(createArrowsObject(moves.length))
             setCustomLine({ moveNumber: -1, moves: [], arrows: {} })
@@ -448,6 +452,7 @@ export default function Game() {
                 setWhite(true)
                 setPlaying(false)
                 setMoveNumber(0)
+                resetVariationTree(1)
                 setResult("")
                 setProgress(0)
                 setCustomLine({ moveNumber: -1, moves: [], arrows: {} })
