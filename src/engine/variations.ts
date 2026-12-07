@@ -32,9 +32,9 @@ export function createOriginalTree(moveCount: number): VariationTree {
 
     const nodes: Record<string, VariationNode> = {}
 
-    for (let index = 0; index <= moveCount; index += 1) {
+    for (let index = 0; index < moveCount; index += 1) {
         const id = `original-${index}`
-        const nextId = index < moveCount ? `original-${index + 1}` : null
+        const nextId = index + 1 < moveCount ? `original-${index + 1}` : null
 
         nodes[id] = {
             id,

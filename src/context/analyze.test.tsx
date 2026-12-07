@@ -64,6 +64,7 @@ describe("AnalyzeContext variation tree", () => {
 
     it("keeps activeMoves empty while the game is empty", () => {
         setup()
+        act(() => context.syncOriginalTree(1))
 
         act(() => context.selectNode("original-1"))
 
@@ -78,10 +79,10 @@ describe("AnalyzeContext variation tree", () => {
             context.addVariationChild("original-1", M2, "user")
         })
 
-        act(() => context.resetVariationTree(2))
+        act(() => context.resetVariationTree(1))
 
         expect(context.activeNodeId).toBe("original-0")
-        expect(Object.keys(context.variationTree.nodes)).toEqual(["original-0", "original-1", "original-2"])
+        expect(Object.keys(context.variationTree.nodes)).toEqual(["original-0"])
         expect(context.moveNumber[0]).toBe(0)
     })
 

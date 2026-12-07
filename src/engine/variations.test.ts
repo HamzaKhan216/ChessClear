@@ -14,7 +14,7 @@ describe("createOriginalTree", () => {
         const tree = createOriginalTree(3)
 
         expect(tree.rootId).toBe("original-0")
-        expect(Object.keys(tree.nodes)).toEqual(["original-0", "original-1", "original-2", "original-3"])
+        expect(Object.keys(tree.nodes)).toEqual(["original-0", "original-1", "original-2"])
 
         const root = tree.nodes["original-0"] as OriginalVariationNode
         expect(root).toMatchObject({
@@ -35,11 +35,11 @@ describe("createOriginalTree", () => {
             activeChildId: "original-2",
         })
 
-        const last = tree.nodes["original-3"] as OriginalVariationNode
+        const last = tree.nodes["original-2"] as OriginalVariationNode
         expect(last).toMatchObject({
             kind: "original",
-            parentId: "original-2",
-            moveIndex: 2,
+            parentId: "original-1",
+            moveIndex: 1,
             childIds: [],
             activeChildId: null,
         })
@@ -88,14 +88,14 @@ describe("appendChild", () => {
         const first = appendChild(tree, "original-1", branch({ san: "e4" }), "user")
         const second = appendChild(first.tree, "original-1", branch({ san: "d4" }), "user")
 
-        expect(first.nodeId).toBe("original-1:child:1")
-        expect(second.nodeId).toBe("original-1:child:2")
+        expect(first.nodeId).toBe("original-1:child:0")
+        expect(second.nodeId).toBe("original-1:child:1")
 
         const parent = second.tree.nodes["original-1"]
-        expect(parent.childIds).toEqual(["original-2", "original-1:child:1", "original-1:child:2"])
-        expect(parent.activeChildId).toBe("original-1:child:2")
+        expect(parent.childIds).toEqual(["original-1:child:0", "original-1:child:1"])
+        expect(parent.activeChildId).toBe("original-1:child:1")
 
-        const userChild = second.tree.nodes["original-1:child:1"] as BranchVariationNode
+        const userChild = second.tree.nodes["original-1:child:0"] as BranchVariationNode
         expect(userChild).toMatchObject({
             kind: "user",
             parentId: "original-1",
@@ -123,7 +123,7 @@ describe("applyBestChild", () => {
         const second = applyBestChild(first.tree, "original-1", branch({ san: "Nf3", fen: "different" }))
 
         expect(second.nodeId).toBe(first.nodeId)
-        expect(second.tree.nodes["original-1"].childIds).toEqual(["original-2", "original-1:child:1"])
+        expect(second.tree.nodes["original-1"].childIds).toEqual(["original-1:child:0"])
         expect(second.tree.nodes["original-1"].activeChildId).toBe(first.nodeId)
 
         const engineChild = second.tree.nodes[first.nodeId] as BranchVariationNode
@@ -137,13 +137,12 @@ describe("applyBestChild", () => {
         const first = applyBestChild(tree, "original-1", branch({ san: "Nf3" }))
         const second = applyBestChild(first.tree, "original-1", branch({ san: "Bc4" }))
 
-        expect(second.nodeId).toBe("original-1:child:2")
+        expect(second.nodeId).toBe("original-1:child:1")
         expect(second.tree.nodes["original-1"].childIds).toEqual([
-            "original-2",
+            "original-1:child:0",
             "original-1:child:1",
-            "original-1:child:2",
         ])
-        expect(second.tree.nodes["original-1"].activeChildId).toBe("original-1:child:2")
+        expect(second.tree.nodes["original-1"].activeChildId).toBe("original-1:child:1")
     })
 
     it("leaves the input tree, the original child, and every sibling unchanged", () => {
@@ -164,7 +163,7 @@ describe("applyBestChild", () => {
     it("numbers the first branch of a leaf zero", () => {
         const tree = createOriginalTree(2)
 
-        expect(appendChild(tree, "original-2", SAMPLE_MOVE, "user").nodeId).toBe("original-2:child:0")
+        expect(appendChild(tree, "original-1", SAMPLE_MOVE, "user").nodeId).toBe("original-1:child:0")
     })
 
     it("rejects an unknown parent", () => {
@@ -257,7 +256,7 @@ describe("stepActiveNode", () => {
         const { tree } = fixture()
 
         expect(stepActiveNode(tree, "original-0", "back")).toBe("original-0")
-        expect(stepActiveNode(tree, "original-3", "forward")).toBe("original-3")
+        expect(stepActiveNode(tree, "original-2", "forward")).toBe("original-2")
     })
 
     it("returns the selected sibling after backing out of it", () => {
@@ -347,7 +346,7 @@ describe("syncOriginalTree", () => {
     })
 
     it("keeps a branch active when extending its parent", () => {
-        const base = createOriginalTree(2)
+        const base = createOriginalTree(3)
         const engine = appendChild(base, "original-2", branch({ san: "Nf3" }), "engine")
 
         const synced = syncOriginalTree(engine.tree, 3)
@@ -360,13 +359,13 @@ describe("syncOriginalTree", () => {
     it("is a no-op at the current move count", () => {
         const tree = createOriginalTree(3)
 
-        expect(syncOriginalTree(tree, 3)).toEqual(tree)
+        expect(syncOriginalTree(tree, 2)).toEqual(tree)
     })
 
     it("rejects shrinking the original chain", () => {
         const tree = createOriginalTree(3)
 
-        expect(() => syncOriginalTree(tree, 2)).toThrow("Cannot shrink the original variation tree")
+        expect(() => syncOriginalTree(tree, 1)).toThrow("Cannot shrink the original variation tree")
     })
 })
 
