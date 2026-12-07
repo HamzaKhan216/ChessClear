@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { move } from "./stockfish"
-import { appendChild, applyBestChild, createOriginalTree, getActiveMoves, getActivePath, getNodeMove, selectChild, selectPathIndex, selectVariationNode, stepActiveNode } from "./variations"
+import { appendChild, applyBestChild, createOriginalTree, getActiveMoves, getActivePath, getNodeMove, replaceNodeMove, selectChild, selectPathIndex, selectVariationNode, stepActiveNode, syncOriginalTree, updateNodeArrows } from "./variations"
 import type { BranchVariationNode, OriginalVariationNode, VariationKind, VariationTree } from "./variations"
 
 const SAMPLE_MOVE: move = {
@@ -325,5 +325,91 @@ describe("selectChild", () => {
         const { tree } = fixture()
 
         expect(() => selectChild(tree, "original-0", "original-2")).toThrow("Unknown variation child: original-2")
+    })
+})
+
+describe("syncOriginalTree", () => {
+    it("extends the chain without rebuilding branches and keeps the selected continuation", () => {
+        const base = createOriginalTree(2)
+        const engine = appendChild(base, "original-1", branch({ san: "Nf3" }), "engine")
+        const before = structuredClone(engine.tree)
+
+        const synced = syncOriginalTree(engine.tree, 4)
+
+        expect(engine.tree).toEqual(before)
+        expect(synced.nodes[engine.nodeId]).toEqual(before.nodes[engine.nodeId])
+        expect(synced.nodes["original-1"].activeChildId).toBe(engine.nodeId)
+        expect(synced.nodes["original-2"].childIds).toEqual(["original-3"])
+        expect(synced.nodes["original-2"].activeChildId).toBe("original-3")
+        expect(synced.nodes["original-3"].childIds).toEqual(["original-4"])
+        expect((synced.nodes["original-4"] as OriginalVariationNode).moveIndex).toBe(3)
+        expect(synced.nodes["original-4"].activeChildId).toBe(null)
+    })
+
+    it("keeps a branch active when extending its parent", () => {
+        const base = createOriginalTree(2)
+        const engine = appendChild(base, "original-2", branch({ san: "Nf3" }), "engine")
+
+        const synced = syncOriginalTree(engine.tree, 3)
+
+        expect(synced.nodes["original-2"].activeChildId).toBe(engine.nodeId)
+        expect(synced.nodes["original-2"].childIds).toEqual([engine.nodeId, "original-3"])
+        expect((synced.nodes["original-3"] as OriginalVariationNode).moveIndex).toBe(2)
+    })
+
+    it("is a no-op at the current move count", () => {
+        const tree = createOriginalTree(3)
+
+        expect(syncOriginalTree(tree, 3)).toEqual(tree)
+    })
+
+    it("rejects shrinking the original chain", () => {
+        const tree = createOriginalTree(3)
+
+        expect(() => syncOriginalTree(tree, 2)).toThrow("Cannot shrink the original variation tree")
+    })
+})
+
+describe("updateNodeArrows", () => {
+    it("changes only the requested node and leaves the input intact", () => {
+        const { tree, userId } = fixture()
+        const arrows = [[{ row: 0, col: 0 }, { row: 1, col: 1 }]]
+
+        const updated = updateNodeArrows(tree, userId, arrows)
+
+        expect(updated.nodes[userId].arrows).toEqual(arrows)
+        expect(updated.nodes["original-1"].arrows).toEqual([])
+        expect(tree.nodes[userId].arrows).toEqual([])
+    })
+
+    it("rejects an unknown node", () => {
+        const { tree } = fixture()
+
+        expect(() => updateNodeArrows(tree, "missing", [])).toThrow("Unknown variation node: missing")
+    })
+})
+
+describe("replaceNodeMove", () => {
+    it("replaces only the named branch move", () => {
+        const { tree, engineId, userId } = fixture()
+        const replacement = branch({ san: "d4" })
+
+        const updated = replaceNodeMove(tree, userId, replacement)
+
+        expect((updated.nodes[userId] as BranchVariationNode).move).toBe(replacement)
+        expect(updated.nodes[engineId]).toEqual(tree.nodes[engineId])
+        expect((tree.nodes[userId] as BranchVariationNode).move.san).toBe("Bc4")
+    })
+
+    it("rejects an original node and an unknown node", () => {
+        const { tree, userId } = fixture()
+
+        expect(() => replaceNodeMove(tree, "original-1", branch({ san: "d4" }))).toThrow(
+            "Cannot replace an original variation move",
+        )
+        expect(() => replaceNodeMove(tree, "missing", branch({ san: "d4" }))).toThrow(
+            "Unknown variation node: missing",
+        )
+        expect((tree.nodes[userId] as BranchVariationNode).move.san).toBe("Bc4")
     })
 })

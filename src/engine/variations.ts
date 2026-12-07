@@ -191,3 +191,67 @@ export function selectChild(
 
     return selectVariationNode(tree, childId)
 }
+
+export function syncOriginalTree(tree: VariationTree, moveCount: number): VariationTree {
+    const originalNodes = Object.values(tree.nodes)
+        .filter((node): node is OriginalVariationNode => node.kind === "original")
+        .sort((a, b) => a.moveIndex - b.moveIndex)
+    const currentMoveCount = originalNodes.length - 1
+
+    if (moveCount < currentMoveCount) throw new Error("Cannot shrink the original variation tree")
+    if (moveCount === currentMoveCount) return tree
+
+    const nodes: Record<string, VariationNode> = { ...tree.nodes }
+
+    for (let index = currentMoveCount + 1; index <= moveCount; index += 1) {
+        const id = `original-${index}`
+        const parentId = `original-${index - 1}`
+        const parent = nodes[parentId] as OriginalVariationNode
+
+        nodes[parentId] = {
+            ...parent,
+            childIds: [...parent.childIds, id],
+            activeChildId: parent.activeChildId === null ? id : parent.activeChildId,
+        }
+
+        nodes[id] = {
+            id,
+            kind: "original",
+            parentId,
+            childIds: [],
+            activeChildId: null,
+            arrows: [],
+            moveIndex: index - 1,
+        }
+    }
+
+    return { rootId: tree.rootId, nodes }
+}
+
+export function updateNodeArrows(
+    tree: VariationTree,
+    nodeId: string,
+    arrows: square[][],
+): VariationTree {
+    const node = requireNode(tree, nodeId)
+
+    return {
+        rootId: tree.rootId,
+        nodes: { ...tree.nodes, [nodeId]: { ...node, arrows } },
+    }
+}
+
+export function replaceNodeMove(
+    tree: VariationTree,
+    nodeId: string,
+    childMove: move,
+): VariationTree {
+    const node = requireNode(tree, nodeId)
+
+    if (node.kind === "original") throw new Error("Cannot replace an original variation move")
+
+    return {
+        rootId: tree.rootId,
+        nodes: { ...tree.nodes, [nodeId]: { ...node, move: childMove } },
+    }
+}
