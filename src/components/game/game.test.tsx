@@ -7,6 +7,7 @@ import { ErrorsContext } from "@/context/errors"
 import type { PageErrorProps } from "@/context/errors"
 import { EngineJobError } from "@/engine/stockfishJob"
 import type { move } from "@/engine/stockfish"
+import type { OpeningLookup } from "@/engine/openingLookup"
 import Game from "./game"
 
 const engineMocks = vi.hoisted(() => ({
@@ -110,6 +111,62 @@ beforeEach(() => {
     engineHook.workerRef.current = {} as Worker
     setErrors.mockReset()
     vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({}) })))
+})
+
+describe("Game opening catalog", () => {
+    const CATALOG = { "catalog-key": "King's Pawn Opening" }
+
+    function mockPgnSuccess() {
+        engineMocks.parsePGN.mockResolvedValue({
+            metadata: { time: 0, players: [{ name: "White", elo: "?" }, { name: "Black", elo: "?" }], result: "*" },
+            moves: [],
+        })
+    }
+
+    it("waits for the opening catalog before parsing a PGN and fetches it once", async () => {
+        engineHook.status = "ready"
+        mockPgnSuccess()
+
+        let resolveCatalog!: (response: { json: () => Promise<Record<string, string>> }) => void
+        const fetchMock = vi.fn(() => new Promise(resolve => {
+            resolveCatalog = resolve as typeof resolveCatalog
+        }))
+        vi.stubGlobal("fetch", fetchMock)
+
+        const state: { pageState?: string; customLine?: CustomLine } = {}
+        renderGame({ data: { format: "pgn", string: "1. e4 e5" }, state })
+
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+        expect(engineMocks.parsePGN).not.toHaveBeenCalled()
+
+        resolveCatalog({ json: async () => CATALOG })
+
+        await waitFor(() => expect(engineMocks.parsePGN).toHaveBeenCalledTimes(1))
+
+        const lookup = engineMocks.parsePGN.mock.calls[0][3] as OpeningLookup
+        expect(lookup.exact.get("catalog-key")).toBe("King's Pawn Opening")
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+        await waitFor(() => expect(state.pageState).toBe("analyze"))
+    })
+
+    it("still analyses a PGN when the catalog fetch fails", async () => {
+        engineHook.status = "ready"
+        mockPgnSuccess()
+        const fetchMock = vi.fn(async () => {
+            throw new Error("network down")
+        })
+        vi.stubGlobal("fetch", fetchMock)
+
+        const state: { pageState?: string; customLine?: CustomLine } = {}
+        renderGame({ data: { format: "pgn", string: "1. e4 e5" }, state })
+
+        await waitFor(() => expect(engineMocks.parsePGN).toHaveBeenCalledTimes(1))
+
+        const lookup = engineMocks.parsePGN.mock.calls[0][3] as OpeningLookup
+        expect(lookup.exact.size).toBe(0)
+        expect(lookup.normalized.size).toBe(0)
+        await waitFor(() => expect(state.pageState).toBe("analyze"))
+    })
 })
 
 describe("Game engine failures", () => {

@@ -8,7 +8,7 @@ import Name from "./name"
 import Evaluation from "./evaluation"
 import { AnalyzeContext, CustomLine } from "@/context/analyze"
 import { analyze, deformatSquare, formatSquare, getCastle, getPieceCount, getBotThinkTime, invertColor, move, parseMove, parsePGN, parsePosition, result, square } from "@/engine/stockfish"
-import { createOpeningLookup } from "@/engine/openingLookup"
+import { createOpeningCatalogLoader, createOpeningLookup } from "@/engine/openingLookup"
 import type { OpeningLookup } from "@/engine/openingLookup"
 import { Chess, PieceSymbol, WHITE } from "chess.js"
 import { wasmSupported, wasmThreadsSupported } from "@/engine/wasmChecks"
@@ -131,6 +131,15 @@ export default function Game() {
 
     const analyzingMoveRef = useRef<boolean>(analyzingMove)
 
+    const openingCatalogRef = useRef<(() => Promise<OpeningLookup>) | null>(null)
+    if (openingCatalogRef.current === null) {
+        openingCatalogRef.current = createOpeningCatalogLoader(async () => {
+            const openingsRes = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/openings/openings.json`)
+            return openingsRes.json()
+        })
+    }
+    const loadOpeningCatalog = openingCatalogRef.current
+
     const { previousMove, move, nextMove } = getMoves(game, moveNumber, customLine, returnedToNormalGame)
     const shownResult = customLine.moveNumber < 0 ? result : getCustomResult(move)
 
@@ -143,12 +152,14 @@ export default function Game() {
     }, [drag])
 
     useEffect(() => {
-        (async () => {
-            const openingsRes = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/openings/openings.json`)
-            const openings = await openingsRes.json()
-            setOpenings(createOpeningLookup(openings as Record<string, string>))
-        })()
-    }, [])
+        let active = true
+        loadOpeningCatalog().then(lookup => {
+            if (active) setOpenings(lookup)
+        })
+        return () => {
+            active = false
+        }
+    }, [loadOpeningCatalog])
 
     const { status: engineStatus, postMessage, workerRef: engineWorkerRef, retry: retryEngine } = useStockfish(
         (title, msg) => pushPageError(setErrors, title, msg)
@@ -362,8 +373,10 @@ export default function Game() {
         const stockfish = engineWorkerRef.current
         if (!stockfish) return
 
+        const catalog = await loadOpeningCatalog()
+
         try {
-            const { metadata, moves } = await parsePGN(stockfish, pgn, depth, openings, setProgress, analyzeController.signal, (partialMoves) => {
+            const { metadata, moves } = await parsePGN(stockfish, pgn, depth, catalog, setProgress, analyzeController.signal, (partialMoves) => {
                 setGame(partialMoves)
             })
 
