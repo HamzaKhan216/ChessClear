@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { move } from "./stockfish"
-import { createOriginalTree } from "./variations"
-import type { BranchVariationNode, OriginalVariationNode, VariationKind } from "./variations"
+import { appendChild, applyBestChild, createOriginalTree } from "./variations"
+import type { BranchVariationNode, OriginalVariationNode, VariationKind, VariationTree } from "./variations"
 
 const SAMPLE_MOVE: move = {
     fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
@@ -73,5 +73,103 @@ describe("createOriginalTree", () => {
         }
 
         expect(branch.move).toBe(SAMPLE_MOVE)
+    })
+})
+
+function branch(overrides: Partial<move> = {}): move {
+    return { ...SAMPLE_MOVE, ...overrides }
+}
+
+describe("appendChild", () => {
+    it("appends a deterministic child and activates it without mutating the input", () => {
+        const tree = createOriginalTree(2)
+        const snapshot = structuredClone(tree)
+
+        const first = appendChild(tree, "original-1", branch({ san: "e4" }), "user")
+        const second = appendChild(first.tree, "original-1", branch({ san: "d4" }), "user")
+
+        expect(first.nodeId).toBe("original-1:child:1")
+        expect(second.nodeId).toBe("original-1:child:2")
+
+        const parent = second.tree.nodes["original-1"]
+        expect(parent.childIds).toEqual(["original-2", "original-1:child:1", "original-1:child:2"])
+        expect(parent.activeChildId).toBe("original-1:child:2")
+
+        const userChild = second.tree.nodes["original-1:child:1"] as BranchVariationNode
+        expect(userChild).toMatchObject({
+            kind: "user",
+            parentId: "original-1",
+            childIds: [],
+            activeChildId: null,
+            arrows: [],
+        })
+        expect(userChild.move.san).toBe("e4")
+
+        expect(tree).toEqual(snapshot)
+    })
+
+    it("rejects an unknown parent", () => {
+        const tree = createOriginalTree(1)
+
+        expect(() => appendChild(tree, "missing", SAMPLE_MOVE, "user")).toThrow("Unknown variation node: missing")
+    })
+})
+
+describe("applyBestChild", () => {
+    it("reuses an existing engine child with the same SAN", () => {
+        const tree = createOriginalTree(2)
+
+        const first = applyBestChild(tree, "original-1", branch({ san: "Nf3" }))
+        const second = applyBestChild(first.tree, "original-1", branch({ san: "Nf3", fen: "different" }))
+
+        expect(second.nodeId).toBe(first.nodeId)
+        expect(second.tree.nodes["original-1"].childIds).toEqual(["original-2", "original-1:child:1"])
+        expect(second.tree.nodes["original-1"].activeChildId).toBe(first.nodeId)
+
+        const engineChild = second.tree.nodes[first.nodeId] as BranchVariationNode
+        expect(engineChild.kind).toBe("engine")
+        expect(engineChild.move.fen).toBe(SAMPLE_MOVE.fen)
+    })
+
+    it("appends a new engine child for a different SAN", () => {
+        const tree = createOriginalTree(2)
+
+        const first = applyBestChild(tree, "original-1", branch({ san: "Nf3" }))
+        const second = applyBestChild(first.tree, "original-1", branch({ san: "Bc4" }))
+
+        expect(second.nodeId).toBe("original-1:child:2")
+        expect(second.tree.nodes["original-1"].childIds).toEqual([
+            "original-2",
+            "original-1:child:1",
+            "original-1:child:2",
+        ])
+        expect(second.tree.nodes["original-1"].activeChildId).toBe("original-1:child:2")
+    })
+
+    it("leaves the input tree, the original child, and every sibling unchanged", () => {
+        const tree = createOriginalTree(3)
+        const engine = appendChild(tree, "original-1", branch({ san: "Nf3" }), "engine")
+        const sibling = appendChild(engine.tree, "original-1", branch({ san: "Bc4" }), "user")
+        const withSibling = sibling.tree
+        const snapshot = structuredClone(withSibling) as VariationTree
+
+        const result = applyBestChild(withSibling, "original-1", branch({ san: "Nf3" }))
+
+        expect(withSibling).toEqual(snapshot)
+        expect(result.tree.nodes["original-2"]).toEqual(snapshot.nodes["original-2"])
+        expect(result.tree.nodes[engine.nodeId]).toEqual(snapshot.nodes[engine.nodeId])
+        expect(result.tree.nodes[sibling.nodeId]).toEqual(snapshot.nodes[sibling.nodeId])
+    })
+
+    it("numbers the first branch of a leaf zero", () => {
+        const tree = createOriginalTree(2)
+
+        expect(appendChild(tree, "original-2", SAMPLE_MOVE, "user").nodeId).toBe("original-2:child:0")
+    })
+
+    it("rejects an unknown parent", () => {
+        const tree = createOriginalTree(1)
+
+        expect(() => applyBestChild(tree, "missing", SAMPLE_MOVE)).toThrow("Unknown variation node: missing")
     })
 })
