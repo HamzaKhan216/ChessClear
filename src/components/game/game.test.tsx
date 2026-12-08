@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { useEffect, useState } from "react"
+import { useContext, useEffect, useState } from "react"
 import { fireEvent, render, waitFor, act } from "@testing-library/react"
-import { AnalyzeContext } from "@/context/analyze"
+import { AnalyzeContext, default as AnalyzeContextProvider } from "@/context/analyze"
 import type { CustomLine } from "@/context/analyze"
 import { ErrorsContext } from "@/context/errors"
 import type { PageErrorProps } from "@/context/errors"
@@ -38,19 +38,50 @@ vi.mock("@/hooks/useStockfish", () => ({
     }),
 }))
 
+const boardMock = vi.hoisted(() => ({ props: [] as Record<string, unknown>[] }))
+
 vi.mock("./board", async () => {
     const { createElement } = await import("react")
 
     return {
-        default: (props: { analyzeMove: (fen: string, movement: { from: string, to: string }) => void }) => createElement(
-            "button",
-            {
-                type: "button",
-                onClick: () => props.analyzeMove("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", { from: "e2", to: "e4" }),
-            },
-            "manual move"
-        ),
+        default: (props: { analyzeMove: (fen: string, movement: { from: string, to: string }) => void }) => {
+            boardMock.props.push(props as unknown as Record<string, unknown>)
+            return createElement(
+                "button",
+                {
+                    type: "button",
+                    onClick: () => props.analyzeMove("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", { from: "e2", to: "e4" }),
+                },
+                "manual move"
+            )
+        },
         gameStartSound: { play: () => { } },
+    }
+})
+
+const clockMock = vi.hoisted(() => ({ props: [] as Record<string, unknown>[] }))
+
+vi.mock("./clock", async () => {
+    const { createElement } = await import("react")
+
+    return {
+        default: (props: Record<string, unknown>) => {
+            clockMock.props.push(props)
+            return createElement("div", { "data-clock": String(props.white) })
+        },
+    }
+})
+
+const capturedMock = vi.hoisted(() => ({ props: [] as Record<string, unknown>[] }))
+
+vi.mock("./capturedPieces", async () => {
+    const { createElement } = await import("react")
+
+    return {
+        default: (props: Record<string, unknown>) => {
+            capturedMock.props.push(props)
+            return createElement("span")
+        },
     }
 })
 
@@ -119,6 +150,9 @@ beforeEach(() => {
     setErrors.mockReset()
     resetVariationTree.mockReset()
     syncOriginalTree.mockReset()
+    boardMock.props.length = 0
+    clockMock.props.length = 0
+    capturedMock.props.length = 0
     vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({}) })))
 })
 
@@ -343,5 +377,168 @@ describe("Game variation tree boundaries", () => {
         renderGame({ data: { format: "fen", string: START_FEN }, state })
 
         await waitFor(() => expect(resetVariationTree).toHaveBeenCalledWith(1))
+    })
+})
+
+describe("Game active path state", () => {
+    const POSITION_FEN = "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2"
+    const BRANCH_FEN = "rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2"
+    const CHECKMATE_FEN = "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3"
+
+    const E4_SQUARES = [{ row: 6, col: 4 }, { row: 4, col: 4 }]
+    const EXD5_SQUARES = [{ row: 4, col: 4 }, { row: 3, col: 3 }]
+
+    const POSITION: move = {
+        fen: POSITION_FEN,
+        color: "w",
+        bestMove: EXD5_SQUARES,
+        bestMoveSan: "exd5",
+        previousStaticEvals: [["cp", "25"]],
+    }
+
+    const EXD5: move = {
+        fen: BRANCH_FEN,
+        movement: EXD5_SQUARES,
+        color: "b",
+        capture: "p",
+        san: "exd5",
+        bestMove: [{ row: 1, col: 2 }, { row: 2, col: 2 }],
+        bestMoveSan: "Nf6",
+        previousStaticEvals: [["cp", "30"], ["cp", "25"]],
+        moveRating: "good",
+    }
+
+    const E4: move = {
+        fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        movement: E4_SQUARES,
+        color: "b",
+        san: "e4",
+        bestMove: [{ row: 1, col: 4 }, { row: 2, col: 4 }],
+        bestMoveSan: "e5",
+        previousStaticEvals: [["cp", "15"], ["cp", "20"]],
+    }
+
+    function renderWithProvider() {
+        const api: { ctx: React.ContextType<typeof AnalyzeContext> | null } = { ctx: null }
+
+        function Harness() {
+            api.ctx = useContext(AnalyzeContext)
+            return null
+        }
+
+        render(
+            <AnalyzeContextProvider>
+                <Harness />
+                <ErrorsContext.Provider value={{ errors: [[], setErrors] }}>
+                    <Game />
+                </ErrorsContext.Provider>
+            </AnalyzeContextProvider>
+        )
+
+        return api
+    }
+
+    function boardProps() {
+        return boardMock.props[boardMock.props.length - 1] as {
+            fen?: string
+            bestMove?: unknown
+            previousBestMove?: unknown
+            previousStaticEvals?: unknown
+            capture?: unknown
+            result?: string
+            gameEnded?: boolean
+        }
+    }
+
+    function clockMoving(white: boolean) {
+        const matching = clockMock.props.filter(props => props.white === white)
+        return matching[matching.length - 1]?.colorMoving
+    }
+
+    function capturedFor(white: boolean) {
+        const matching = capturedMock.props.filter(props => props.white === white)
+        return matching[matching.length - 1]?.pieces
+    }
+
+    it("shows the active path position, evaluation, captures, clock, and restores them when navigating", async () => {
+        engineHook.status = "ready"
+        const api = renderWithProvider()
+
+        act(() => api.ctx!.game[1]([POSITION]))
+        act(() => api.ctx!.syncOriginalTree(1))
+        act(() => api.ctx!.selectNode("original-1"))
+
+        expect(boardProps().fen).toBe(POSITION_FEN)
+        expect(boardProps().bestMove).toEqual(POSITION.bestMove)
+
+        act(() => api.ctx!.addVariationChild("original-1", EXD5, "engine"))
+
+        expect(boardProps().fen).toBe(BRANCH_FEN)
+        expect(boardProps().bestMove).toEqual(EXD5.bestMove)
+        expect(boardProps().previousBestMove).toEqual(POSITION.bestMove)
+        expect(boardProps().previousStaticEvals).toEqual(EXD5.previousStaticEvals)
+        expect(boardProps().capture).toBe("p")
+        expect(boardProps().result).toBe("")
+        expect(boardProps().gameEnded).toBe(false)
+        expect(clockMoving(true)).toBe("b")
+        expect(capturedFor(true)).toEqual(["p"])
+
+        act(() => api.ctx!.customLine[1]({ moveNumber: 0, moves: [{ fen: START_FEN, color: "w" }], arrows: {} }))
+
+        expect(boardProps().fen).toBe(BRANCH_FEN)
+
+        act(() => api.ctx!.gameController.back())
+
+        expect(boardProps().fen).toBe(POSITION_FEN)
+        expect(boardProps().bestMove).toEqual(POSITION.bestMove)
+        expect(boardProps().previousBestMove).toBeUndefined()
+        expect(boardProps().capture).toBeUndefined()
+        expect(clockMoving(true)).toBe("w")
+        expect(capturedFor(true)).toEqual([])
+
+        act(() => api.ctx!.gameController.forward())
+
+        expect(boardProps().fen).toBe(BRANCH_FEN)
+        expect(boardProps().capture).toBe("p")
+    })
+
+    it("uses the original result only at the original terminal node", async () => {
+        engineHook.status = "ready"
+        const api = renderWithProvider()
+
+        act(() => api.ctx!.game[1]([POSITION, E4]))
+        act(() => api.ctx!.result[1]("1-0"))
+        act(() => api.ctx!.syncOriginalTree(2))
+
+        act(() => api.ctx!.selectNode("original-1"))
+
+        expect(boardProps().result).toBe("")
+        expect(boardProps().gameEnded).toBe(false)
+
+        act(() => api.ctx!.selectNode("original-2"))
+
+        expect(boardProps().result).toBe("1-0")
+        expect(boardProps().gameEnded).toBe(true)
+    })
+
+    it("derives a branch terminal result from the branch FEN", async () => {
+        engineHook.status = "ready"
+        const api = renderWithProvider()
+
+        act(() => api.ctx!.game[1]([POSITION]))
+        act(() => api.ctx!.syncOriginalTree(1))
+        act(() => api.ctx!.selectNode("original-1"))
+
+        const MATE: move = {
+            fen: CHECKMATE_FEN,
+            color: "w",
+            san: "Qh4#",
+            previousStaticEvals: [["mate", "0"]],
+        }
+
+        act(() => api.ctx!.addVariationChild("original-1", MATE, "engine"))
+
+        expect(boardProps().result).toBe("0-1")
+        expect(boardProps().gameEnded).toBe(true)
     })
 })

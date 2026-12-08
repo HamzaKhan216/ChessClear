@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState, useRef, useContext } from "react"
+import React, { useEffect, useMemo, useState, useRef, useContext } from "react"
 
 import Board, { drag, gameStartSound } from "./board"
 import Clock from "./clock"
@@ -11,6 +11,7 @@ import { analyze, deformatSquare, formatSquare, getCastle, getPieceCount, getBot
 import { createOpeningCatalogLoader, createOpeningLookup } from "@/engine/openingLookup"
 import type { OpeningLookup } from "@/engine/openingLookup"
 import { Chess, PieceSymbol, WHITE } from "chess.js"
+import { getNodeMove } from "@/engine/variations"
 import { wasmSupported, wasmThreadsSupported } from "@/engine/wasmChecks"
 import { pushPageWarning, pushPageError } from "@/components/errors/pageErrors"
 import { ErrorsContext } from "@/context/errors"
@@ -63,13 +64,6 @@ export function getMoves(game: move[], moveNumber: number, customLine: CustomLin
     return { previousMove, move, nextMove }
 }
 
-function getArrows(arrows: AllGameArrows, moveNumber: number, customLine: CustomLine) {
-    if (customLine.moveNumber < 0) {
-        return arrows[moveNumber] || []
-    }
-    return customLine.arrows[customLine.moveNumber] || []
-}
-
 function getCustomResult(move?: move): result {
     if (!move) return ""
 
@@ -84,7 +78,6 @@ function getCustomResult(move?: move): result {
 export default function Game() {
     const [boardSize, setBoardSize] = useState(750)
     const [gameHeight, setGameHeight] = useState(850)
-    const [captured, setCaptured] = useState<{ white: PieceSymbol[], black: PieceSymbol[] }>({ white: [], black: [] })
     const [arrows, setArrows] = useState<AllGameArrows>({0: []})
     const [gap, setGap] = useState(10)
     const [openings, setOpenings] = useState<OpeningLookup>(() => createOpeningLookup({}))
@@ -111,7 +104,6 @@ export default function Game() {
     const [, setTab] = analyzeContext.tab
     const [analyzeController, setAnalyzeController] = analyzeContext.analyzeController
     const [customLine, setCustomLine] = analyzeContext.customLine
-    const [returnedToNormalGame] = analyzeContext.returnedToNormalGame
     const [analyzingMove, setAnalyzingMove] = analyzeContext.analyzingMove
     const [depth] = analyzeContext.depth
     const setMaterialAdvantage = analyzeContext.materialAdvantage[1]
@@ -119,6 +111,10 @@ export default function Game() {
     const gameController = analyzeContext.gameController
     const resetVariationTree = analyzeContext.resetVariationTree
     const syncOriginalTree = analyzeContext.syncOriginalTree
+    const selectNode = analyzeContext.selectNode
+    const variationTree = analyzeContext.variationTree
+    const activePath = analyzeContext.activePath
+    const activeMoves = analyzeContext.activeMoves
 
     const setErrors = errorsContext.errors[1]
 
@@ -142,8 +138,31 @@ export default function Game() {
     }
     const loadOpeningCatalog = openingCatalogRef.current
 
-    const { previousMove, move, nextMove } = getMoves(game, moveNumber, customLine, returnedToNormalGame)
-    const shownResult = customLine.moveNumber < 0 ? result : getCustomResult(move)
+    const isPlayBots = pageState === 'playBots'
+    const activeNode = activePath[activePath.length - 1]
+    const activeChildId = activeNode?.activeChildId ?? null
+    const treeNextMove = !isPlayBots && activeChildId ? getNodeMove(variationTree, activeChildId, game) : undefined
+    const botMoves = isPlayBots ? { previousMove: game[moveNumber - 1], move: game[moveNumber], nextMove: game[moveNumber + 1] } : null
+    const previousMove = botMoves ? botMoves.previousMove : activeMoves[activeMoves.length - 2]
+    const move = botMoves ? botMoves.move : activeMoves[activeMoves.length - 1]
+    const nextMove = botMoves ? botMoves.nextMove : treeNextMove
+
+    const isBranchNode = activeNode?.kind === "engine" || activeNode?.kind === "user"
+    const isOriginalTerminal = !isPlayBots && activeNode?.kind === "original" && game.length > 0 && activeNode.moveIndex === game.length - 1
+    const branchResult = isBranchNode ? getCustomResult(move) : ""
+    const shownResult = isPlayBots ? result : isBranchNode ? branchResult : (isOriginalTerminal ? result : "")
+    const gameEnded = isPlayBots ? moveNumber === game.length - 1 : isBranchNode ? Boolean(branchResult) : isOriginalTerminal
+    const displayedFen = move?.fen ?? game[0]?.fen
+    const movingColor = move?.color ?? game[0]?.color
+    const boardArrows = isPlayBots ? arrows[moveNumber] || [] : activeNode?.arrows ?? []
+    const captured = useMemo(() => {
+        const newCaptured: { white: PieceSymbol[], black: PieceSymbol[] } = { white: [], black: [] }
+        const pathMoves = isPlayBots ? game.slice(0, moveNumber + 1) : activeMoves
+        for (const pathMove of pathMoves) {
+            if (pathMove.capture) newCaptured[pathMove.color === 'w' ? 'black' : 'white'].push(pathMove.capture)
+        }
+        return newCaptured
+    }, [isPlayBots, moveNumber, game, activeMoves])
 
     useEffect(() => {
         analyzingMoveRef.current = analyzingMove
@@ -337,7 +356,6 @@ export default function Game() {
     }
 
     useGameControls({
-        regionRef: gameRef,
         onBack: gameController.back,
         onForward: gameController.forward,
         onFirst: gameController.first,
@@ -392,6 +410,7 @@ export default function Game() {
             setGame(moves)
             setResult(metadata.result)
             syncOriginalTree(moves.length)
+            if (moves.length > 0) selectNode("original-1")
             setAnimation(false)
             setArrows(createArrowsObject(moves.length))
             setCustomLine({ moveNumber: -1, moves: [], arrows: {} })
@@ -473,6 +492,8 @@ export default function Game() {
                     }
 
                     setGame([move])
+                    syncOriginalTree(1)
+                    selectNode("original-1")
                     setPageState('default')
                     return
                 }
@@ -524,6 +545,8 @@ export default function Game() {
         }
 
         setGame([move])
+        syncOriginalTree(1)
+        selectNode("original-1")
         setPageState('analyzeCustom')
     }
 
@@ -611,19 +634,6 @@ export default function Game() {
 
         return () => window.removeEventListener('resize', updateBoardSize)
     }, [])
-
-    useEffect(() => {
-        const newCaptured: typeof captured = { white: [], black: [] }
-        for (let i = 0; i <= moveNumber && i < game.length; i++) {
-            const move = game[i]
-            if (move.capture) newCaptured[move.color === 'w' ? 'black' : 'white'].push(move.capture)
-        }
-        for (let i = 0; i <= customLine.moveNumber; i++) {
-            const move = customLine.moves[i]
-            if (move.capture) newCaptured[move.color === 'w' ? 'black' : 'white'].push(move.capture)
-        }
-        setCaptured(newCaptured)
-    }, [moveNumber, customLine.moveNumber])
 
     function roundBoardSize(boardSize: number) {
         return Math.round(boardSize / 8) * 8
@@ -755,8 +765,9 @@ export default function Game() {
 
     function getPlayerClock(isWhite: boolean): number | undefined {
         const moveColor = isWhite ? 'b' : 'w'
-        for (let i = moveNumber; i >= 1; i--) {
-            const m = game[i]
+        const pathMoves = isPlayBots ? game.slice(0, moveNumber + 1) : activeMoves
+        for (let i = pathMoves.length - 1; i >= 0; i--) {
+            const m = pathMoves[i]
             if (m?.color === moveColor && m?.clockTime !== undefined) {
                 return m.clockTime
             }
@@ -780,12 +791,12 @@ export default function Game() {
             <div ref={componentRef} style={{ gap: gap }} className="h-full flex flex-col justify-start">
                 <div style={{ width: boardSize }} className="flex flex-row justify-between">
                     <Name materialAdvantage={materialAdvantage} captured={captured[white ? 'black' : 'white']} white={!white}>{`${players[white ? 1 : 0].name} ${players[white ? 1 : 0].elo !== 'NOELO' ? `(${players[white ? 1 : 0].elo})` : ''}`}</Name>
-                    <Clock white={!white} colorMoving={game[moveNumber]?.color}>{formatTime(getPlayerClock(!white) ?? time)}</Clock>
+                    <Clock white={!white} colorMoving={movingColor}>{formatTime(getPlayerClock(!white) ?? time)}</Clock>
                 </div>
                 <Board
                     setPlaying={setPlaying}
                     cleanArrows={cleanCurrentArrows}
-                    arrows={getArrows(arrows, moveNumber, customLine)}
+                    arrows={boardArrows}
                     sacrifice={move?.sacrifice}
                     forward={forward}
                     moveRating={move?.moveRating}
@@ -793,12 +804,12 @@ export default function Game() {
                     previousBestMove={previousMove?.bestMove}
                     move={move?.movement}
                     nextMove={nextMove?.movement}
-                    fen={move?.fen}
+                    fen={displayedFen}
                     nextFen={nextMove?.fen}
                     boardSize={boardSize}
                     white={white}
                     animation={animation}
-                    gameEnded={(moveNumber === game.length - 1 && customLine.moveNumber < 0) || (customLine.moveNumber >= 0 && Boolean(shownResult))}
+                    gameEnded={gameEnded}
                     capture={move?.capture}
                     nextCapture={nextMove?.capture}
                     castle={move?.castle}
@@ -817,7 +828,7 @@ export default function Game() {
                 />
                 <div style={{ width: boardSize }} className="flex flex-row justify-between">
                     <Name materialAdvantage={materialAdvantage} captured={captured[white ? 'white' : 'black']} white={white}>{`${players[white ? 0 : 1].name} ${players[white ? 0 : 1].elo !== 'NOELO' ? `(${players[white ? 0 : 1].elo})` : ''}`}</Name>
-                    <Clock white={white} colorMoving={game[moveNumber]?.color}>{formatTime(getPlayerClock(white) ?? time)}</Clock>
+                    <Clock white={white} colorMoving={movingColor}>{formatTime(getPlayerClock(white) ?? time)}</Clock>
                 </div>
             </div>
         </div>
