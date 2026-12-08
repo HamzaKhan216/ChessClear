@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from "vitest"
 import { fireEvent, render } from "@testing-library/react"
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { AnalyzeContext } from "@/context/analyze"
 import GameButtons from "./gameButtons"
 
-function contextValue(overrides: { playing?: boolean; pageState?: "default" | "loading" | "analyze" | "analyzeCustom" | "playBots"; gameController?: Record<string, () => void> } = {}) {
+function contextValue(overrides: { playing?: boolean; pageState?: "default" | "loading" | "analyze" | "analyzeCustom" | "playBots"; moveNumber?: number; gameController?: Record<string, () => void> } = {}) {
     return {
         playing: [overrides.playing ?? false, vi.fn()],
         pageState: [overrides.pageState ?? "analyze", vi.fn()],
+        moveNumber: [overrides.moveNumber ?? 0, vi.fn()],
         gameController: {
             back: vi.fn(),
             forward: vi.fn(),
@@ -71,5 +74,25 @@ describe("GameButtons", () => {
         const { getAllByRole } = renderButtons({ context: contextValue({ pageState: "loading" }) })
 
         expect(getAllByRole("button").every(button => button.hasAttribute("disabled"))).toBe(true)
+    })
+
+    it("ignores changes to the legacy move number", () => {
+        const { container, rerender, getAllByRole } = renderButtons({ context: contextValue({ moveNumber: 0 }) })
+        const initialMarkup = container.innerHTML
+
+        rerender(
+            <AnalyzeContext.Provider value={contextValue({ moveNumber: 7 })}>
+                <GameButtons />
+            </AnalyzeContext.Provider>
+        )
+
+        expect(container.innerHTML).toBe(initialMarkup)
+        expect(getAllByRole("button").map(button => button.getAttribute("aria-label"))).toEqual(["First move", "Previous move", "Play", "Next move", "Last move"])
+    })
+
+    it("has no move-number dependency in its source", () => {
+        const source = readFileSync(resolve(process.cwd(), "src/components/menu/analysis/gameButtons.tsx"), "utf8")
+
+        expect(source).not.toContain("moveNumber")
     })
 })
