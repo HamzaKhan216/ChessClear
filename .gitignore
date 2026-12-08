@@ -82,6 +82,8 @@ docs/*
 !docs/puzzle_setup.md
 !docs/ATTRIBUTIONS
 !docs/images/
+!docs/superpowers/
+!docs/superpowers/**
 
 # Transient output
 tmp/
