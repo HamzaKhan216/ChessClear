@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { render } from "@testing-library/react"
+import { useContext } from "react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import Moves, { getRating } from "./moves"
+import { AnalyzeContext, default as AnalyzeContextProvider } from "@/context/analyze"
 import type { move, moveRating } from "@/engine/stockfish"
+import { createOriginalTree, getActiveMoves, getActivePath } from "@/engine/variations"
 
 const motionState = vi.hoisted(() => ({ reduced: false }))
 
@@ -51,18 +54,19 @@ const moves: move[] = [
     { fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2", color: "w", san: "e5", moveRating: "good" },
 ]
 
-function renderMoves(moveNumber: number) {
+function renderMoves(nodeId: string) {
+    const tree = createOriginalTree(4)
+
     return render(
         <Moves
-            moves={moves}
+            activePath={getActivePath(tree, nodeId)}
+            activeMoves={getActiveMoves(tree, nodeId, moves)}
+            activeNodeId={nodeId}
+            selectNode={vi.fn()}
             overallGameComment={[]}
             container={document.createElement("div")}
-            moveNumber={moveNumber}
-            setMoveNumber={vi.fn()}
             setAnimation={vi.fn()}
             setForward={vi.fn()}
-            customLine={{ moveNumber: -1, moves: [], arrows: {} }}
-            returnedToNormalGame={null}
             analyzingMove={false}
         />
     )
@@ -70,21 +74,96 @@ function renderMoves(moveNumber: number) {
 
 describe("Moves scrolling", () => {
     it("scrolls smoothly to a non-root move when motion is allowed", () => {
-        renderMoves(2)
+        renderMoves("original-3")
 
         expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "smooth" }))
     })
 
     it("jumps instantly to a non-root move when reduced motion is preferred", () => {
         motionState.reduced = true
-        renderMoves(2)
+        renderMoves("original-3")
 
         expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "instant" }))
     })
 
-    it("keeps the root move instant", () => {
-        renderMoves(0)
+    it("does not scroll when the active path has no moves", () => {
+        renderMoves("original-0")
 
-        expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "instant" }))
+        expect(scrollTo).not.toHaveBeenCalled()
+        expect(screen.queryByText("e4")).toBeNull()
+    })
+})
+
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
+const INITIAL: move = { fen: START_FEN, color: "w", previousStaticEvals: [["cp", "20"]] }
+const E4: move = { fen: START_FEN, color: "b", san: "e4", previousStaticEvals: [["cp", "15"], ["cp", "20"]] }
+const C5: move = { fen: START_FEN, color: "w", san: "c5", previousStaticEvals: [["cp", "10"], ["cp", "15"]] }
+const D5: move = { fen: START_FEN, color: "w", san: "d5", previousStaticEvals: [["cp", "12"], ["cp", "15"]] }
+
+function renderMovesWithProvider() {
+    const api: { ctx: React.ContextType<typeof AnalyzeContext> | null } = { ctx: null }
+
+    function Harness() {
+        api.ctx = useContext(AnalyzeContext)
+        return null
+    }
+
+    function Bridge() {
+        const ctx = useContext(AnalyzeContext)
+
+        return (
+            <Moves
+                activePath={ctx.activePath}
+                activeMoves={ctx.activeMoves}
+                activeNodeId={ctx.activeNodeId}
+                selectNode={ctx.selectNode}
+                overallGameComment={[]}
+                container={document.createElement("div")}
+                setAnimation={vi.fn()}
+                setForward={vi.fn()}
+                analyzingMove={false}
+            />
+        )
+    }
+
+    render(
+        <AnalyzeContextProvider>
+            <Harness />
+            <Bridge />
+        </AnalyzeContextProvider>
+    )
+
+    return api
+}
+
+describe("Moves active-path selection", () => {
+    it("selects the node that produced a clicked move without rejoining the original line", () => {
+        const api = renderMovesWithProvider()
+
+        act(() => api.ctx!.game[1]([INITIAL, E4, C5]))
+        act(() => api.ctx!.syncOriginalTree(3))
+        act(() => api.ctx!.selectNode("original-3"))
+
+        expect(screen.getByText("e4")).toBeTruthy()
+        expect(screen.getByText("c5")).toBeTruthy()
+        expect(scrollTo).toHaveBeenCalled()
+
+        let branch = ""
+        act(() => { branch = api.ctx!.addVariationChild("original-2", D5, "engine") })
+
+        expect(api.ctx!.activeNodeId).toBe(branch)
+        expect(screen.getByText("e4")).toBeTruthy()
+        expect(screen.getByText("d5")).toBeTruthy()
+        expect(screen.queryByText("c5")).toBeNull()
+        expect(screen.getByText("d5").className).toContain("bg-backgroundBoxBox")
+        expect(screen.getByText("e4").className).not.toContain("bg-backgroundBoxBox")
+
+        act(() => { fireEvent.click(screen.getByText("e4")) })
+
+        expect(api.ctx!.activeNodeId).toBe("original-2")
+        expect(screen.getByText("e4").className).toContain("bg-backgroundBoxBox")
+        expect(screen.queryByText("c5")).toBeNull()
+        expect(screen.queryByText("d5")).toBeNull()
     })
 })

@@ -41,9 +41,9 @@ export default function Menu() {
     const [analyzingMove] = analyzeContext.analyzingMove
     const setAnimation = analyzeContext.animation[1]
     const setForward = analyzeContext.forward[1]
-    const [customLine, setCustomLine] = analyzeContext.customLine
-    const [returnedToNormalGame] = analyzeContext.returnedToNormalGame
+    const [, setCustomLine] = analyzeContext.customLine
     const [depth, setDepth] = analyzeContext.depth
+    const { activePath, activeMoves, activeNodeId, selectNode } = analyzeContext
 
     const menuRef = useRef<HTMLDivElement>(null)
 
@@ -132,14 +132,14 @@ export default function Menu() {
                 {pageState === 'default' && tab === 'selectGame' && username.platform === "lichessOrg" && username.username ? <SelectLichessOrgGame stopSelecting={stopSelecting} username={username.username} depth={depth} /> : ''}
 
                 {pageState === 'loading' && tab === 'analyze' ? <Loading format={format} analyzeController={analyzeController} /> : ''}
-                {pageState === 'loading' && tab === 'moves' ? <Moves container={menuRef.current as HTMLElement} moves={game} overallGameComment={overallGameComment} moveNumber={moveNumber} setMoveNumber={setMoveNumber} analyzingMove={analyzingMove} setAnimation={setAnimation} setForward={setForward} customLine={customLine} returnedToNormalGame={returnedToNormalGame} /> : ''}
+                {pageState === 'loading' && tab === 'moves' ? <Moves container={menuRef.current as HTMLElement} activePath={activePath} activeMoves={activeMoves} activeNodeId={activeNodeId} selectNode={selectNode} overallGameComment={overallGameComment} analyzingMove={analyzingMove} setAnimation={setAnimation} setForward={setForward} /> : ''}
 
                 {(pageState === 'analyze' || pageState === 'playBots') && tab === 'summary' ? <Summary setAnimation={setAnimation} setForward={setForward} setMoveNumber={setMoveNumber} moveNumber={moveNumber} players={players} moves={game} container={menuRef.current as HTMLElement} /> : ''}
-                {(pageState === 'analyze' || pageState === 'playBots') && tab === 'moves' ? <Moves container={menuRef.current as HTMLElement} moves={game} overallGameComment={overallGameComment} moveNumber={moveNumber} setMoveNumber={setMoveNumber} analyzingMove={analyzingMove} setAnimation={setAnimation} setForward={setForward} customLine={customLine} returnedToNormalGame={returnedToNormalGame} /> : ''}
+                {(pageState === 'analyze' || pageState === 'playBots') && tab === 'moves' ? <Moves container={menuRef.current as HTMLElement} activePath={activePath} activeMoves={activeMoves} activeNodeId={activeNodeId} selectNode={selectNode} overallGameComment={overallGameComment} analyzingMove={analyzingMove} setAnimation={setAnimation} setForward={setForward} /> : ''}
 
                 {tab === 'playBots' ? <PlayBots /> : ''}
 
-                {pageState === 'analyzeCustom' && tab === 'moves' ? <Moves container={menuRef.current as HTMLElement} moves={[game[0], ...customLine.moves]} overallGameComment={overallGameComment} moveNumber={customLine.moveNumber + 1} setMoveNumber={moveNumber => setCustomLine(prev => ({ ...prev, moveNumber: moveNumber - 1 }))} analyzingMove={analyzingMove} setAnimation={setAnimation} setForward={setForward} customLine={customLine} returnedToNormalGame={returnedToNormalGame} /> : ''}
+                {pageState === 'analyzeCustom' && tab === 'moves' ? <Moves container={menuRef.current as HTMLElement} activePath={activePath} activeMoves={activeMoves} activeNodeId={activeNodeId} selectNode={selectNode} overallGameComment={overallGameComment} analyzingMove={analyzingMove} setAnimation={setAnimation} setForward={setForward} /> : ''}
             </div>
             {pageState === 'analyze' || pageState === 'analyzeCustom' || pageState === 'playBots' ? (
                 <div className="flex-col gap-1 pb-1 items-center hidden vertical:flex">

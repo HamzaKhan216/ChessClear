@@ -1,11 +1,11 @@
-import { AnalyzeContext, CustomLine } from "@/context/analyze"
-import { move, moveRating, square } from "@/engine/stockfish"
+import { AnalyzeContext } from "@/context/analyze"
+import { move, moveRating } from "@/engine/stockfish"
+import type { VariationNode } from "@/engine/variations"
 import { useEffect, useRef, useContext } from "react"
 import Comments, { FormatEval } from "./comments"
 import { WHITE } from "chess.js"
 import GameChart from "../gameChart"
 import RatingSVG from "@/components/svg/rating"
-import { getMoves } from "@/components/game/game"
 import { OverallGameComment } from "./overallGameComment"
 import { prefersReducedMotion } from "@/utils/motion"
 
@@ -43,8 +43,8 @@ export function getLastBookMove(moves: move[]) {
     return -1
 }
 
-export default function Moves(props: { moves: move[], overallGameComment: OverallGameComment, container: HTMLElement, moveNumber: number, setMoveNumber: (moveNumber: number) => void, setAnimation: (animation: boolean) => void, setForward: (forward: boolean) => void, customLine: CustomLine, returnedToNormalGame: square[] | null, analyzingMove: boolean }) {
-    const { moves, overallGameComment, container, moveNumber, setMoveNumber, setAnimation, setForward, customLine, returnedToNormalGame, analyzingMove } = props
+export default function Moves(props: { activePath: VariationNode[], activeMoves: move[], activeNodeId: string, selectNode: (nodeId: string) => void, overallGameComment: OverallGameComment, container: HTMLElement, setAnimation: (animation: boolean) => void, setForward: (forward: boolean) => void, analyzingMove: boolean }) {
+    const { activePath, activeMoves, activeNodeId, selectNode, overallGameComment, container, setAnimation, setForward, analyzingMove } = props
 
     const analyzeContext = useContext(AnalyzeContext)
     const [pageState] = analyzeContext.pageState
@@ -55,10 +55,20 @@ export default function Moves(props: { moves: move[], overallGameComment: Overal
     const moveListRef = useRef<HTMLUListElement>(null)
     const gameChartRef = useRef<HTMLDivElement>(null)
 
-    const firstMoveBlack = moves[1]?.color === WHITE
+    const firstMoveBlack = activeMoves[1]?.color === WHITE
+    const selectedIndex = activePath.findIndex(node => node.id === activeNodeId) - 1
+
+    function selectPathIndex(index: number) {
+        const node = activePath[index + 1]
+        if (!node) return
+
+        setAnimation(true)
+        setForward(index > selectedIndex)
+        selectNode(node.id)
+    }
 
     function getTurns() {
-        const realMoves = moves.slice(1)
+        const realMoves = activeMoves.slice(1)
 
         const turns: [number, string | undefined, string | undefined][] = []
         let i = 0
@@ -93,29 +103,22 @@ export default function Moves(props: { moves: move[], overallGameComment: Overal
         const gap = 4
 
         moveListRef.current.scrollTo({
-            behavior: moveNumber ? (prefersReducedMotion() ? "instant" : "smooth") : "instant",
-            top: (turnHeight * Math.floor((moveNumber - 1) / 2)) + (gap * (Math.floor((moveNumber - 1) / 2))),
+            behavior: selectedIndex ? (prefersReducedMotion() ? "instant" : "smooth") : "instant",
+            top: (turnHeight * Math.floor((selectedIndex - 1) / 2)) + (gap * (Math.floor((selectedIndex - 1) / 2))),
         })
     }
 
-    useEffect(scrollToCurrentMove, [moveNumber])
+    useEffect(scrollToCurrentMove, [selectedIndex])
 
     useEffect(scrollToCurrentMove, [])
-
-    useEffect(() => {
-        // resize logic removed in favor of flexbox layout
-    }, [])
-
-    useEffect(() => {
-        // resize logic removed
-    }, [moveNumber])
 
     function handleMoveClick(number: number) {
         if (pageState === 'loading') return
 
-        setMoveNumber(number)
+        const node = activePath[number + 1]
+        if (!node) return
 
-        const numberDiff = moveNumber - number
+        const numberDiff = selectedIndex - number
 
         if (numberDiff === 1) {
             setAnimation(true)
@@ -124,18 +127,19 @@ export default function Moves(props: { moves: move[], overallGameComment: Overal
             setAnimation(true)
             setForward(true)
         }
+
+        selectNode(node.id)
     }
 
-    const lastBookMove = getLastBookMove(moves)
+    const lastBookMove = getLastBookMove(activeMoves)
 
-    const { previousMove, move } = getMoves(moves, moveNumber, customLine, returnedToNormalGame)
-
-    console.log("Current Move in UI:", { index: moveNumber, move, aiComment: move?.aiComment, analyzingMove });
+    const previousMove = activeMoves[selectedIndex - 1]
+    const move = activeMoves[selectedIndex]
 
     return (
         <div ref={componentRef} className="flex flex-col gap-3 items-center h-full">
             <div ref={commentsRef} className="w-full flex flex-col items-center">
-                <Comments aiComment={analyzingMove ? previousMove?.aiComment : move?.aiComment} comment={analyzingMove ? previousMove?.comment : move?.comment} rating={analyzingMove ? previousMove?.moveRating : move?.moveRating} moveSan={analyzingMove ? previousMove?.san :move?.san} evaluation={analyzingMove ? previousMove?.previousStaticEvals?.[0] ?? ["cp", "0"] : move?.previousStaticEvals?.[0] ?? ["cp", "0"]} white={analyzingMove ? previousMove?.color === WHITE : move?.color === WHITE} overallGameComment={overallGameComment} moveNumber={moveNumber} />
+                <Comments aiComment={analyzingMove ? previousMove?.aiComment : move?.aiComment} comment={analyzingMove ? previousMove?.comment : move?.comment} rating={analyzingMove ? previousMove?.moveRating : move?.moveRating} moveSan={analyzingMove ? previousMove?.san :move?.san} evaluation={analyzingMove ? previousMove?.previousStaticEvals?.[0] ?? ["cp", "0"] : move?.previousStaticEvals?.[0] ?? ["cp", "0"]} white={analyzingMove ? previousMove?.color === WHITE : move?.color === WHITE} overallGameComment={overallGameComment} moveNumber={selectedIndex} />
             </div>
             <div style={{ display: previousMove ? '' : 'none' }} className="bg-backgroundBoxDarker w-full">
                 <div className="w-[85%] font-extrabold text-highlightBest mx-auto flex flex-row items-center gap-2 py-2">
@@ -178,12 +182,12 @@ export default function Moves(props: { moves: move[], overallGameComment: Overal
 
                                 const currentMoveNumber = (i * 2) + j + (firstMoveBlack ? 0 : 1)
 
-                                const isSelected = moveNumber === currentMoveNumber
+                                const isSelected = selectedIndex === currentMoveNumber
 
-                                const rating = moves[currentMoveNumber].moveRating
+                                const rating = activeMoves[currentMoveNumber].moveRating
 
-                                const prevRating = moves[currentMoveNumber - 1]?.moveRating
-                                const nextRating = moves[currentMoveNumber + 1]?.moveRating
+                                const prevRating = activeMoves[currentMoveNumber - 1]?.moveRating
+                                const nextRating = activeMoves[currentMoveNumber + 1]?.moveRating
 
                                 const shownRating = getRating(currentMoveNumber, rating, prevRating, nextRating, lastBookMove)
 
@@ -201,7 +205,7 @@ export default function Moves(props: { moves: move[], overallGameComment: Overal
                 ))}
             </ul>
             <div ref={gameChartRef} className="shrink-0 w-full flex justify-center pb-2">
-                <GameChart container={container} moves={moves} moveNumber={moveNumber} setMoveNumber={setMoveNumber} setAnimation={setAnimation} setForward={setForward} />
+                <GameChart container={container} moves={activeMoves} moveNumber={selectedIndex} setMoveNumber={selectPathIndex} setAnimation={setAnimation} setForward={setForward} />
             </div>
         </div>
     )
