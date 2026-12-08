@@ -36,7 +36,7 @@ export default function PlayBots() {
         pageState: [, setPageState],
         botDifficulty: [, setBotDifficulty],
         game: [, setGame],
-        moveNumber: [, setMoveNumber],
+        resetVariationTree,
         players: [, setPlayers],
         tab: [, setTab]
     } = useContext(AnalyzeContext)
@@ -53,7 +53,7 @@ export default function PlayBots() {
             color: 'w',
             previousStaticEvals: [["cp", "15"]]
         }])
-        setMoveNumber(0)
+        resetVariationTree(1)
         setPageState('playBots')
         setTab('moves') // Go to moves tab to play
     }
