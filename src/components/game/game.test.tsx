@@ -447,6 +447,9 @@ describe("Game active path state", () => {
             capture?: unknown
             result?: string
             gameEnded?: boolean
+            arrows?: unknown[]
+            pushArrow: (arrow: { row: number, col: number }[]) => void
+            cleanArrows: () => void
         }
     }
 
@@ -540,5 +543,44 @@ describe("Game active path state", () => {
 
         expect(boardProps().result).toBe("0-1")
         expect(boardProps().gameEnded).toBe(true)
+    })
+
+    it("stores arrows per node and keeps siblings separate", () => {
+        engineHook.status = "ready"
+        const api = renderWithProvider()
+        const arrowA = [{ row: 4, col: 4 }, { row: 3, col: 3 }]
+        const arrowB = [{ row: 1, col: 1 }, { row: 2, col: 2 }]
+
+        act(() => api.ctx!.game[1]([POSITION, E4]))
+        act(() => api.ctx!.syncOriginalTree(2))
+        act(() => api.ctx!.selectNode("original-1"))
+
+        act(() => boardProps().pushArrow(arrowA))
+        expect(boardProps().arrows).toEqual([arrowA])
+
+        let firstBranch = ""
+        let secondBranch = ""
+        act(() => { firstBranch = api.ctx!.addVariationChild("original-1", EXD5, "engine") })
+        expect(firstBranch).not.toBe("")
+        expect(boardProps().arrows).toEqual([])
+
+        act(() => boardProps().pushArrow(arrowB))
+        expect(boardProps().arrows).toEqual([arrowB])
+
+        act(() => { secondBranch = api.ctx!.addVariationChild("original-1", { ...EXD5, fen: CHECKMATE_FEN, capture: undefined }, "user") })
+        expect(boardProps().arrows).toEqual([])
+
+        act(() => api.ctx!.selectNode(firstBranch))
+        expect(boardProps().arrows).toEqual([arrowB])
+
+        act(() => api.ctx!.selectNode(secondBranch))
+        expect(boardProps().arrows).toEqual([])
+
+        act(() => api.ctx!.selectNode(firstBranch))
+        act(() => boardProps().cleanArrows())
+        expect(boardProps().arrows).toEqual([])
+
+        act(() => api.ctx!.selectNode("original-1"))
+        expect(boardProps().arrows).toEqual([arrowA])
     })
 })

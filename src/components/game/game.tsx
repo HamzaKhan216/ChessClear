@@ -115,6 +115,8 @@ export default function Game() {
     const variationTree = analyzeContext.variationTree
     const activePath = analyzeContext.activePath
     const activeMoves = analyzeContext.activeMoves
+    const activeNodeId = analyzeContext.activeNodeId
+    const updateNodeArrows = analyzeContext.updateNodeArrows
 
     const setErrors = errorsContext.errors[1]
 
@@ -316,43 +318,31 @@ export default function Game() {
     }
 
     function cleanCurrentArrows() {
-        if (customLine.moveNumber < 0) {
+        if (isPlayBots) {
             setArrows(prev => {return {...prev, [moveNumber]: []}})
-        } else {
-            setCustomLine(prev => ({ ...prev, arrows: { ...prev.arrows, [prev.moveNumber]: [] } }))
+            return
         }
+        updateNodeArrows(activeNodeId, [])
     }
 
     function pushArrow(currentArrow: arrow) {
-        if (customLine.moveNumber < 0) {
-            const currentArrows = arrows[moveNumber] || []
-            const repeatedIndex = currentArrows.findIndex(arrow => JSON.stringify(arrow) === JSON.stringify(currentArrow))
-            const isRepeated = repeatedIndex !== -1
+        const currentArrows = isPlayBots ? arrows[moveNumber] || [] : activeNode?.arrows ?? []
+        const repeatedIndex = currentArrows.findIndex(arrow => JSON.stringify(arrow) === JSON.stringify(currentArrow))
+        const isRepeated = repeatedIndex !== -1
 
-            const newArrows = [...currentArrows]
+        const newArrows = [...currentArrows]
 
-            if (isRepeated) {
-                newArrows.splice(repeatedIndex, 1)
-            } else {
-                newArrows.push(currentArrow)
-            }
-
-            setArrows(prev => {return {...prev, [moveNumber]: newArrows}})
+        if (isRepeated) {
+            newArrows.splice(repeatedIndex, 1)
         } else {
-            const currentArrows = customLine.arrows[customLine.moveNumber] || []
-            const repeatedIndex = currentArrows.findIndex(arrow => JSON.stringify(arrow) === JSON.stringify(currentArrow))
-            const isRepeated = repeatedIndex !== -1
-
-            const newArrows = [...currentArrows]
-
-            if (isRepeated) {
-                newArrows.splice(repeatedIndex, 1)
-            } else {
-                newArrows.push(currentArrow)
-            }
-
-            setCustomLine(prev => ({ ...prev, arrows: { ...prev.arrows, [customLine.moveNumber]: newArrows } }))
+            newArrows.push(currentArrow)
         }
+
+        if (isPlayBots) {
+            setArrows(prev => {return {...prev, [moveNumber]: newArrows}})
+            return
+        }
+        updateNodeArrows(activeNodeId, newArrows)
     }
 
     useGameControls({
