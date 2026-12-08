@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest"
-import { getEvaluationPercent, isImportantMove } from "./gameChart"
+import { describe, expect, it, vi } from "vitest"
+import { fireEvent, render } from "@testing-library/react"
+import GameChart, { getEvaluationPercent, isImportantMove } from "./gameChart"
 import type { move, moveRating } from "@/engine/stockfish"
 
 function makeMove(color: "w" | "b", previousStaticEvals?: string[][]): move {
@@ -53,5 +54,70 @@ describe("isImportantMove", () => {
     it("does not mark ordinary moves", () => {
         expect(isImportantMove(4, "good", "good", "good", -1)).toBeUndefined()
         expect(isImportantMove(4, undefined, "good", "good", -1)).toBeUndefined()
+    })
+})
+
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
+function pathMove(san: string | undefined, evaluation: string): move {
+    return { fen: START_FEN, color: "b", san, previousStaticEvals: [["cp", evaluation]] }
+}
+
+const PATH: move[] = [
+    { fen: START_FEN, color: "w", previousStaticEvals: [["cp", "20"]] },
+    pathMove("e4", "40"),
+    pathMove("d5", "15"),
+    pathMove("exd5", "60"),
+]
+
+function renderChart(moves: move[], moveNumber: number) {
+    const container = document.createElement("div")
+    Object.defineProperty(container, "offsetWidth", { value: 400, configurable: true })
+
+    const setMoveNumber = vi.fn()
+
+    const { container: root } = render(
+        <GameChart
+            moves={moves}
+            container={container}
+            moveNumber={moveNumber}
+            setMoveNumber={setMoveNumber}
+            setAnimation={vi.fn()}
+            setForward={vi.fn()}
+        />
+    )
+
+    const svg = root.querySelector("svg") as SVGSVGElement
+    const path = root.querySelector("path") as SVGPathElement
+
+    return { svg, path, setMoveNumber, width: Number(svg.getAttribute("width")) }
+}
+
+describe("GameChart active path", () => {
+    it("plots exactly the supplied move path", () => {
+        const { svg, path, width } = renderChart(PATH, 3)
+
+        expect(path.getAttribute("d")?.match(/L/g)).toHaveLength(PATH.length + 2)
+
+        const selectedLine = svg.querySelectorAll("line")[1]
+
+        expect(selectedLine.getAttribute("x1")).toBe(String(width))
+    })
+
+    it("does not emit NaN geometry for a single supplied move", () => {
+        const { path } = renderChart([PATH[0]], 0)
+
+        expect(path.getAttribute("d")).not.toContain("NaN")
+    })
+
+    it("keeps hover passive and selects the clicked active-path index", () => {
+        const { svg, setMoveNumber } = renderChart(PATH, 3)
+
+        fireEvent.mouseMove(svg, { clientX: 226 })
+        expect(setMoveNumber).not.toHaveBeenCalled()
+
+        fireEvent.click(svg)
+        expect(setMoveNumber).toHaveBeenCalledTimes(1)
+        expect(setMoveNumber).toHaveBeenCalledWith(2)
     })
 })

@@ -51,7 +51,8 @@ export default function GameChart(props: { moves: move[], container: HTMLElement
     const [importantMoves, setImportantMoves] = useState<{color: (string|undefined), move: move}[]>([])
     const [size, setSize] = useState({ width: 400, height: 96 })
 
-    const totalMoves = moves.length - 1
+    const totalMoves = Math.max(moves.length - 1, 1)
+    const hasSelectedMove = moveNumber >= 0 && moveNumber < moves.length
     const hoveredMoveX = getMoveX(hoveredMove, totalMoves) * size.width
     const moveNumberX = getMoveX(moveNumber, totalMoves) * size.width
 
@@ -119,7 +120,7 @@ export default function GameChart(props: { moves: move[], container: HTMLElement
     const upperFirstLetter = (str: string) => str[0]?.toUpperCase() + str.substring(1)
     
     const lastBookMove = getLastBookMove(moves)
-    const strokeColor = moves[moveNumber]?.moveRating !== 'forced' ? `highlight${upperFirstLetter(moves[moveNumber]?.moveRating ?? '')}` : 'foregroundGrey'
+    const strokeColor = hasSelectedMove && moves[moveNumber]?.moveRating !== 'forced' ? `highlight${upperFirstLetter(moves[moveNumber]?.moveRating ?? '')}` : 'foregroundGrey'
 
     return (
         <svg onClick={changeMoveNumber} onMouseMove={hoverMove} onMouseLeave={() => setHoveredMove(NaN)} width={size.width} height={size.height} className={`bg-evaluationBarBlack rounded-borderRoundness ${pageState === 'loading' ? 'pointer-events-none opacity-50' : ''}`}>
@@ -137,7 +138,7 @@ export default function GameChart(props: { moves: move[], container: HTMLElement
             />
             <line x1={0} y1={size.height / 2} x2={size.width} y2={size.height / 2} className="stroke-foregroundGrey opacity-75 stroke-2" />
             { isNaN(hoveredMoveX) ? '' : <line x1={hoveredMoveX} y1={size.height} x2={hoveredMoveX} y2={0} className="stroke-foregroundGrey opacity-50 stroke-2" /> }
-            { isNaN(moveNumberX) ? '' : <line style={{display: !moveNumber ? 'none' : '', stroke: `var(--${strokeColor})`}} x1={moveNumberX} y1={size.height} x2={moveNumberX} y2={0} className="stroke-[4px]" /> }
+            { isNaN(moveNumberX) || !hasSelectedMove || !moveNumber ? '' : <line style={{ stroke: `var(--${strokeColor})` }} x1={moveNumberX} y1={size.height} x2={moveNumberX} y2={0} className="stroke-[4px]" /> }
             { importantMoves.map((move, i) => {
                 if (!(move.color || (i === moveNumber && moveNumber))) return
 
