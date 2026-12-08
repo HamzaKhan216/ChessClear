@@ -5,6 +5,7 @@ import PlayersAccuracy from "./playersAccuracy";
 import GameRating from "./gameRating";
 import { accuracyPhases } from "./playersAccuracy";
 import { move } from "@/engine/stockfish";
+import type { VariationNode } from "@/engine/variations";
 import GameChart from "../gameChart";
 import { reduceSummary } from "../../../../../tailwind.config";
 import { getAIExplanations, AIExplanationRequest } from "@/engine/aiCoach";
@@ -14,8 +15,13 @@ import { AnalyzeContext } from "@/context/analyze";
 import { useContext } from "react";
 import { createAIReviewController, AIReviewStatus } from "./aiReviewController";
 
-export default function Summary(props: { moves: move[], container: HTMLElement, players: players, moveNumber: number, setMoveNumber: (moveNumber: number) => void, setAnimation: (animation: boolean) => void, setForward: (forward: boolean) => void }) {
-    const { moves, container, players, moveNumber, setMoveNumber, setAnimation, setForward } = props
+const SIGNIFICANT_RATINGS = ['brilliant', 'great', 'blunder', 'mistake', 'miss', 'inaccuracy']
+const CAPTURED_PIECES: Record<string, string> = { 'p': 'Pawn', 'n': 'Knight', 'b': 'Bishop', 'r': 'Rook', 'q': 'Queen' }
+
+export default function Summary(props: { moves: move[], activePath: VariationNode[], activeMoves: move[], activeNodeId: string, container: HTMLElement, players: players, setAnimation: (animation: boolean) => void, setForward: (forward: boolean) => void }) {
+    const { moves, activePath, activeMoves, activeNodeId, container, players, setAnimation, setForward } = props
+
+    const selectedIndex = activePath.findIndex(node => node.id === activeNodeId) - 1
 
     const [reducedSummary, setReducedSummary] = useState(false)
     const [showPerspectiveModal, setShowPerspectiveModal] = useState(false)
@@ -32,7 +38,7 @@ export default function Summary(props: { moves: move[], container: HTMLElement, 
         aiMode: [aiMode, setAiMode],
         aiModel: [aiModel]
     } = useContext(ConfigContext);
-    const { game: [, setGame], tab: [, setTab] } = useContext(AnalyzeContext);
+    const { game: [, setGame], tab: [, setTab], replaceNodeMove, selectPathIndex } = useContext(AnalyzeContext);
 
     const controllerRef = useRef<ReturnType<typeof createAIReviewController> | null>(null)
     const activeRequestIdRef = useRef<number | null>(null)
@@ -53,25 +59,31 @@ export default function Summary(props: { moves: move[], container: HTMLElement, 
             return;
         }
 
-        const movesToReview: AIExplanationRequest[] = [];
-        moves.forEach((move, index) => {
-            if (['brilliant', 'great', 'blunder', 'mistake', 'miss', 'inaccuracy'].includes(move.moveRating || '')) {
-                const colorWhoPlayed = move.color === 'w' ? 'b' : 'w';
-                const isUser = colorWhoPlayed === perspective;
-                const playedBy = isUser ? "User" : "Opponent";
+        const targets = activePath.flatMap((node, pathIndex) => {
+            if (node.parentId === null) return []
 
-                movesToReview.push({
-                    moveIndex: index,
-                    san: move.san || '',
-                    rating: move.moveRating || '',
-                    evalBefore: move.previousStaticEvals?.[1]?.[1] || '0',
-                    evalAfter: move.previousStaticEvals?.[0]?.[1] || '0',
-                    bestMove: moves[index - 1]?.bestMoveSan,
-                    fen: move.fen,
-                    playedBy: playedBy,
-                    capturedPiece: move.capture ? { 'p': 'Pawn', 'n': 'Knight', 'b': 'Bishop', 'r': 'Rook', 'q': 'Queen' }[move.capture.toLowerCase()] : undefined
-                });
-            }
+            const nodeMove = activeMoves[pathIndex - 1]
+            if (!nodeMove) return []
+            if (!SIGNIFICANT_RATINGS.includes(nodeMove.moveRating ?? '')) return []
+
+            return [{ node, move: nodeMove, pathIndex }]
+        })
+
+        const movesToReview: AIExplanationRequest[] = targets.map(({ move: nodeMove, pathIndex }) => {
+            const colorWhoPlayed = nodeMove.color === 'w' ? 'b' : 'w';
+            const isUser = colorWhoPlayed === perspective;
+
+            return {
+                moveIndex: pathIndex,
+                san: nodeMove.san || '',
+                rating: nodeMove.moveRating || '',
+                evalBefore: nodeMove.previousStaticEvals?.[1]?.[1] || '0',
+                evalAfter: nodeMove.previousStaticEvals?.[0]?.[1] || '0',
+                bestMove: activeMoves[pathIndex - 2]?.bestMoveSan,
+                fen: nodeMove.fen,
+                playedBy: isUser ? "User" : "Opponent",
+                capturedPiece: nodeMove.capture ? CAPTURED_PIECES[nodeMove.capture.toLowerCase()] : undefined
+            };
         });
 
         if (movesToReview.length === 0) {
@@ -90,21 +102,31 @@ export default function Summary(props: { moves: move[], container: HTMLElement, 
                 signal: request.signal,
             });
 
-            const explanations = (rawExplanations as any).explanations || (rawExplanations as any).moves || rawExplanations;
+            const explanations = ((rawExplanations as unknown as Record<string, unknown>)?.explanations
+                || (rawExplanations as unknown as Record<string, unknown>)?.moves
+                || rawExplanations) as Record<string | number, string>;
 
-            setGame(prev => {
-                const newGame = prev.map((move, index) => {
-                    const aiExpl = explanations[index] || explanations[index.toString()];
-                    if (aiExpl) {
-                        console.log(`Matching explanation for move ${index}:`, aiExpl);
-                    }
-                    return {
-                        ...move,
-                        aiComment: aiExpl || move.aiComment
-                    };
-                });
-                return newGame;
-            });
+            const gameComments = new Map<number, string>()
+            const branchComments: { nodeId: string, nodeMove: move, aiComment: string }[] = []
+
+            targets.forEach(({ node, move: nodeMove, pathIndex }) => {
+                const explanation = explanations[pathIndex] ?? explanations[String(pathIndex)]
+                if (!explanation) return
+
+                if (node.kind === 'original') {
+                    gameComments.set(node.moveIndex, explanation)
+                } else {
+                    branchComments.push({ nodeId: node.id, nodeMove, aiComment: explanation })
+                }
+            })
+
+            if (gameComments.size > 0) {
+                setGame(prev => prev.map((gameMove, index) => gameComments.has(index) ? { ...gameMove, aiComment: gameComments.get(index) } : gameMove))
+            }
+
+            branchComments.forEach(({ nodeId, nodeMove, aiComment }) => {
+                replaceNodeMove(nodeId, { ...nodeMove, aiComment })
+            })
 
             ctrl.succeed(request.id)
             ctrl.scheduleTabSwitch(() => setTab('moves'), 1500)
@@ -121,7 +143,7 @@ export default function Summary(props: { moves: move[], container: HTMLElement, 
                 ctrl.fail(request.id, error)
             }
         }
-    }, [moves, provider, groqKey, geminiKey, aiMode, aiModel, setGame, setTab])
+    }, [activePath, activeMoves, provider, groqKey, geminiKey, aiMode, aiModel, setGame, replaceNodeMove, setTab])
 
     const handleCancel = useCallback(() => {
         const ctrl = controllerRef.current
@@ -152,7 +174,7 @@ export default function Summary(props: { moves: move[], container: HTMLElement, 
 
     return (
         <div ref={componentRef} className="flex flex-col gap-3 items-center">
-            <GameChart setMoveNumber={setMoveNumber} moves={moves} container={container} moveNumber={moveNumber} setAnimation={setAnimation} setForward={setForward} />
+            <GameChart setMoveNumber={index => selectPathIndex(index + 1)} moves={activeMoves} container={container} moveNumber={selectedIndex} setAnimation={setAnimation} setForward={setForward} />
             <PlayersAccuracy reducedSummary={reducedSummary} setAccuracyPhases={setAccuracyPhases} accuracy={[accuracy, setAccuracy]} players={players} moves={moves} />
             <hr className="border-neutral-600 w-[85%]" />
             <RatingCount moves={moves} />

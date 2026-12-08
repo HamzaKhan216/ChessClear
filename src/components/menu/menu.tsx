@@ -36,7 +36,6 @@ export default function Menu() {
     const [game, setGame] = analyzeContext.game
     const [players, setPlayers] = analyzeContext.players
     const [result, setResult] = analyzeContext.result
-    const [moveNumber, setMoveNumber] = analyzeContext.moveNumber
     const [analyzeController] = analyzeContext.analyzeController
     const [analyzingMove] = analyzeContext.analyzingMove
     const setAnimation = analyzeContext.animation[1]
@@ -46,6 +45,7 @@ export default function Menu() {
     const { activePath, activeMoves, activeNodeId, selectNode } = analyzeContext
 
     const menuRef = useRef<HTMLDivElement>(null)
+    const moveTabStateRef = useRef({ pageState, nodeId: activeNodeId })
 
     useEffect(() => {
         switch (pageState) {
@@ -79,9 +79,14 @@ export default function Menu() {
     const { format } = data
 
     useEffect(() => {
-        if (pageState !== 'analyze') return
+        const previous = moveTabStateRef.current
+        moveTabStateRef.current = { pageState, nodeId: activeNodeId }
+
+        if (pageState !== 'analyze' || previous.pageState !== 'analyze') return
+        if (previous.nodeId === activeNodeId) return
+
         setTab('moves')
-    }, [moveNumber])
+    }, [activeNodeId, pageState])
 
     useEffect(() => {
         const playerNames = players.map(player => player.name) as [ string, string ]
@@ -102,7 +107,6 @@ export default function Menu() {
 
     function resetForNewBot() {
         setGame([])
-        setMoveNumber(0)
         setCustomLine({ moveNumber: -1, moves: [], arrows: {} })
         setPlayers([{ name: 'White', elo: '?' }, { name: 'Black', elo: '?' }])
         setResult('')
@@ -134,7 +138,7 @@ export default function Menu() {
                 {pageState === 'loading' && tab === 'analyze' ? <Loading format={format} analyzeController={analyzeController} /> : ''}
                 {pageState === 'loading' && tab === 'moves' ? <Moves container={menuRef.current as HTMLElement} activePath={activePath} activeMoves={activeMoves} activeNodeId={activeNodeId} selectNode={selectNode} overallGameComment={overallGameComment} analyzingMove={analyzingMove} setAnimation={setAnimation} setForward={setForward} /> : ''}
 
-                {(pageState === 'analyze' || pageState === 'playBots') && tab === 'summary' ? <Summary setAnimation={setAnimation} setForward={setForward} setMoveNumber={setMoveNumber} moveNumber={moveNumber} players={players} moves={game} container={menuRef.current as HTMLElement} /> : ''}
+                {(pageState === 'analyze' || pageState === 'playBots') && tab === 'summary' ? <Summary setAnimation={setAnimation} setForward={setForward} activePath={activePath} activeMoves={activeMoves} activeNodeId={activeNodeId} players={players} moves={game} container={menuRef.current as HTMLElement} /> : ''}
                 {(pageState === 'analyze' || pageState === 'playBots') && tab === 'moves' ? <Moves container={menuRef.current as HTMLElement} activePath={activePath} activeMoves={activeMoves} activeNodeId={activeNodeId} selectNode={selectNode} overallGameComment={overallGameComment} analyzingMove={analyzingMove} setAnimation={setAnimation} setForward={setForward} /> : ''}
 
                 {tab === 'playBots' ? <PlayBots /> : ''}

@@ -1,29 +1,61 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import type { ContextType } from "react"
+import type { ComponentProps, ContextType } from "react"
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { ConfigContext } from "@/context/config"
 import { AnalyzeContext } from "@/context/analyze"
 import type { move } from "@/engine/stockfish"
+import type { VariationNode } from "@/engine/variations"
 import Summary from "./summary"
 
 const aiMocks = vi.hoisted(() => ({ getAIExplanations: vi.fn() }))
+const chartMock = vi.hoisted(() => ({ props: null as Record<string, unknown> | null }))
+const accuracyMock = vi.hoisted(() => ({ props: null as Record<string, unknown> | null }))
 
 vi.mock("@/engine/aiCoach", () => ({ getAIExplanations: aiMocks.getAIExplanations }))
 
-vi.mock("../gameChart", () => ({ default: () => null }))
+vi.mock("../gameChart", () => ({
+    default: (props: Record<string, unknown>) => {
+        chartMock.props = props
+        return null
+    },
+}))
 vi.mock("./ratingCount", () => ({ default: () => null }))
-vi.mock("./playersAccuracy", () => ({ default: () => null, accuracyPhases: {} }))
+vi.mock("./playersAccuracy", () => ({
+    default: (props: Record<string, unknown>) => {
+        accuracyMock.props = props
+        return null
+    },
+    accuracyPhases: {},
+}))
 vi.mock("./gameRating", () => ({ default: () => null }))
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+const BRANCH_FEN = "rnbqkb1r/pppppppp/5n2/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 2"
 
-const MOVES: move[] = [{
-    fen: START_FEN,
+const ORIGINAL: move[] = [
+    { fen: START_FEN, color: "w", bestMoveSan: "d4", previousStaticEvals: [["cp", "20"]] },
+    { fen: START_FEN, color: "b", san: "e4", moveRating: "blunder", bestMoveSan: "e5", previousStaticEvals: [["cp", "-20"], ["cp", "10"]] },
+    { fen: START_FEN, color: "w", san: "e5", moveRating: "good", previousStaticEvals: [["cp", "-15"], ["cp", "-20"]] },
+]
+
+const BRANCH_MOVE: move = {
+    fen: BRANCH_FEN,
     color: "w",
-    san: "e4",
-    moveRating: "blunder",
-    previousStaticEvals: [["cp", "-20"], ["cp", "10"]],
-}]
+    san: "Nf6",
+    moveRating: "mistake",
+    capture: "p",
+    previousStaticEvals: [["cp", "30"], ["cp", "10"]],
+}
+
+const ROOT: VariationNode = { id: "original-0", kind: "original", parentId: null, childIds: ["original-1"], activeChildId: "original-1", arrows: [], moveIndex: -1 }
+const ORIGINAL_1: VariationNode = { id: "original-1", kind: "original", parentId: "original-0", childIds: ["original-2"], activeChildId: "original-2", arrows: [], moveIndex: 0 }
+const ORIGINAL_2: VariationNode = { id: "original-2", kind: "original", parentId: "original-1", childIds: ["original-2:child:0"], activeChildId: "original-2:child:0", arrows: [], moveIndex: 1 }
+const BRANCH: VariationNode = { id: "original-2:child:0", kind: "engine", parentId: "original-2", childIds: [], activeChildId: null, arrows: [], move: BRANCH_MOVE }
+
+const ACTIVE_PATH = [ROOT, ORIGINAL_1, ORIGINAL_2, BRANCH]
+const ACTIVE_MOVES = [ORIGINAL[0], ORIGINAL[1], BRANCH_MOVE]
 
 const PLAYERS = [{ name: "White Player", elo: "1500" }, { name: "Black Player", elo: "1500" }]
 
@@ -33,9 +65,11 @@ class FakeResizeObserver {
     disconnect() { }
 }
 
-function renderSummary() {
+function renderSummary(overrides: Partial<ComponentProps<typeof Summary>> = {}) {
     const setTab = vi.fn()
     const setGame = vi.fn()
+    const replaceNodeMove = vi.fn()
+    const selectPathIndex = vi.fn()
 
     const configValue = {
         groqApiKey: ["test-key", vi.fn()],
@@ -48,25 +82,31 @@ function renderSummary() {
     const analyzeValue = {
         game: [[], setGame],
         tab: ["analyze", setTab],
+        replaceNodeMove,
+        selectPathIndex,
     } as unknown as ContextType<typeof AnalyzeContext>
+
+    const props: ComponentProps<typeof Summary> = {
+        moves: ORIGINAL,
+        activePath: ACTIVE_PATH,
+        activeMoves: ACTIVE_MOVES,
+        activeNodeId: BRANCH.id,
+        container: document.createElement("div"),
+        players: PLAYERS,
+        setAnimation: vi.fn(),
+        setForward: vi.fn(),
+        ...overrides,
+    }
 
     const utils = render(
         <ConfigContext.Provider value={configValue}>
             <AnalyzeContext.Provider value={analyzeValue}>
-                <Summary
-                    moves={MOVES}
-                    container={document.createElement("div")}
-                    players={PLAYERS}
-                    moveNumber={0}
-                    setMoveNumber={vi.fn()}
-                    setAnimation={vi.fn()}
-                    setForward={vi.fn()}
-                />
+                <Summary {...props} />
             </AnalyzeContext.Provider>
         </ConfigContext.Provider>
     )
 
-    return { ...utils, setTab, setGame }
+    return { ...utils, setTab, setGame, replaceNodeMove, selectPathIndex }
 }
 
 function startReview() {
@@ -81,6 +121,8 @@ function activeSignal(): AbortSignal {
 
 beforeEach(() => {
     aiMocks.getAIExplanations.mockReset()
+    chartMock.props = null
+    accuracyMock.props = null
     vi.stubGlobal("ResizeObserver", FakeResizeObserver)
 })
 
@@ -152,5 +194,70 @@ describe("Summary AI review", () => {
         unmount()
 
         expect(signal.aborted).toBe(true)
+    })
+})
+
+describe("Summary active path", () => {
+    it("drives the chart from the active path while accuracy keeps the original game", () => {
+        const { selectPathIndex } = renderSummary()
+
+        expect(chartMock.props?.moves).toEqual(ACTIVE_MOVES)
+        expect(chartMock.props?.moveNumber).toBe(2)
+        expect(accuracyMock.props?.moves).toEqual(ORIGINAL)
+
+        act(() => (chartMock.props?.setMoveNumber as (moveNumber: number) => void)(1))
+
+        expect(selectPathIndex).toHaveBeenCalledWith(2)
+    })
+
+    it("reviews significant active-path moves and maps each explanation to its own node", async () => {
+        aiMocks.getAIExplanations.mockResolvedValue({ 2: "Original comment", 3: "Branch comment" })
+
+        const { setGame, replaceNodeMove } = renderSummary()
+        startReview()
+
+        expect(aiMocks.getAIExplanations.mock.calls[0][1]).toEqual([
+            {
+                moveIndex: 2,
+                san: "e4",
+                rating: "blunder",
+                evalBefore: "10",
+                evalAfter: "-20",
+                bestMove: "d4",
+                fen: START_FEN,
+                playedBy: "User",
+                capturedPiece: undefined,
+            },
+            {
+                moveIndex: 3,
+                san: "Nf6",
+                rating: "mistake",
+                evalBefore: "10",
+                evalAfter: "30",
+                bestMove: "e5",
+                fen: BRANCH_FEN,
+                playedBy: "Opponent",
+                capturedPiece: "Pawn",
+            },
+        ])
+
+        await waitFor(() => expect(screen.getByText("AI insights generated.")).toBeTruthy())
+
+        expect(replaceNodeMove).toHaveBeenCalledWith(BRANCH.id, { ...BRANCH_MOVE, aiComment: "Branch comment" })
+
+        const updateGame = setGame.mock.calls[0][0] as (moves: move[]) => move[]
+        const updatedGame = updateGame(ORIGINAL)
+
+        expect(updatedGame[1].aiComment).toBe("Original comment")
+        expect(updatedGame.some(move => move.aiComment === "Branch comment")).toBe(false)
+    })
+})
+
+describe("Menu active-path wiring", () => {
+    it("no longer writes the legacy move-number tuple", () => {
+        const menuSource = readFileSync(resolve(process.cwd(), "src/components/menu/menu.tsx"), "utf8")
+
+        expect(menuSource).not.toContain("setMoveNumber")
+        expect(menuSource).not.toContain("[moveNumber, setMoveNumber]")
     })
 })
