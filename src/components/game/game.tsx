@@ -117,6 +117,7 @@ export default function Game() {
     const activeMoves = analyzeContext.activeMoves
     const activeNodeId = analyzeContext.activeNodeId
     const updateNodeArrows = analyzeContext.updateNodeArrows
+    const addVariationChild = analyzeContext.addVariationChild
 
     const setErrors = errorsContext.errors[1]
 
@@ -660,7 +661,7 @@ export default function Game() {
 
         setAnimation(animation)
         setForward(true)
-        setCustomLine(prev => ({ moveNumber: prev.moveNumber + 1, moves: [...prev.moves.slice(0, prev.moveNumber + 1), unanalyzedMove], arrows: sliceCustomArrows(prev.arrows, prev.moveNumber + 1) }))
+        if (isPlayBots) setCustomLine(prev => ({ moveNumber: prev.moveNumber + 1, moves: [...prev.moves.slice(0, prev.moveNumber + 1), unanalyzedMove], arrows: sliceCustomArrows(prev.arrows, prev.moveNumber + 1) }))
         setAnalyzingMove(true)
 
         if (data.format === "fen") {
@@ -668,7 +669,7 @@ export default function Game() {
         }
 
         try {
-            const move = await new Promise<move>(async (resolve, reject) => {
+            const move = await new Promise<move>((resolve, reject) => {
                 const signal = analyzeController.signal
 
                 function handleAbort() {
@@ -682,8 +683,7 @@ export default function Game() {
                 const chess = new Chess(previousFen)
                 const move = chess.move(movement)
 
-                const analyzedMovement = await parseMove(stockfish, depth, move, chess, previousStaticEvals, previousBestMoveSan, previousSacrifice, openings, handleAbort, signal)
-                resolve(analyzedMovement)
+                parseMove(stockfish, depth, move, chess, previousStaticEvals, previousBestMoveSan, previousSacrifice, openings, handleAbort, signal).then(resolve, reject)
             })
 
             setAnimation(false)
@@ -699,7 +699,7 @@ export default function Game() {
                 setMoveNumber(prev => prev + 1)
                 setCustomLine({ moveNumber: -1, moves: [], arrows: {} })
             } else {
-                setCustomLine(prev => ({ ...prev, moveNumber: prev.moveNumber, moves: [...prev.moves.slice(0, prev.moveNumber), move] }))
+                addVariationChild(activeNodeId, move, "user")
             }
         } catch (e) {
             if (e instanceof EngineJobError) {

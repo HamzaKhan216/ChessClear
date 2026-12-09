@@ -450,6 +450,7 @@ describe("Game active path state", () => {
             arrows?: unknown[]
             pushArrow: (arrow: { row: number, col: number }[]) => void
             cleanArrows: () => void
+            analyzeMove: (fen: string, movement: { from: string, to: string }, sacrifice: boolean, evaluations: string[][], animation: boolean) => void
         }
     }
 
@@ -582,5 +583,80 @@ describe("Game active path state", () => {
 
         act(() => api.ctx!.selectNode("original-1"))
         expect(boardProps().arrows).toEqual([arrowA])
+    })
+
+    const USER_E4: move = {
+        fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+        movement: E4_SQUARES,
+        color: "b",
+        san: "e4",
+        bestMoveSan: "e5",
+        previousStaticEvals: [["cp", "15"], ["cp", "20"]],
+    }
+
+    it("creates the user branch only after manual analysis succeeds", async () => {
+        engineHook.status = "ready"
+        let resolveAnalysis!: (value: move) => void
+        engineMocks.parseMove.mockReturnValue(new Promise(resolve => {
+            resolveAnalysis = resolve as typeof resolveAnalysis
+        }))
+
+        const api = renderWithProvider()
+
+        act(() => api.ctx!.game[1]([POSITION]))
+        act(() => api.ctx!.syncOriginalTree(1))
+        act(() => api.ctx!.selectNode("original-1"))
+
+        const baselineNodes = Object.keys(api.ctx!.variationTree.nodes)
+        const baselineActive = api.ctx!.activeNodeId
+        const baselineGameLength = api.ctx!.game[0].length
+
+        await act(async () => {
+            boardProps().analyzeMove(START_FEN, { from: "e2", to: "e4" }, false, [], true)
+        })
+
+        expect(Object.keys(api.ctx!.variationTree.nodes)).toEqual(baselineNodes)
+        expect(api.ctx!.activeNodeId).toBe(baselineActive)
+
+        await act(async () => {
+            resolveAnalysis(USER_E4)
+        })
+
+        const userNodeId = baselineActive + ":child:0"
+
+        await waitFor(() => expect(api.ctx!.activeNodeId).toBe(userNodeId))
+
+        const node = api.ctx!.variationTree.nodes[userNodeId]
+
+        expect(node.kind).toBe("user")
+        expect(node.kind === "user" ? node.move : undefined).toEqual(USER_E4)
+        expect(api.ctx!.variationTree.nodes[baselineActive].kind).toBe("original")
+        expect(api.ctx!.game[0]).toHaveLength(baselineGameLength)
+    })
+
+    it("keeps the active node and child count when manual analysis fails", async () => {
+        engineHook.status = "ready"
+        let rejectAnalysis!: (error: Error) => void
+        engineMocks.parseMove.mockReturnValue(new Promise((_resolve, reject) => {
+            rejectAnalysis = reject
+        }))
+
+        const api = renderWithProvider()
+
+        act(() => api.ctx!.game[1]([POSITION]))
+        act(() => api.ctx!.syncOriginalTree(1))
+        act(() => api.ctx!.selectNode("original-1"))
+
+        const baselineNodes = Object.keys(api.ctx!.variationTree.nodes)
+        const baselineActive = api.ctx!.activeNodeId
+
+        act(() => boardProps().analyzeMove(START_FEN, { from: "e2", to: "e4" }, false, [], true))
+
+        await act(async () => {
+            rejectAnalysis(new EngineJobError("worker-error", "boom"))
+        })
+
+        expect(Object.keys(api.ctx!.variationTree.nodes)).toEqual(baselineNodes)
+        expect(api.ctx!.activeNodeId).toBe(baselineActive)
     })
 })
