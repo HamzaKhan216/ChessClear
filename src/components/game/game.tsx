@@ -8,6 +8,7 @@ import Name from "./name"
 import Evaluation from "./evaluation"
 import { AnalyzeContext, CustomLine } from "@/context/analyze"
 import { analyze, deformatSquare, formatSquare, getCastle, getPieceCount, getBotThinkTime, invertColor, move, parseMove, parsePGN, parsePosition, result, square } from "@/engine/stockfish"
+import { fetchClockTimesForPgn } from "@/engine/pgnClocks"
 import { createOpeningCatalogLoader, createOpeningLookup } from "@/engine/openingLookup"
 import type { OpeningLookup } from "@/engine/openingLookup"
 import { Chess, PieceSymbol, WHITE } from "chess.js"
@@ -158,6 +159,8 @@ export default function Game() {
     const displayedFen = move?.fen ?? game[0]?.fen
     const movingColor = move?.color ?? game[0]?.color
     const boardArrows = isPlayBots ? arrows[moveNumber] || [] : activeNode?.arrows ?? []
+    const hasClockData = useMemo(() => game.some(pathMove => pathMove.clockTime !== undefined), [game])
+
     const captured = useMemo(() => {
         const newCaptured: { white: PieceSymbol[], black: PieceSymbol[] } = { white: [], black: [] }
         const pathMoves = isPlayBots ? game.slice(0, moveNumber + 1) : activeMoves
@@ -388,9 +391,12 @@ export default function Game() {
         const catalog = await loadOpeningCatalog()
 
         try {
+            const clockTimes = await fetchClockTimesForPgn(pgn, analyzeController.signal)
+            if (analyzeController.signal.aborted) throw new Error('canceled')
+
             const { metadata, moves } = await parsePGN(stockfish, pgn, depth, catalog, setProgress, analyzeController.signal, (partialMoves) => {
                 setGame(partialMoves)
-            })
+            }, clockTimes ?? undefined)
 
             setTime(metadata.time)
             setPlayers(metadata.players)
@@ -765,6 +771,16 @@ export default function Game() {
         return undefined
     }
 
+    function getClockText(isWhite: boolean): string {
+        const clock = getPlayerClock(isWhite)
+        if (clock !== undefined) return formatTime(clock)
+
+        const atStart = isPlayBots ? moveNumber <= 0 : activeMoves.length <= 1
+        if (!hasClockData && !atStart) return '--:--'
+
+        return formatTime(time)
+    }
+
     return (
     <div className="flex flex-col gap-[6px]">
         {engineStatus === "error" && (
@@ -781,7 +797,7 @@ export default function Game() {
             <div ref={componentRef} style={{ gap: gap }} className="h-full flex flex-col justify-start">
                 <div style={{ width: boardSize }} className="flex flex-row justify-between">
                     <Name materialAdvantage={materialAdvantage} captured={captured[white ? 'black' : 'white']} white={!white}>{`${players[white ? 1 : 0].name} ${players[white ? 1 : 0].elo !== 'NOELO' ? `(${players[white ? 1 : 0].elo})` : ''}`}</Name>
-                    <Clock white={!white} colorMoving={movingColor}>{formatTime(getPlayerClock(!white) ?? time)}</Clock>
+                    <Clock white={!white} colorMoving={movingColor}>{getClockText(!white)}</Clock>
                 </div>
                 <Board
                     setPlaying={setPlaying}
@@ -818,7 +834,7 @@ export default function Game() {
                 />
                 <div style={{ width: boardSize }} className="flex flex-row justify-between">
                     <Name materialAdvantage={materialAdvantage} captured={captured[white ? 'white' : 'black']} white={white}>{`${players[white ? 0 : 1].name} ${players[white ? 0 : 1].elo !== 'NOELO' ? `(${players[white ? 0 : 1].elo})` : ''}`}</Name>
-                    <Clock white={white} colorMoving={movingColor}>{formatTime(getPlayerClock(white) ?? time)}</Clock>
+                    <Clock white={white} colorMoving={movingColor}>{getClockText(white)}</Clock>
                 </div>
             </div>
         </div>

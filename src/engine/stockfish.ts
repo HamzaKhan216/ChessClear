@@ -5,6 +5,7 @@ import { getEngineJobRunner } from "./stockfishJob";
 import { EngineJobError } from "./stockfishJob";
 import { getOpeningName } from "./openingLookup";
 import type { OpeningLookup } from "./openingLookup";
+import { parseClockTimes } from "./pgnClocks";
 
 export type result = '1-0' | '0-1' | '1/2-1/2' | '*' | ''
 
@@ -596,27 +597,6 @@ function clearPgn(pgn: string) {
     return pgn.replace(/^%.*/gm, '')
 }
 
-/**
- * Extracts per-move remaining clock times from %clk annotations in raw PGN.
- * Chess.com embeds times as: 1. e4 {[%clk 0:09:58]} e5 {[%clk 0:09:55]}
- * Returns an array of seconds remaining (indexed by half-move, starting at index 0
- * for White's first move, 1 for Black's first move, etc.).
- * Returns an empty array if no %clk data is found.
- */
-function parseClockTimes(rawPgn: string): number[] {
-    const times: number[] = []
-    // Match {[%clk H:MM:SS]} or {[%clk H:MM:SS.d]}
-    const CLK_REGEX = /\{\[%clk\s+(\d+):(\d{2}):(\d{2})(?:\.\d+)?\]\}/g
-    let match: RegExpExecArray | null
-    while ((match = CLK_REGEX.exec(rawPgn)) !== null) {
-        const hours = parseInt(match[1], 10)
-        const minutes = parseInt(match[2], 10)
-        const seconds = parseInt(match[3], 10)
-        times.push(hours * 3600 + minutes * 60 + seconds)
-    }
-    return times
-}
-
 export function moveToSan(move: square[], coronation: PieceSymbol | undefined, fen: string) {
     if (!move.length) return ""
 
@@ -730,7 +710,7 @@ export async function parsePosition(stockfish: Worker, chess: Chess, depth: numb
     }
 }
 
-export function parsePGN(stockfish: Worker, rawPgn: string, depth: number, openings: OpeningLookup, setProgress: React.Dispatch<SetStateAction<number>>, signal: AbortSignal, onMove?: (moves: move[]) => void): Promise<{ metadata: { time: number, players: players, result: result }, moves: move[] }> {
+export function parsePGN(stockfish: Worker, rawPgn: string, depth: number, openings: OpeningLookup, setProgress: React.Dispatch<SetStateAction<number>>, signal: AbortSignal, onMove?: (moves: move[]) => void, externalClockTimes?: number[]): Promise<{ metadata: { time: number, players: players, result: result }, moves: move[] }> {
     return new Promise((resolve, reject) => {
         function handleAbort() {
             reject(new Error('canceled'))
@@ -750,7 +730,7 @@ export function parsePGN(stockfish: Worker, rawPgn: string, depth: number, openi
             const chess = new Chess()
 
             // Extract %clk annotations BEFORE chess.js strips comments
-            const clockTimes = parseClockTimes(rawPgn)
+            const clockTimes = externalClockTimes?.length ? externalClockTimes : parseClockTimes(rawPgn)
 
             const pgn = clearPgn(rawPgn)
 

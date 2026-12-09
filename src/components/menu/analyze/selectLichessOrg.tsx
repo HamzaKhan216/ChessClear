@@ -164,7 +164,7 @@ export default function SelectLichessOrgGame(props: { username: string, depth: n
                     const month = currentDate.getMonth()
                     const year = currentDate.getFullYear()
 
-                    newDates.push({month: month + 1, year, url: `https://lichess.org/api/games/user/${username}?since=${sinceDate.getTime()}&until=${untilDate.getTime()}&pgnInJson=true`})
+                    newDates.push({month: month + 1, year, url: `https://lichess.org/api/games/user/${username}?since=${sinceDate.getTime()}&until=${untilDate.getTime()}&pgnInJson=true&clocks=true`})
                     currentDate.setMonth(currentDate.getMonth() + 1)
                 }
 
