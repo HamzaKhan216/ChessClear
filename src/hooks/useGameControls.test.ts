@@ -7,7 +7,6 @@ function Harness(props: { onBack: () => void; onForward: () => void; onTogglePla
     const regionRef = useRef<HTMLDivElement>(null)
 
     useGameControls({
-        regionRef,
         onBack: props.onBack,
         onForward: props.onForward,
         onFirst: vi.fn(),
@@ -24,15 +23,15 @@ function Harness(props: { onBack: () => void; onForward: () => void; onTogglePla
 }
 
 describe("useGameControls", () => {
-    it("runs shortcuts only for events inside the game region", () => {
+    it("runs shortcuts globally (not limited to game region)", () => {
         const onBack = vi.fn()
         const { getByTestId } = render(createElement(Harness, { onBack, onForward: vi.fn(), onTogglePlay: vi.fn() }))
         const region = getByTestId("region")
 
         fireEvent.keyDown(document.body, { key: "ArrowLeft" })
-        expect(onBack).not.toHaveBeenCalled()
+        expect(onBack).toHaveBeenCalledTimes(1)
 
-        fireEvent.keyDown(region, { key: "ArrowLeft" })
+        fireEvent.keyDown(region, { key: "ArrowRight" })
         expect(onBack).toHaveBeenCalledTimes(1)
     })
 

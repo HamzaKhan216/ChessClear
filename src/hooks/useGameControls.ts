@@ -1,8 +1,7 @@
-import { RefObject, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { resolveGameShortcut } from './gameControlShortcuts';
 
 interface ControlsProps {
-    regionRef: RefObject<HTMLElement | null>;
     onBack: () => void;
     onForward: () => void;
     onFirst: () => void;
@@ -12,7 +11,6 @@ interface ControlsProps {
 }
 
 export function useGameControls({
-    regionRef,
     onBack,
     onForward,
     onFirst,
@@ -23,11 +21,6 @@ export function useGameControls({
     const lastPressedRef = useRef<number>(0);
 
     useEffect(() => {
-        const region = regionRef.current;
-        if (!region) return;
-
-        const regionElement: HTMLElement = region;
-
         function handleKeyDown(e: KeyboardEvent) {
             if (!canControl) return;
 
@@ -46,7 +39,7 @@ export function useGameControls({
                     role: element.getAttribute('role'),
                     isContentEditable: element.isContentEditable,
                 },
-            }, regionElement.contains(element));
+            });
 
             if (!shortcut) return;
 
@@ -77,7 +70,7 @@ export function useGameControls({
             lastPressedRef.current = now;
         }
 
-        regionElement.addEventListener('keydown', handleKeyDown);
-        return () => regionElement.removeEventListener('keydown', handleKeyDown);
-    }, [regionRef, canControl, onBack, onForward, onFirst, onLast, onTogglePlay]);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [canControl, onBack, onForward, onFirst, onLast, onTogglePlay]);
 }
