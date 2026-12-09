@@ -1,7 +1,7 @@
 # Chess.com / Lichess Game-Link Import — Design
 
-**Date:** 2026-12-07 (revised 2026-12-08)
-**Status:** Draft for review — three open product decisions remain (§9)
+**Date:** 2026-12-07 (revised 2026-12-09)
+**Status:** All product decisions resolved (§9). Ready to plan.
 **Scope:** Analyze page — paste a public game URL, load that game into the analyzer.
 
 ---
@@ -25,6 +25,12 @@ error surface, but it names exactly one game instead of a haystack.
 **Success:** a pasted URL produces a loaded board, with the player's own side
 oriented correctly, in one action and under ~2 seconds of network time.
 
+> **Qualification:** ~2 seconds holds for the **live** path (1 request for Lichess,
+> ~5 for a casual Chess.com account, ~8 for a 156-month account) and for a daily
+> game found in the first few months scanned. It does **not** hold for a *finished*
+> daily game in a long-history account: that path is a linear scan costing up to
+> 276 MB (§5.2). The UI must show progress and allow Cancel for that case, and the
+> design does not claim otherwise.
 ---
 
 ## 2. Goals / non-goals / anti-goals
@@ -88,6 +94,14 @@ Every fact below was measured, not assumed.
 | Chess.com game IDs are **not** globally time-ordered | Two interleaved ID series exist. Fitting `id → time` across 5824 `hikaru` games gives max residual **430 days** — useless for date inference |
 | Chess.com game **UUIDs** are v1 and encode exact start time | `8a979960-f129-11f1-87cf-51212801000f` → `2026-12-06T04:00:14.634Z`, matching the game's actual start; the archive's `end_time` is 14 minutes later, consistent with a 14-minute game |
 | Chess.com tolerates serial requests | 12 rapid sequential calls to the same endpoint: all `200` |
+| The **bulk** `/pgn` endpoint **is** searchable by game ID | Each game's PGN in the bulk text ends with `[Link "https://www.chess.com/game/live/<id>"]` (or `/daily/<id>`). Measured: `hikaru` 2026/12 bulk text contains **196 `[Link]` headers for 196 JSON games**; `847505968` is found in `itz_hamzakhan` 2025/08's bulk text |
+| The bulk `/pgn` endpoint is ~26% smaller than the JSON one | `hikaru` 2026/12: **611 KB** bulk vs **826 KB** JSON |
+| A month's `games` array is in ascending `end_time` order | 0 violations across 4 samples, including a 478-game month (`hikaru` 2024/03). Matches Chess.com's published-data documentation |
+| The archives list is ordered oldest→newest | `itz_hamzakhan`: 9 entries, first `…/2024/10`, last `…/2026/12`; `strong_notsmart`: 10 entries, first `…/2021/07` |
+| The daily callback endpoint has the same defects as the live one | `www.chess.com/callback/daily/game/<id>` → 200 JSON, **no `access-control-*` headers**, and **no PGN** — only `pgnHeaders` (metadata, no movetext) and an opaque `moveList` (e.g. `"lBZJ"`) |
+| Some daily games start from a non-initial position | 5 of 191 sampled daily games. The archive PGN carries the matching `[SetUp "1"]` + `[FEN]`, and `chess.js` loads those correctly — **except** Chess960 starts, whose Shredder-FEN castling rights (`GBgb`) `chess.js` rejects outright |
+| The full monthly history of a heavy account is expensive | `hikaru`'s 156 months = **276 MB** of JSON (avg 1.77 MB/month) |
+| Parallel fetching does not speed up the scan | 12 concurrent requests for one 826 KB `hikaru` month took **24.1 s** — the bottleneck is bandwidth, not round-trip latency |
 
 ### The one hard problem
 
@@ -139,6 +153,12 @@ A same-origin Next.js proxy route would sidestep CORS, but it would (a) break th
 once on the home page, (b) require a deployment target that makes outbound requests,
 and (c) still leave us needing to decode `tcn` or re-derive the month. It buys
 nothing over the archive API. **Rejected.**
+
+**The daily variant has the same two defects.** `www.chess.com/callback/daily/game/<id>`
+is the natural-looking shortcut for a daily link — one request, the game ID already
+in hand. Measured: 200 JSON, **no `access-control-*` headers**, and **no PGN
+anywhere** — only `pgnHeaders` (metadata, no movetext) and an opaque `moveList`
+(`"lBZJ"`, `"nD0KmC5Qgv!TDKTCdm1L"`). Same rejection, same reasons.
 
 ---
 
@@ -213,12 +233,24 @@ export async function fetchChessComArchives(username: string): Promise<string[]>
 export async function fetchChessComMonth(monthUrl: string): Promise<ChessComGame[]>
 export async function fetchChessComMonthPgn(monthUrl: string): Promise<string>
 export async function fetchChessComCurrentGames(username: string): Promise<{ url: string, pgn: string }[]>
-export async function resolveChessComGame(username: string, gameId: string, gameType: "live" | "daily", signal: AbortSignal): Promise<ResolveResult>
+export async function resolveChessComGame(username: string, gameId: string, gameType: "live" | "daily", signal: AbortSignal, onProgress?: (message: string) => void): Promise<ResolveResult>
 ```
 
 Every one of these takes an optional `fetchImpl` (defaulting to the global
 `fetch`) as its last argument, so the tests can inject a stub without touching
 globals.
+
+**Month payload cache.** `gameLinkFetch.ts` owns a module-level
+`Map<string, ChessComGame[]>` keyed by the month URL. `fetchChessComMonth` checks
+the cache before hitting the network and populates it on a miss. The cache lives
+in the module (not in a component) so it survives across link pastes, and it is
+the mitigation that makes the daily scan's worst case a one-off rather than a
+per-link cost (§5.2).
+
+> **Call:** cache in memory only. A `localStorage`/`sessionStorage` cache of
+> multi-hundred-KB payloads would blow the storage quota and would leave game
+> data on disk — which the privacy policy does not promise. In-memory only: it
+> lasts for the session and disappears on reload.
 
 > **The resolver returns a discriminated result, not `string | null`.** A bare `null`
 > cannot distinguish "the account doesn't exist" from "the game isn't in this
@@ -267,27 +299,33 @@ where `ChessComGame` carries at least `url` and `pgn` (plus `end_time`,
 
 **`fetchChessComMonthPgn`** — one request (fallback only):
 `GET <month URL>/pgn` → multi-game PGN text with `Content-Type:
-application/vnd.chess-pgn`. **Not usable for resolution** — it carries no game IDs
-— but it is the cheap way to re-read a month's PGNs once the correct month is
-known, and the fallback if the JSON shape changes.
+application/vnd.chess-pgn`.
+
+> **Correction to an earlier assumption in this document:** the bulk `/pgn`
+> endpoint **can** be searched by game ID. Each game's PGN in the bulk text ends
+> with a `[Link "https://www.chess.com/game/live/<id>"]` (or `/daily/<id>`)
+> header. Measured on `hikaru` 2026/12: **196 `[Link]` headers for 196 JSON
+> games**, and `847505968` is found in `itz_hamzakhan` 2025/08's bulk text.
+>
+> That makes the bulk endpoint a viable alternative to the JSON endpoint, and it
+> is **26% smaller** (611 KB vs 826 KB for a `hikaru` month). But the JSON
+> endpoint is still the primary: the game ID is an exact field match on
+> `games[i].url` rather than a text search, and the PGN comes back already split
+> per game instead of needing the text split on blank lines. The bulk endpoint is
+> the fallback if the JSON shape ever changes.
 
 > **Decision — which month payload to use.** The bulk `/pgn` endpoint returns text
 > without per-game metadata; the `/games/<YYYY>/<MM>` JSON endpoint returns the same
 > PGNs *plus* `url`, `end_time`, `time_class`, `white`/`black` ratings and
-> `accuracies`. The resolver uses the **JSON** endpoint, and the deciding reason is
-> the `url` field: the game ID appears **only** in the JSON, so it is the only way to
-> match a month payload to a target ID. The bulk `/pgn` endpoint cannot be searched
-> by ID at all.
+> `accuracies`. The resolver uses the **JSON** endpoint, for the reasons above.
 >
 > Note on `accuracies`: the `Game` interface in `selectChessCom.tsx:20` declares an
 > `accuracies` field, but **nothing in the codebase reads it** — the accuracy the
 > summary shows is computed by Stockfish in `playersAccuracy.tsx`. So `accuracies` is
-> not a reason to prefer the JSON endpoint. The JSON endpoint is chosen for `url`
-> alone.
+> not a reason to prefer the JSON endpoint.
 >
-> Its payload is large for heavy accounts (747 KB for one `hikaru` month), so only
-> candidate months are fetched, never the whole archive. The bulk `/pgn` endpoint is
-> recorded as the fallback if the JSON shape ever changes.
+> Its payload is large for heavy accounts (826 KB for one `hikaru` month), so only
+> candidate months are fetched, never the whole archive.
 
 **`resolveChessComGame`** — the core algorithm:
 
@@ -306,15 +344,52 @@ known, and the fallback if the JSON shape changes.
         endpoint returns.)
      b. Daily IDs use a separate, small numeric space (e.g. 847505968, 1081099342)
         that is NOT time-ordered (7 min / 6 max monotonicity violations across 18
-        months). So the month search for daily games is a LINEAR scan over the
-        archives list, not a binary search. Daily games are rare and usually recent,
-        so scan newest-first and stop at the first hit.
-     c. Note a daily game is filed under the month it ENDED, not the month it
+        months), and the bands for adjacent months overlap heavily (2014/01 and
+        2014/02 share the 82.58M-82.60M band). A binary search over daily IDs
+        would assume an ordering the API does not provide, so the daily path is a
+        LINEAR scan over the archives list.
+     c. Scan NEWEST-FIRST and stop at the first hit. Daily games are rare and
+        usually recent, so the scan is short in practice.
+     d. Note a daily game is filed under the month it ENDED, not the month it
         started: game 847505968 has a PGN Date of 2025.08.06 but an end_time of
         2025-08-11 and is filed in the 2025/08 archive. A daily game can therefore
         sit in a month whose other games are all live games with far larger IDs —
         the live-ID range check is meaningless for daily IDs and must not be used
         to prune the scan.
+
+   **The daily scan's cost, measured.** Fetching all 156 months of `hikaru`'s
+   history costs **276 MB** (average 1.77 MB per month). For a casual account
+   (9–12 months) it is ~10–20 MB. Three mitigations, all required:
+
+     - **Cache month payloads in memory**, keyed by the month URL. A second link
+       for the same account reuses everything already fetched — and a live link
+       pasted after a daily scan is instant. This is the single biggest win, and
+       it is why the cache lives in the module, not in a component.
+     - **Scan newest-first**, so the common case (a recent daily game) touches
+       1–3 months.
+     - **Report progress and allow Cancel.** The inline status line shows
+       "Scanning month 34 of 156…" and the Cancel button aborts the scan. A
+       276 MB download the player cannot stop is not acceptable.
+
+   **How deep does the newest-first scan actually go?** Measured against
+   `hikaru`, whose 156-month history spans 2014/01–2026/12 and contains daily
+   games in 18 of those months, the most recent being **2022/07**:
+
+   | Account | Months in history | Most recent daily game | Newest-first scan depth |
+   |---|---|---|---|
+   | `itz_hamzakhan` | 9 | 2025/08 | ~5 month fetches |
+   | `hikaru` | 156 | 2022/07 | ~54 month fetches (~95 MB) |
+
+   So the daily path is cheap for ordinary accounts and genuinely expensive for
+   one with a decade of history — which is exactly why the scan needs progress,
+   a working Cancel, and the cache. It is *not* a path that can promise the
+   ~2 second target of §1.
+
+   **Parallelising the scan does not help.** Measured: 12 concurrent requests for
+   the same 826 KB `hikaru` month completed in 24.1 s — the bottleneck is
+   **bandwidth**, not round-trip latency, so concurrency buys nothing while
+   raising the rate-limit risk. The scan therefore stays serial, and the win
+   comes from caching and early exit, not from parallelism.
 
 3. If gameType === "live":
      Binary search over `archives` (oldest -> newest), maintaining [lo, hi]:
@@ -329,15 +404,26 @@ known, and the fallback if the JSON shape changes.
                Record mid as a candidate and try its neighbours (mid-1, mid+1)
                before continuing the search.
 
+   **What the binary search actually assumes.** Not that live IDs are globally
+   time-ordered — they are not (two interleaved ID series exist; a global
+   `id → time` fit across 5824 `hikaru` games leaves a max residual of **430
+   days**). It assumes only that the **per-month ID ranges are ordered by
+   month**, which is what the month archive itself exposes. That is a much
+   weaker assumption, and it is measured: 1–2 violations out of 9–156 months per
+   account, all caused by long games that straddle a month boundary (a game that
+   *started* in October but *ended* in November appears in November with an
+   October-sized ID). The in-range-but-absent branch scans neighbours to cover
+   exactly that case.
+
 4. Not found after the search -> { ok: false, reason: "not-found" }
 5. Any fetch that throws (other than AbortError) -> { ok: false, reason: "network" }
    Any 429 response                -> { ok: false, reason: "rate-limited" }
    An aborted signal               -> { ok: false, reason: "aborted" }
 ```
 
-> **Note on the daily branch.** If §9.2 lands on "reject daily links in v1", step 2
-> is deleted entirely, `gameType` leaves the `ParsedLink` type, and the resolver
-> has exactly one code path.
+> **Note on the daily branch.** Daily links are supported (§9.2), so this branch
+> stays. If it were ever dropped, step 2 is deleted entirely, `gameType` leaves the
+> `ParsedLink` type, and the resolver has exactly one code path.
 
 **Request policy.** All requests are issued **one at a time** (awaited, never
 `Promise.all`) — Chess.com's guidance is that serial traffic is effectively
@@ -352,22 +438,29 @@ resolve past the 2-second target for no benefit. Instead:
   retry loop) — retrying silently would make the player wait longer for a message
   they can act on.
 - An `AbortSignal` is threaded through every fetch so the Cancel button stops
-  the chain immediately rather than letting orphaned requests finish.
+  the chain immediately rather than letting orphaned requests continue.
 
-> **Call:** the delay is reactive (honour `429`, don't sleep between successes)
-> rather than a fixed inter-request sleep. A fixed sleep is also what would make
-> the unit tests slow, so this keeps the resolver testable without a fake timer.
+The delay policy is therefore **reactive** (honour a `429`, don't sleep between
+successes) rather than a fixed inter-request sleep. A fixed sleep would also make
+the unit tests slow, so this keeps the resolver testable without a fake timer.
 
-**Why binary search rather than a linear scan:** a 156-month account would need 156
-requests to scan linearly (~100 MB of JSON). Binary search needs ~8. The measured
-accuracy is 6/6 games found, including two accounts whose month ranges straddle a
-month boundary.
+**Why binary search rather than a linear scan (live games only):** a 156-month
+account would need 156 requests to scan linearly — **276 MB** of JSON, measured.
+Binary search needs ~8. The measured accuracy is 6/6 games found, including two
+accounts whose month ranges straddle a month boundary.
 
 ### 5.3 The Lichess path
 
 Simpler by a wide margin: the game ID is in the URL and the export endpoint serves the
 PGN directly. **One request, no search, no username needed.** A Lichess link works
 even with no username in it.
+
+**Orientation: left at the default (white at the bottom)** — decided in §9.3. The
+board stays white-at-bottom and the player uses the flip button if they were black.
+`Data.username` is therefore **not** set for Lichess, which means the
+`if (data.username)` branch in `game.tsx:387` is skipped — and because `handlePGN`
+never resets `white`, the board inherits the previous game's orientation. That is
+exactly the stale-orientation bug in §5.5, and the one-line fix there covers it.
 
 ### 5.4 Missing username on a Chess.com link
 
@@ -387,9 +480,8 @@ game appears in *both* players' archives (verified for `itz_hamzakhan` and
 The username is also used for **board orientation**, so it is worth having even when
 the link does not supply it.
 
-> **Note:** if §9.1 lands on "always ask which side you played", the answer typed
-> here is used for the **search** only, and a separate side question is asked after
-> the game loads. The two prompts are independent.
+> **Note:** the answer typed here is used for the **search** and, per §9.1, for the
+> board orientation too.
 
 > **Known limit:** when the `?username=` names an account that has since been
 > renamed or deleted, resolution fails even though the game is public, and the
@@ -429,12 +521,10 @@ username, and the existing code flips the board correctly.
 
 - **Chess.com:** the `?username=` query parameter is exactly this — the account the
   player was browsing as. Use it (lowercased; the PGN's own casing is preserved
-  separately for display by the engine).
+  separately for display by the engine). **Decided in §9.1: trust it.**
 - **Chess.com without `?username=`:** the username the player types in §5.4.
-- **Lichess:** the link's username is the *opponent's* or the *viewer's* depending on
-  how it was copied, so it is **not** used for orientation. The PGN's own
-  `[White]`/`[Black]` headers identify both players; orientation is left at the
-  default (white at bottom) unless the player flips the board manually.
+- **Lichess:** no username is set, so no orientation is inferred. **Decided in
+  §9.3: white-at-bottom.**
 
 > **Stale-orientation bug to be aware of.** `handlePGN` in `game.tsx:348` never
 > resets `white` to `true` before parsing — it only assigns it inside the
@@ -442,13 +532,11 @@ username, and the existing code flips the board correctly.
 > player analyses a game as black and then loads a game **without** a username, the
 > board keeps the previous orientation. This is pre-existing behaviour, not something
 > this feature introduces, but it becomes more reachable once a link can arrive
-> without a username. The builder should decide whether to reset `setWhite(true)` in
-> `handlePGN` when `data.username` is absent (a one-line change in `game.tsx`) or
-> leave it alone and rely on the manual flip button in `boardMenu.tsx`.
+> without a username — and the Lichess path (§5.3) hits it on **every** Lichess game.
 >
-> **Call:** fix it. One line, `game.tsx`, and it removes a class of "why is the
-> board upside down" reports. The Lichess path (§5.3) sets no username, so it
-> inherits this bug directly.
+> **Call:** fix it. One line in `game.tsx`: reset `setWhite(true)` in `handlePGN`
+> when `data.username` is absent, and remove it from the §6 "explicitly unchanged"
+> list. The Lichess path (§5.3) sets no username, so it inherits this bug directly.
 
 > **Open:** whether `?username=` should be trusted for *orientation* at all — it is
 > the **viewer**, which may be the opponent. See §9.
@@ -633,8 +721,7 @@ component tree into the library's import graph, and would make
 | Constant | Title | Detail | When |
 |---|---|---|---|
 | `INVALID_LINK_ERROR` | `Not a game link` | `Paste a Chess.com or Lichess game URL.` | `parseGameLink` returned `null` |
-| `GAME_NOT_FOUND_ERROR` | `Game not found` | `That game isn't in this account's public history. Check the username, or try the other player's username.` | `reason: "not-found"` |
-| `USER_NOT_FOUND_ERROR` | `Account not found` | `No Chess.com account with that username.` | `reason: "user-not-found"` |
+| `GAME_NOT_FOUND_ERROR` | `Game not found` | `That game isn't in this account's public history. Check the username, or try the other player's username.` | `reason: "not-found"` || `USER_NOT_FOUND_ERROR` | `Account not found` | `No Chess.com account with that username.` | `reason: "user-not-found"` |
 | `NETWORK_ERROR` | `Couldn't reach Chess.com` | `Check your internet connection and try again.` | `reason: "network"` |
 | `RATE_LIMITED_ERROR` | `Too many requests` | `Chess.com is rate-limiting us. Wait a moment and try again.` | `reason: "rate-limited"` |
 | `INVALID_PGN_ERROR` | `Couldn't read that game` | `The game data came back in a format we couldn't parse.` | the fetched PGN fails `loadPgn` |
@@ -643,6 +730,13 @@ component tree into the library's import graph, and would make
 (`selectLichessOrg.tsx:110–111` pushes both `GAMES_ERROR` and `API_BLOCKING_ERROR`
 for any failure). The link flow pushes exactly **one** message per failure —
 stacking two toasts for one problem is noise.
+
+**The "not found" copy is account-scoped, not link-scoped.** The message says the
+game "isn't in this account's public history", because that is exactly what was
+checked — the resolver searched one account's archives and did not find it. It
+does **not** claim the game doesn't exist. This matters for the daily path, where
+a miss can also mean the game is older than the account's archive or is still in
+the 12–24 h archive lag.
 
 **Error vs warning.** `API_BLOCKING_ERROR` is used as a *warning*
 (`pushPageWarning`) in the Lichess flow. The link flow follows that convention for
@@ -670,13 +764,20 @@ layout.
 > signal threaded through the resolver, so the in-flight fetch chain stops
 > immediately instead of letting orphaned requests finish.
 
-The resolve takes 1–8 requests, so it can take a second or two. The inline
-indicator must therefore replace the submit button (so the player cannot submit
-twice) and the Cancel button must restore it.
+The resolve takes 1–8 requests for the live path, so it can take a second or two.
+The inline indicator must therefore replace the submit button (so the player
+cannot submit twice) and the Cancel button must restore it.
 
 > **Call:** cancelling returns the player to the form with the pasted link still
 > in the textarea. Losing the pasted link would be the wrong default — the player
 > cancelled the *network wait*, not their input.
+
+**Progress during the daily scan.** The daily path can be a long linear scan
+(§5.2), so the status line reports progress rather than an indeterminate spinner:
+"Scanning month 34 of 156…". The resolver therefore takes an optional
+`onProgress` callback (the `fetcher.ts` in this repo already uses that shape for
+the Chess Wrapped flow). The live path fires it too — "Checking December 2026…" —
+so the player always knows which month is being fetched.
 
 ### 5.10 What the player sees on success
 
@@ -701,7 +802,7 @@ difference is how the game was obtained.
 | `src/app/analyze/page.tsx` | Update the import FAQ (lines 14–16) **and** the feature prose (lines 71–74) to mention pasting a game link. |
 | `src/app/page.tsx` | Optionally: the home-page FAQ (line 53) and feature prose (line 226) mention only "username or paste any PGN" and should mention game links for consistency. |
 | `src/app/privacy-policy/page.tsx` | **No change needed.** Its import paragraph (line 60) already says requests go to "those platforms' public APIs" and that nothing is stored on the servers. A pasted game link discloses exactly the same categories (a username and public game data), fetched directly from the platform by the browser — no new kind of data leaves the device. |
-| `src/components/game/game.tsx` | **One line, recommended:** reset `setWhite(true)` in `handlePGN` when `data.username` is absent, so a game loaded without a username does not inherit the previous game's orientation (§5.5). |
+| `src/components/game/game.tsx` | **One line:** reset `setWhite(true)` in `handlePGN` when `data.username` is absent, so a game loaded without a username does not inherit the previous game's orientation (§5.5, §10). |
 
 **Explicitly unchanged:**
 
@@ -756,10 +857,16 @@ global `fetch` mock and no `jest-dom` matchers.
   `user-not-found` for an unknown account — the two are distinguishable.
 - Resolver returns `network` when a fetch throws, and `rate-limited` on a `429` —
   neither is reported as "not found".
-- Resolver uses the linear newest-first scan for `daily` game IDs.
-- Every Chess.com request goes to an `api.chess.com` host, and every month request
-  uses a URL taken verbatim from the archives list.
+- Resolver uses the linear newest-first scan for `daily` game IDs, and checks the
+  current-games endpoint before scanning.
+- The daily scan **never** prunes on the live-ID range (daily IDs live in a
+  different numeric space) — a test where the target daily ID is numerically
+  *below* every live ID in its month still finds it.
+- The month cache is used: resolving two games in the same month fetches that
+  month **once**.
 - An aborted signal stops the chain.
+- `parseGameLink` returns `gameType: "daily"` for `/game/daily/<id>` URLs and
+  `gameType: "live"` for a bare ID, so the resolver takes the right branch.
 
 **Manual verification (no browser automation in this repo):**
 
@@ -767,14 +874,19 @@ global `fetch` mock and no `jest-dom` matchers.
 - Dev server: paste the real link `https://www.chess.com/game/live/188843389674?username=itz_hamzakhan&move=0`
   → the game `STRONG_notSMART` vs `itz_hamzakhan` loads, board oriented to black
   (the player was black).
-- Paste a Lichess link → loads.
+- Paste a Lichess link → loads, board white-at-bottom.
 - Paste a Chess.com link with no `?username=` → inline username prompt appears;
   entering either player's username loads the game.
 - Paste a malformed URL → "Not a game link."
 - Paste a valid link with a wrong username → "Game not found."
 - Paste an unknown Lichess ID → "Game not found."
+- Paste a **daily** link (`https://www.chess.com/game/daily/847505968?username=itz_hamzakhan`)
+  → loads; the clock reads `0` (§10), which is expected.
+- Paste a **Chess960** daily link → "Couldn't read that game" (§10).
 - Cancel mid-resolve → the request stops, the link stays in the textarea, the
   submit button comes back.
+- Paste two different links for the same account in a row → the second one is
+  instant (the month cache).
 - Confirm no request is made to `www.chess.com` (it would fail in the console) and
   that the DevTools network tab shows only `api.chess.com` and `lichess.org`.
 
@@ -785,69 +897,78 @@ global `fetch` mock and no `jest-dom` matchers.
 | Risk | Likelihood | Mitigation |
 |---|---|---|
 | Chess.com changes the archives API shape | Low | The JSON shape is documented and stable; the bulk `/pgn` endpoint is a fallback. Failures degrade to a "network" message, not a crash. |
-| Chess.com rate-limits the resolver | Low–Medium | All requests serial; bounded request count (≈8 max for a 156-month account); a `429` is surfaced immediately as a warning rather than retried. |
+| Chess.com rate-limits the resolver | Low–Medium | All requests serial; bounded request count (≈8 max for a 156-month account on the live path); a `429` is surfaced immediately as a warning rather than retried. |
 | The month-range heuristic misses a game | Low | Measured 6/6 hits across two accounts and four historical games. The in-range-but-absent branch scans neighbours. A miss surfaces as "Game not found" with a hint to try the other player's username, never as a wrong game. |
+| **The daily scan is slow and heavy for long-history accounts** | **High for accounts with many months** | Worst case measured at 276 MB for `hikaru`'s 156 months; ~95 MB to reach its most recent daily game. Mitigated by newest-first scan, an in-memory month cache, a progress line and a working Cancel button. The common case (a casual account, or a recent daily game) is 1–5 months. |
 | A very recent game is missing from the archives (Chess.com refreshes its archive on a delay) | Medium | This is Chess.com's behaviour, not ours. The error copy says the game may not be in the public history yet. The daily-game path checks the current-games endpoint first, which *does* include in-progress games. |
-| The 747 KB month payload is slow on mobile | Medium | Only candidate months are fetched, never the whole archive. Worst case ≈8 fetches for a 156-month account; typical case ≤5. |
+| The month payload is slow on mobile | Medium | Only candidate months are fetched, never the whole archive. Worst case ≈8 fetches for a 156-month account; typical case ≤5. |
 | The picked username is the wrong one | Low | Both players' accounts contain the game; the error copy tells the player to try the other username. |
-| The board is oriented to the wrong side | Medium — see §9.1 | Depends on the §9.1 decision. The manual flip button (`boardMenu.tsx:23`) is always one click away. |
+| **The board is oriented to the wrong side** | Medium | The link's `?username=` is the *viewer*, which may be the opponent (§9.1). Accepted by decision. The manual flip button (`boardMenu.tsx:23`) is one click away. |
+| **A Chess960 daily game cannot be loaded at all** | Low (5 of 191 sampled daily games had a non-standard start; 1 of those was Chess960) | Accepted, documented in §10. The `loadPgn` validation turns it into a clear message instead of a broken board. |
 
 ---
 
-## 9. Decisions the human partner still has to make
+## 9. Decisions taken
 
-These three are product decisions, not implementation details — a wrong guess
-changes what gets built, so they are the reviewer's call rather than mine.
+These were put to the human partner and answered. They are recorded here so the
+builder knows they are settled, not open.
 
-### 9.1 Should the Chess.com link's `?username=` be trusted for board orientation?
+### 9.1 Board orientation — **trust `?username=`**
 
-The `?username=` in a Chess.com game URL is the **viewer**, which is usually the
-player but is the **opponent** if the link was copied from their profile or from
-a shared message. It is always a *valid* account to search (the game is in both
-players' archives), but it is not always *the player's* account, and
-`Data.username` is the only orientation lever in the codebase.
+The `?username=` in a Chess.com game URL is the *viewer*. It is usually the
+player, but it is the opponent if the link was copied from their profile. It is
+always a *valid* account to search (the game is in both players' archives), and
+it is the only orientation lever in the codebase.
 
-- **(a) Trust it.** Use `?username=` for both the search and the orientation. One
-  paste, one click, no extra prompt. Wrong only when the link came from the
-  opponent's side — and the flip button is right there in the board menu.
-- **(b) Use it for the search only, and always ask "which side did you play?"**
-  after the game loads. Never wrong, but an extra step on every single game.
-- **(c) Use it for the search, orient from it, and additionally ask only when the
-  username matches *neither* PGN header** (a renamed account, or a PGN with
-  generic `Player`/`Opponent` names). Catches the case the existing code cannot
-  handle, but still gets the "link copied from the opponent's profile" case
-  wrong.
+**Decision:** use `?username=` for **both** the search and the board orientation.
+One paste, no extra prompt. The cost when the link came from the opponent's side
+is a wrong-facing board, and the flip button is right there in the board menu
+(`boardMenu.tsx:23`).
 
-In the motivating example the player *is* `itz_hamzakhan`, so `?username=` is
-their own account and (a) is right.
+The motivating link is `…/188843389674?username=itz_hamzakhan&move=0`, where the
+player *is* `itz_hamzakhan` — so this is correct for the case that motivated the
+feature.
 
-### 9.2 Should Chess.com **daily** game links be supported in v1?
+### 9.2 Chess.com **daily** links — **supported**
 
 Daily game IDs live in a separate numeric space that is **not** time-ordered
-(verified: 7 minimum and 6 maximum monotonicity violations across 18 months), so
-the daily path is a **linear** scan, not a binary search — up to 156 serial
-requests for a 156-month account, which cannot meet the "~2 seconds" success
-criterion in §1. The current-games endpoint catches an *unfinished* daily game in
-one request, but a *finished* one needs the scan.
+(verified: 7 minimum and 6 maximum monotonicity violations across 18 months, and
+the bands for adjacent months overlap heavily — e.g. 2014/01 and 2014/02 share the
+`82.58M–82.60M` band). A binary search over daily IDs therefore assumes an
+ordering the API does not provide.
 
-- **(a) Support them**, accepting the slow path for finished daily games.
-- **(b) Reject `/game/daily/` links in v1** with a clear message ("daily games
-  aren't supported yet"), keeping one resolver code path and an honest speed
-  claim.
+**Decision:** support daily links, resolved by a **linear scan of the monthly
+archives** for the matching daily game ID/URL — never a binary search on daily
+IDs. See §5.2 for the scan's cost and the mitigations.
 
-The evidence says daily links are rare (1 daily game among 72 in a casual
-account's archive) and the request that motivated this feature was a **live**
-game.
+> The unofficial `https://www.chess.com/callback/daily/game/<id>` endpoint was
+> suggested as a one-request shortcut. **It was measured and rejected** — it has
+> the same two defects as the live callback endpoint (§4): no `access-control-*`
+> headers under any request shape, so a browser `fetch` cannot read it; and no
+> PGN anywhere in the payload — only `pgnHeaders` (metadata, no movetext) and an
+> opaque `moveList` (e.g. `"lBZJ"`, `"nD0KmC5Qgv!TDKTCdm1L"`). It is Chess.com's
+> internal `tcn` encoding, the same blob the archive API returns alongside a real
+> PGN.
 
-### 9.3 How should Lichess links be oriented?
+### 9.3 Lichess orientation — **leave it white-at-bottom**
 
 A Lichess link carries no username at all (`https://lichess.org/<id>`), and even
 when one is present it is the opponent's or the viewer's, not reliably the
 player's.
 
-- **(a) Leave it at the default** (white at the bottom), with the flip button
-  available. Zero extra clicks in the common case; wrong for half the games.
-- **(b) Ask "which side did you play?"** after the game loads, exactly like the
-  Chess.com variant of §9.1(b).
+**Decision:** leave the board at the default (white at the bottom), with the flip
+button available. No extra prompt on a Lichess game.
 
-If §9.1 lands on (b), this becomes (b) automatically and the question disappears.
+---
+
+## 10. Known limitations
+
+These are properties of the source data and the current engine, not of the
+implementation. They are listed so they are not mistaken for bugs.
+
+| Limitation | Detail | What the player sees |
+|---|---|---|
+| **Chess960 daily games cannot be loaded** | A daily game with `[Variant "Chess960"]` starts from a Shredder-FEN position whose castling rights are `GBgb`. The repo's pinned `chess.js` **rejects** it: `Invalid FEN: castling availability is invalid`. Measured on game `87191830`. | The `loadPgn` validation (§5.7) catches it and shows "Couldn't read that game". The game loads into Chess.com but not into ChessClear. |
+| **Some daily games start mid-game** | 5 of 191 sampled daily games start from a non-initial position (a Chess960 start, or a puzzle position). The archive PGN carries the matching `[SetUp "1"]` + `[FEN]`, and `chess.js` loads those correctly — verified: game `86709136` loads with 37 halfmoves. | These work. Only the Chess960 subset fails. |
+| **Daily games show no clock** | `getTime` (`stockfish.ts:187`) does `Number(headers.TimeControl.split('+')[0])`. A daily game's `TimeControl` is `"1/259200"`, so `Number("1/259200")` is `NaN` and the game time is `0`. | The clock display reads `0` for daily games. Live games are unaffected. |
+| **A very recent game may not be in the archive yet** | Chess.com's own docs note the published archive can lag by 12–24 h. | "Game not found", with copy saying the game may not be in the public history yet. The daily path checks the current-games endpoint first, which *does* include in-progress games. |
