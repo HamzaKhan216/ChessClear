@@ -5,6 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import Lens from '@/components/svg/lens'
 import Star from '@/components/svg/star'
+import { FAQ } from './faq'
 
 const FLOATING_PIECES = ['♟', '♞', '♝', '♜', '♛', '♚']
 
@@ -36,37 +37,6 @@ const FEATURES = [
     href: '/wrapped',
     icon: '♚',
     gradient: 'from-highlightGreat/20 via-highlightGreat/5 to-transparent',
-  },
-]
-
-const FAQ = [
-  {
-    q: 'Is ChessClear completely free?',
-    a: 'Yes — every feature is free, forever. No subscription, no hidden fees, no account required. Just open the app and start playing or analyzing.',
-  },
-  {
-    q: 'How does the game analysis work?',
-    a: 'ChessClear uses Stockfish, the world\'s strongest open-source chess engine. It evaluates every position in your game, classifying each move as Brilliant, Great, Best, Good, Inaccuracy, Mistake, or Blunder — with explanations for each.',
-  },
-  {
-    q: 'Can I analyze games from Chess.com or Lichess?',
-    a: 'Yes. Enter your username from either platform, and your recent games will be imported automatically. You can also paste any PGN directly to analyze a specific game.',
-  },
-  {
-    q: 'Do I need to create an account?',
-    a: 'No account is required. ChessClear works entirely in your browser. Your settings and preferences are saved locally on your device.',
-  },
-  {
-    q: 'What is Chess Wrapped?',
-    a: 'Chess Wrapped is a personalized year-in-review for your chess activity. Connect your Chess.com or Lichess account to see your total games, win rates, favorite openings, best wins, streaks, and more — in a beautifully designed format you can share.',
-  },
-  {
-    q: 'How hard are the puzzles?',
-    a: 'Puzzles range from beginner to grandmaster difficulty. The system tracks your rating and adjusts puzzle difficulty to your level. Puzzle Rush mode adds a time challenge for those who want an extra test.',
-  },
-  {
-    q: 'Can I play against other humans?',
-    a: 'ChessClear focuses on single-player improvement tools: analysis, puzzles, and bots. For live multiplayer games, we recommend Chess.com or Lichess — both integrate directly with our analysis tools.',
   },
 ]
 
@@ -223,7 +193,7 @@ export default function Home() {
               At the heart of ChessClear is its analysis engine, powered by Stockfish — the world&apos;s strongest open-source chess engine. When you analyze a game, Stockfish evaluates every position and classifies each move: Brilliant, Great, Best, Good, Inaccuracy, Mistake, or Blunder. Each annotation comes with a clear explanation so you understand not just what the best move was, but why it was better.
             </p>
             <p>
-              Import games directly from Chess.com or Lichess using your username, or paste any PGN to analyze a specific game. The interactive board lets you replay moves at your own pace, compare your choices against Stockfish&apos;s top recommendations, and explore alternative lines to see how the game could have unfolded differently. The accuracy score for each player gives you a clear snapshot of overall game quality.
+              Import games directly from Chess.com or Lichess using your username or a game link, or paste any PGN to analyze a specific game. The interactive board lets you replay moves at your own pace, compare your choices against Stockfish&apos;s top recommendations, and explore alternative lines to see how the game could have unfolded differently. The accuracy score for each player gives you a clear snapshot of overall game quality.
             </p>
             <h3 className="font-display text-xl font-bold text-foreground pt-2">Tactical Puzzles to Sharpen Your Chess</h3>
             <p>
