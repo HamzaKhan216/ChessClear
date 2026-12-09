@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest"
 import {
   clearGameLinkCache, fetchLichessPgn, fetchChessComArchives,
-  fetchChessComMonth, fetchChessComCurrentGames, type FetchLike,
+  fetchChessComMonth, fetchChessComCurrentGames, resolveChessComGame,
+  type ChessComGame, type FetchLike,
 } from "./gameLinkFetch"
 
 function stub(handler: (url: string) => { status?: number, body?: unknown, text?: string }): FetchLike {
@@ -156,5 +157,120 @@ describe("rate limiting", () => {
   it("throws 'rate-limited' on 429", async () => {
     const mock = stub(() => ({ status: 429 }))
     await expect(fetchChessComArchives("itz_hamzakhan", undefined, mock)).rejects.toThrow("rate-limited")
+  })
+})
+
+const MONTH_URLS = [
+  "https://api.chess.com/pub/player/testuser/games/2026/09",
+  "https://api.chess.com/pub/player/testuser/games/2026/10",
+  "https://api.chess.com/pub/player/testuser/games/2026/11",
+  "https://api.chess.com/pub/player/testuser/games/2026/12",
+]
+const ARCHIVES_URL = "https://api.chess.com/pub/player/testuser/games/archives"
+
+function liveGames(start: number, count = 100): ChessComGame[] {
+  return Array.from({ length: count }, (_, k) => {
+    const id = String(start + k)
+    return { url: `https://www.chess.com/game/live/${id}`, pgn: `[GameID "${id}"]` }
+  })
+}
+
+function searchFixture(options: {
+  archivesStatus?: number
+  archiveThrow?: boolean
+  monthStatus?: number
+  monthThrow?: boolean
+  months?: Record<string, ChessComGame[]>
+} = {}) {
+  const monthCalls: string[] = []
+  const defaults: Record<string, ChessComGame[]> = {}
+  MONTH_URLS.forEach((url, i) => {
+    defaults[url] = liveGames([100, 200, 300, 400][i])
+  })
+  const fetchImpl = stub((url) => {
+    if (url === ARCHIVES_URL) {
+      if (options.archiveThrow) throw new Error("boom")
+      if (options.archivesStatus) return { status: options.archivesStatus }
+      return { body: { archives: MONTH_URLS } }
+    }
+    monthCalls.push(url)
+    if (options.monthThrow) throw new Error("boom")
+    if (options.monthStatus) return { status: options.monthStatus }
+    return { body: { games: options.months?.[url] ?? defaults[url] } }
+  })
+  return { fetchImpl, monthCalls }
+}
+
+describe("resolveChessComGame - live binary search", () => {
+  it("finds a target in the last month without scanning all four", async () => {
+    const { fetchImpl, monthCalls } = searchFixture()
+    const result = await resolveChessComGame("testuser", "450", "live", undefined, undefined, fetchImpl)
+    expect(result).toEqual({ ok: true, pgn: "[GameID \"450\"]" })
+    expect(monthCalls.length).toBeLessThanOrEqual(3)
+  })
+
+  it("finds a target in the first month without scanning all four", async () => {
+    const { fetchImpl, monthCalls } = searchFixture()
+    const result = await resolveChessComGame("testuser", "150", "live", undefined, undefined, fetchImpl)
+    expect(result).toEqual({ ok: true, pgn: "[GameID \"150\"]" })
+    expect(monthCalls.length).toBeLessThanOrEqual(3)
+  })
+
+  it("returns not-found when the id matches no game", async () => {
+    const { fetchImpl } = searchFixture()
+    const result = await resolveChessComGame("testuser", "999", "live", undefined, undefined, fetchImpl)
+    expect(result).toEqual({ ok: false, reason: "not-found" })
+  })
+
+  it("returns user-not-found when the archives request 404s", async () => {
+    const { fetchImpl } = searchFixture({ archivesStatus: 404 })
+    const result = await resolveChessComGame("ghost", "150", "live", undefined, undefined, fetchImpl)
+    expect(result).toEqual({ ok: false, reason: "user-not-found" })
+  })
+
+  it("returns rate-limited on a 429 from any request", async () => {
+    const fromArchives = await resolveChessComGame("testuser", "150", "live", undefined, undefined, searchFixture({ archivesStatus: 429 }).fetchImpl)
+    expect(fromArchives).toEqual({ ok: false, reason: "rate-limited" })
+    const fromMonth = await resolveChessComGame("testuser", "150", "live", undefined, undefined, searchFixture({ monthStatus: 429 }).fetchImpl)
+    expect(fromMonth).toEqual({ ok: false, reason: "rate-limited" })
+  })
+
+  it("returns network on a 403 from any request", async () => {
+    const fromArchives = await resolveChessComGame("testuser", "150", "live", undefined, undefined, searchFixture({ archivesStatus: 403 }).fetchImpl)
+    expect(fromArchives).toEqual({ ok: false, reason: "network" })
+    const fromMonth = await resolveChessComGame("testuser", "150", "live", undefined, undefined, searchFixture({ monthStatus: 403 }).fetchImpl)
+    expect(fromMonth).toEqual({ ok: false, reason: "network" })
+  })
+
+  it("returns network when a request throws", async () => {
+    const fromArchives = await resolveChessComGame("testuser", "150", "live", undefined, undefined, searchFixture({ archiveThrow: true }).fetchImpl)
+    expect(fromArchives).toEqual({ ok: false, reason: "network" })
+    const fromMonth = await resolveChessComGame("testuser", "150", "live", undefined, undefined, searchFixture({ monthThrow: true }).fetchImpl)
+    expect(fromMonth).toEqual({ ok: false, reason: "network" })
+  })
+
+  it("returns aborted when the signal is already aborted", async () => {
+    const controller = new AbortController()
+    controller.abort()
+    const { fetchImpl } = searchFixture()
+    const result = await resolveChessComGame("testuser", "150", "live", controller.signal, undefined, fetchImpl)
+    expect(result).toEqual({ ok: false, reason: "aborted" })
+  })
+
+  it("expands to a neighbour when the range contains the id but the game is absent", async () => {
+    const months: Record<string, ChessComGame[]> = {
+      [MONTH_URLS[1]]: liveGames(200, 49).concat(liveGames(251, 50)),
+      [MONTH_URLS[2]]: liveGames(300).concat([{ url: "https://www.chess.com/game/live/250", pgn: "[GameID \"250\"]" }]),
+    }
+    const { fetchImpl } = searchFixture({ months })
+    const result = await resolveChessComGame("testuser", "250", "live", undefined, undefined, fetchImpl)
+    expect(result).toEqual({ ok: true, pgn: "[GameID \"250\"]" })
+  })
+
+  it("reports progress with the month being checked", async () => {
+    const messages: string[] = []
+    const { fetchImpl } = searchFixture()
+    await resolveChessComGame("testuser", "450", "live", undefined, (m) => messages.push(m), fetchImpl)
+    expect(messages.some((m) => m.includes("December 2026"))).toBe(true)
   })
 })
