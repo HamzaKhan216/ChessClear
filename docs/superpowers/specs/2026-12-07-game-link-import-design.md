@@ -173,9 +173,11 @@ network.
 ```ts
 export type GamePlatform = "chesscom" | "lichess"
 
+export type ChessComGameType = "live" | "daily"
+
 export type ParsedLink =
-    | { platform: "chesscom", gameId: string, gameType: "live" | "daily", username: string | null }
-    | { platform: "lichess", gameId: string, username: string | null }
+    | { platform: "chesscom", gameId: string, gameType: ChessComGameType, username: string | null }
+    | { platform: "lichess", gameId: string }
 
 export function parseGameLink(input: string): ParsedLink | null
 export function isChessComGameId(id: string): boolean
@@ -186,34 +188,46 @@ export function isLichessGameId(id: string): boolean
 > `Platform` type (`'chess.com' | 'lichess'`) with different string values. Two
 > same-named types with different values in one directory is a trap.
 >
-> **One username field is enough.** The orientation comparison in `game.tsx:388`
+> **One username field is enough.** The orientation comparison in `game.tsx`
 > lowercases both sides, so there is no need to carry a raw and a lowercased
 > username separately.
+>
+> **The Lichess variant has no username field at all.** §9.3 decided Lichess games
+> get no orientation, so there is no username to carry.
 
 **`parseGameLink`** accepts a full URL or a bare ID, and is deliberately forgiving:
 
+- The input is trimmed. Empty input returns `null`.
+- A string that contains `://`, or that starts with `chess.com/`, `www.chess.com/`,
+  `lichess.org/`, or `www.lichess.org/`, is treated as a URL (the bare-host forms
+  get `https://` prepended). Anything else is treated as a bare ID.
+- The host is matched case-insensitively with an optional `www.` prefix.
 - Chess.com live: `https://www.chess.com/game/live/<id>` → `gameType: "live"`.
 - Chess.com daily: `https://www.chess.com/game/daily/<id>` → `gameType: "daily"`.
-- The `username` query parameter is read if present; **absence is not an error**,
-  it means "ask later" (§5.4). The username is kept as typed (its original casing
-  is what the player recognises) and lowercased only where a comparison needs it.
-  Chess.com accepts any casing — a mixed-case name gets a `301` to the canonical
-  lowercase URL, and that redirect carries `ACAO: *` so the browser follows it
-  fine.
+- A Chess.com game ID is **8–13 digits**. Anything else under `/game/` returns
+  `null`.
+- The `username` query parameter is read if present and kept **exactly as typed**
+  (no case transformation): Chess.com accepts any casing — a mixed-case name gets
+  a `301` to the canonical lowercase URL, and that redirect carries `ACAO: *` so
+  the browser follows it fine — and the orientation comparison in `game.tsx`
+  lowercases both sides anyway. **Absence is not an error**: it means "ask later"
+  (§5.4).
 - Any other query parameter (`move=0`, `ply=12`, `token=…`) is ignored.
-- `www.` prefix optional; trailing slashes and fragments tolerated.
-- Lichess: `https://lichess.org/<id>`, with optional `/white` or `/black` suffix and
-  optional `?ply=` query. The game ID is 8–12 alphanumeric characters, case-sensitive.
-  (A 202-game sample across five accounts produced only 8-character IDs; longer IDs
-  exist for imported games. The endpoint itself is the authority — a well-formed but
-  unknown ID returns `404`, which is a normal "not found", not a parse failure.)
-- A bare token of 8+ digits is a Chess.com game ID, treated as `"live"`. A bare token
-  of 8–12 alphanumeric characters containing at least one letter is a Lichess game
-  ID. A bare all-digit token cannot be a Lichess ID in practice (Lichess IDs are
-  base62 and a sampled 202-game corpus was all 8 chars), so the all-digit case is
-  unambiguous. A bare Chess.com ID has no `/live/` or `/daily/` in it, so it is
-  resolved on the live path; the daily path is reachable only from a real
-  `/game/daily/<id>` URL.
+- Trailing slashes and fragments are tolerated.
+- Lichess: `https://lichess.org/<id>`, with optional `/white` or `/black` suffix
+  and optional `?ply=` query. The game ID is **8–12 alphanumeric characters**,
+  case-sensitive. (A 202-game sample across five accounts produced only
+  8-character IDs; longer IDs exist for imported games. The endpoint itself is
+  the authority — a well-formed but unknown ID returns `404`, which is a normal
+  "not found", not a parse failure.) A Lichess link carries **no username**:
+  §9.3 decided Lichess games get no orientation, so there is nothing to read.
+- A bare token of 8+ digits is a Chess.com game ID, treated as `"live"`. A bare
+  token of 8–12 alphanumeric characters containing at least one letter is a
+  Lichess game ID. A bare all-digit token cannot be a Lichess ID in practice
+  (Lichess IDs are base62 and a sampled 202-game corpus was all 8 chars), so the
+  all-digit case is unambiguous. A bare Chess.com ID has no `/live/` or `/daily/`
+  in it, so it is resolved on the live path; the daily path is reachable only from
+  a real `/game/daily/<id>` URL.
 - Anything else returns `null` → the UI shows "That doesn't look like a game link."
 
 ### 5.2 New module: `src/lib/gameLinkFetch.ts`
@@ -239,6 +253,28 @@ export async function resolveChessComGame(username: string, gameId: string, game
 Every one of these takes an optional `fetchImpl` (defaulting to the global
 `fetch`) as its last argument, so the tests can inject a stub without touching
 globals.
+
+**How Chess.com signals "no such account".** A `404` from any of the three
+player endpoints (`/games`, `/games/archives`, `/games/<YYYY>/<MM>`) carries a
+JSON body: `{"code":0,"message":"User \"<name>\" not found."}`. So the
+`404` → "account not found" mapping is reliable, not a guess. The archives
+endpoint is what distinguishes it, so the resolver checks the **archives**
+request for a `404` (and an empty archive list) to decide `user-not-found`.
+
+**Mixed-case usernames redirect rather than fail.** `…/pub/player/ITZ_HamzaKhan/…`
+answers `301 Moved Permanently` with `Location: …/itz_hamzakhan/…` — and the
+`301` itself carries `Access-Control-Allow-Origin: *`, so the browser follows it
+cross-origin without a CORS failure. The redirect target is the canonical
+lowercase URL. (An earlier note in this document said a mixed-case name got a
+`404`; that was wrong and is corrected here.)
+
+**A `403` from Chess.com is a Cloudflare challenge, not a rate limit.**
+Observed once: `api.chess.com` returned a `403` with an HTML "Just a moment…"
+interstitial instead of JSON. A real browser request is not fingerprinted the
+way a Node `fetch` is, so this is a probe artefact rather than a browser
+failure — but the resolver must not mistake it for "no games found". Treat a
+`403` as `network` (a transient failure the player can retry), **not** as
+`not-found`.
 
 **Month payload cache.** `gameLinkFetch.ts` owns a module-level
 `Map<string, ChessComGame[]>` keyed by the month URL. `fetchChessComMonth` checks
@@ -458,7 +494,7 @@ even with no username in it.
 **Orientation: left at the default (white at the bottom)** — decided in §9.3. The
 board stays white-at-bottom and the player uses the flip button if they were black.
 `Data.username` is therefore **not** set for Lichess, which means the
-`if (data.username)` branch in `game.tsx:387` is skipped — and because `handlePGN`
+`if (data.username)` branch in `game.tsx` is skipped — and because `handlePGN`
 never resets `white`, the board inherits the previous game's orientation. That is
 exactly the stale-orientation bug in §5.5, and the one-line fix there covers it.
 
@@ -492,7 +528,7 @@ the link does not supply it.
 ### 5.5 Perspective: which side is the player on?
 
 The analyzer already supports this. `Data.username` is read in
-`src/components/game/game.tsx:387`:
+`src/components/game/game.tsx`, inside `handlePGN`:
 
 ```ts
 if (data.username) {
@@ -520,15 +556,17 @@ So the feature must populate `Data.username` with the player's own Chess.com/Lic
 username, and the existing code flips the board correctly.
 
 - **Chess.com:** the `?username=` query parameter is exactly this — the account the
-  player was browsing as. Use it (lowercased; the PGN's own casing is preserved
-  separately for display by the engine). **Decided in §9.1: trust it.**
+  player was browsing as. Use it **as typed** (no case transformation; the
+  comparison in `game.tsx` is case-insensitive on both sides, and Chess.com
+  accepts any casing via a `301`). **Decided in §9.1: trust it.**
 - **Chess.com without `?username=`:** the username the player types in §5.4.
 - **Lichess:** no username is set, so no orientation is inferred. **Decided in
   §9.3: white-at-bottom.**
 
-> **Stale-orientation bug to be aware of.** `handlePGN` in `game.tsx:348` never
+> **Stale-orientation bug to be aware of.** `handlePGN` in `game.tsx` never
 > resets `white` to `true` before parsing — it only assigns it inside the
-> `if (data.username)` branch. The FEN path does reset it (`game.tsx:451`). So if a
+> `if (data.username)` branch. The FEN path does reset it (`handleFEN` calls
+> `setWhite(true)`). So if a
 > player analyses a game as black and then loads a game **without** a username, the
 > board keeps the previous orientation. This is pre-existing behaviour, not something
 > this feature introduces, but it becomes more reachable once a link can arrive
@@ -538,8 +576,8 @@ username, and the existing code flips the board correctly.
 > when `data.username` is absent, and remove it from the §6 "explicitly unchanged"
 > list. The Lichess path (§5.3) sets no username, so it inherits this bug directly.
 
-> **Open:** whether `?username=` should be trusted for *orientation* at all — it is
-> the **viewer**, which may be the opponent. See §9.
+> **Decided (§9.1):** `?username=` **is** trusted for orientation. It is the
+> viewer, which may be the opponent; the flip button is one click away.
 
 ### 5.6 UI: a new entry in the existing format picker
 
@@ -808,7 +846,7 @@ difference is how the game was obtained.
 
 - `src/context/analyze.tsx` — the `Data` shape (`{format, string, username?}`)
   already carries `username`, and `setData` already triggers `handlePGN` via the
-  `useEffect` on `data` (`game.tsx:529–539`).
+  `useEffect` on `data` in `game.tsx`.
 - `src/components/menu/menu.tsx` — no change required. The `Form` component is
   rendered unconditionally for the `analyze` tab and owns the format picker; the
   link flow never needs the `selectGame` tab, and the loading state is inline
