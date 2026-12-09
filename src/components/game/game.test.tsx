@@ -650,7 +650,9 @@ describe("Game active path state", () => {
         const baselineNodes = Object.keys(api.ctx!.variationTree.nodes)
         const baselineActive = api.ctx!.activeNodeId
 
-        act(() => boardProps().analyzeMove(START_FEN, { from: "e2", to: "e4" }, false, [], true))
+        await act(async () => {
+            boardProps().analyzeMove(START_FEN, { from: "e2", to: "e4" }, false, [], true)
+        })
 
         await act(async () => {
             rejectAnalysis(new EngineJobError("worker-error", "boom"))
@@ -658,5 +660,66 @@ describe("Game active path state", () => {
 
         expect(Object.keys(api.ctx!.variationTree.nodes)).toEqual(baselineNodes)
         expect(api.ctx!.activeNodeId).toBe(baselineActive)
+    })
+
+    describe("bot move append", () => {
+        const START: move = { fen: START_FEN, color: "w", previousStaticEvals: [["cp", "15"]] }
+        const ANALYZED_E4: move = {
+            fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+            movement: [{ row: 6, col: 4 }, { row: 4, col: 4 }],
+            color: "b",
+            san: "e4",
+            bestMoveSan: "e5",
+            previousStaticEvals: [["cp", "10"], ["cp", "15"]],
+        }
+
+        function renderBotGame() {
+            const api: { ctx: React.ContextType<typeof AnalyzeContext> | null } = { ctx: null }
+
+            function Harness() {
+                api.ctx = useContext(AnalyzeContext)
+                return null
+            }
+
+            render(
+                <AnalyzeContextProvider initialPageState="playBots">
+                    <Harness />
+                    <ErrorsContext.Provider value={{ errors: [[], setErrors] }}>
+                        <Game />
+                    </ErrorsContext.Provider>
+                </AnalyzeContextProvider>
+            )
+
+            return api
+        }
+
+        it("appends an analyzed bot move to the game and the original tree together", async () => {
+            engineHook.status = "ready"
+            let resolveAnalysis!: (value: move) => void
+            engineMocks.parseMove.mockReturnValue(new Promise(resolve => {
+                resolveAnalysis = resolve as typeof resolveAnalysis
+            }))
+
+            const api = renderBotGame()
+
+            act(() => api.ctx!.game[1]([START]))
+
+            await act(async () => {
+                boardProps().analyzeMove(START_FEN, { from: "e2", to: "e4" }, false, [], true)
+            })
+
+            await act(async () => {
+                resolveAnalysis(ANALYZED_E4)
+            })
+
+            expect(api.ctx!.game[0]).toHaveLength(2)
+            expect(api.ctx!.game[0][1]).toMatchObject(ANALYZED_E4)
+            expect(Object.keys(api.ctx!.variationTree.nodes)).toEqual(["original-0", "original-1", "original-2"])
+            expect(api.ctx!.activeNodeId).toBe("original-2")
+            expect(api.ctx!.moveNumber[0]).toBe(1)
+            expect(api.ctx!.activeMoves).toHaveLength(2)
+            expect(api.ctx!.activeMoves[0]).toEqual(START)
+            expect(api.ctx!.activeMoves[1]).toMatchObject(ANALYZED_E4)
+        })
     })
 })

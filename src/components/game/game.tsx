@@ -119,6 +119,7 @@ export default function Game() {
     const activeNodeId = analyzeContext.activeNodeId
     const updateNodeArrows = analyzeContext.updateNodeArrows
     const addVariationChild = analyzeContext.addVariationChild
+    const appendOriginalMove = analyzeContext.appendOriginalMove
 
     const setErrors = errorsContext.errors[1]
 
@@ -403,6 +404,8 @@ export default function Game() {
             if (data.username) {
                 const userIsBlack = data.username.toLowerCase() === metadata.players[1].name.toLowerCase()
                 setWhite(!userIsBlack)
+            } else {
+                setWhite(true)
             }
             setGame(moves)
             setResult(metadata.result)
@@ -694,16 +697,7 @@ export default function Game() {
 
             setAnimation(false)
             if (pageState === 'playBots') {
-                setGame(prev => {
-                    const existing = prev[moveNumber + 1] || {}
-                    const merged = { ...existing, ...move }
-                    const newGame = [...prev]
-                    newGame[moveNumber + 1] = merged as move
-                    return newGame
-                })
-                setArrows(prev => ({ ...prev, [moveNumber + 1]: [] }))
-                setMoveNumber(prev => prev + 1)
-                setCustomLine({ moveNumber: -1, moves: [], arrows: {} })
+                appendOriginalMove(move)
             } else {
                 addVariationChild(activeNodeId, move, "user")
             }
