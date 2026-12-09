@@ -134,7 +134,23 @@ export async function resolveChessComGame(
     const doFetch = fetchImpl ?? (globalThis.fetch as unknown as FetchLike)
     try {
         if (signal?.aborted) throw abortError()
-        if (gameType === "daily") return { ok: false, reason: "not-found" }
+        if (gameType === "daily") {
+            const currentGames = await fetchChessComCurrentGames(username, signal, doFetch)
+            const current = currentGames.find((game) => urlHasGame(game.url, "daily", gameId))
+            if (current) return { ok: true, pgn: current.pgn }
+
+            const archives = await fetchChessComArchives(username, signal, doFetch)
+            if (archives.length === 0) return { ok: false, reason: "user-not-found" }
+
+            for (let i = archives.length - 1; i >= 0; i--) {
+                if (signal?.aborted) throw abortError()
+                onProgress?.(`Scanning month ${archives.length - i} of ${archives.length}…`)
+                const games = await fetchChessComMonth(archives[i], signal, doFetch)
+                const found = games.find((game) => urlHasGame(game.url, "daily", gameId))
+                if (found) return { ok: true, pgn: found.pgn }
+            }
+            return { ok: false, reason: "not-found" }
+        }
 
         const archives = await fetchChessComArchives(username, signal, doFetch)
         if (archives.length === 0) return { ok: false, reason: "user-not-found" }

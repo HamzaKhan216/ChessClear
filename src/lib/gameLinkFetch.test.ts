@@ -274,3 +274,70 @@ describe("resolveChessComGame - live binary search", () => {
     expect(messages.some((m) => m.includes("December 2026"))).toBe(true)
   })
 })
+
+const CURRENT_GAMES_URL = "https://api.chess.com/pub/player/testuser/games"
+
+function dailyGame(id: string): ChessComGame {
+  return { url: `https://www.chess.com/game/daily/${id}`, pgn: `[GameID "${id}"]` }
+}
+
+function dailyFixture(options: {
+  months?: Record<string, ChessComGame[]>
+  currentGames?: ChessComGame[]
+} = {}) {
+  const monthCalls: string[] = []
+  const fetchImpl = stub((url) => {
+    if (url === ARCHIVES_URL) return { body: { archives: MONTH_URLS } }
+    if (url === CURRENT_GAMES_URL) return { body: { games: options.currentGames ?? [] } }
+    monthCalls.push(url)
+    return { body: { games: options.months?.[url] ?? liveGames(100) } }
+  })
+  return { fetchImpl, monthCalls }
+}
+
+describe("resolveChessComGame - daily newest-first scan", () => {
+  it("finds a daily game in the newest month after one month fetch", async () => {
+    const months = { [MONTH_URLS[3]]: liveGames(400).concat(dailyGame("847505968")) }
+    const { fetchImpl, monthCalls } = dailyFixture({ months })
+    const result = await resolveChessComGame("testuser", "847505968", "daily", undefined, undefined, fetchImpl)
+    expect(result).toEqual({ ok: true, pgn: "[GameID \"847505968\"]" })
+    expect(monthCalls).toHaveLength(1)
+  })
+
+  it("finds a daily game in the oldest month, scanning newest first", async () => {
+    const months = { [MONTH_URLS[0]]: liveGames(100).concat(dailyGame("500")) }
+    const { fetchImpl, monthCalls } = dailyFixture({ months })
+    const result = await resolveChessComGame("testuser", "500", "daily", undefined, undefined, fetchImpl)
+    expect(result).toEqual({ ok: true, pgn: "[GameID \"500\"]" })
+    expect(monthCalls).toEqual([...MONTH_URLS].reverse())
+  })
+
+  it("finds an in-progress daily game from current games without fetching a month", async () => {
+    const { fetchImpl, monthCalls } = dailyFixture({ currentGames: [dailyGame("1081099342")] })
+    const result = await resolveChessComGame("testuser", "1081099342", "daily", undefined, undefined, fetchImpl)
+    expect(result).toEqual({ ok: true, pgn: "[GameID \"1081099342\"]" })
+    expect(monthCalls).toHaveLength(0)
+  })
+
+  it("returns not-found when the daily id matches nothing", async () => {
+    const { fetchImpl } = dailyFixture()
+    const result = await resolveChessComGame("testuser", "123", "daily", undefined, undefined, fetchImpl)
+    expect(result).toEqual({ ok: false, reason: "not-found" })
+  })
+
+  it("never prunes on the live-ID range", async () => {
+    const months = {
+      [MONTH_URLS[2]]: liveGames(900000000000, 5).concat(dailyGame("847505968")),
+    }
+    const { fetchImpl } = dailyFixture({ months })
+    const result = await resolveChessComGame("testuser", "847505968", "daily", undefined, undefined, fetchImpl)
+    expect(result).toEqual({ ok: true, pgn: "[GameID \"847505968\"]" })
+  })
+
+  it("reports progress with the scan position", async () => {
+    const messages: string[] = []
+    const { fetchImpl } = dailyFixture()
+    await resolveChessComGame("testuser", "123", "daily", undefined, (m) => messages.push(m), fetchImpl)
+    expect(messages.some((m) => /Scanning month \d+ of \d+/.test(m))).toBe(true)
+  })
+})
