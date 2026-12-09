@@ -137,6 +137,29 @@ function renderMovesWithProvider() {
     return api
 }
 
+describe("Moves during PGN loading", () => {
+    it("shows the moves that have streamed in so far", () => {
+        const api = renderMovesWithProvider()
+
+        act(() => api.ctx!.game[1](moves))
+        act(() => api.ctx!.pageState[1]("loading"))
+
+        expect(screen.getByText("e4")).toBeTruthy()
+        expect(screen.getByText("e5")).toBeTruthy()
+    })
+
+    it("shows the whole game when the loaded game sits at its first position", () => {
+        const api = renderMovesWithProvider()
+
+        act(() => api.ctx!.game[1](moves))
+        act(() => api.ctx!.syncOriginalTree(3))
+        act(() => api.ctx!.selectNode("original-1"))
+
+        expect(screen.getByText("e4")).toBeTruthy()
+        expect(screen.getByText("e5")).toBeTruthy()
+    })
+})
+
 describe("Moves active-path selection", () => {
     it("selects the node that produced a clicked move without rejoining the original line", () => {
         const api = renderMovesWithProvider()

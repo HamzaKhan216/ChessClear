@@ -49,14 +49,18 @@ export default function Moves(props: { activePath: VariationNode[], activeMoves:
     const analyzeContext = useContext(AnalyzeContext)
     const [pageState] = analyzeContext.pageState
     const [progress] = analyzeContext.progress
+    const [game] = analyzeContext.game
 
     const componentRef = useRef<HTMLDivElement>(null)
     const commentsRef = useRef<HTMLDivElement>(null)
     const moveListRef = useRef<HTMLUListElement>(null)
     const gameChartRef = useRef<HTMLDivElement>(null)
 
-    const firstMoveBlack = activeMoves[1]?.color === WHITE
-    const selectedIndex = activePath.findIndex(node => node.id === activeNodeId) - 1
+    const loading = pageState === 'loading'
+    const showingWholeGame = loading || activeMoves.length <= 1
+    const visibleMoves = showingWholeGame ? game : activeMoves
+    const firstMoveBlack = visibleMoves[1]?.color === WHITE
+    const selectedIndex = loading ? 0 : activePath.findIndex(node => node.id === activeNodeId) - 1
 
     function selectPathIndex(index: number) {
         const node = activePath[index + 1]
@@ -68,7 +72,7 @@ export default function Moves(props: { activePath: VariationNode[], activeMoves:
     }
 
     function getTurns() {
-        const realMoves = activeMoves.slice(1)
+        const realMoves = visibleMoves.slice(1)
 
         const turns: [number, string | undefined, string | undefined][] = []
         let i = 0
@@ -131,10 +135,10 @@ export default function Moves(props: { activePath: VariationNode[], activeMoves:
         selectNode(node.id)
     }
 
-    const lastBookMove = getLastBookMove(activeMoves)
+    const lastBookMove = getLastBookMove(visibleMoves)
 
-    const previousMove = activeMoves[selectedIndex - 1]
-    const move = activeMoves[selectedIndex]
+    const previousMove = visibleMoves[selectedIndex - 1]
+    const move = visibleMoves[selectedIndex]
 
     return (
         <div ref={componentRef} className="flex flex-col gap-3 items-center h-full">
@@ -184,10 +188,10 @@ export default function Moves(props: { activePath: VariationNode[], activeMoves:
 
                                 const isSelected = selectedIndex === currentMoveNumber
 
-                                const rating = activeMoves[currentMoveNumber].moveRating
+                                const rating = visibleMoves[currentMoveNumber].moveRating
 
-                                const prevRating = activeMoves[currentMoveNumber - 1]?.moveRating
-                                const nextRating = activeMoves[currentMoveNumber + 1]?.moveRating
+                                const prevRating = visibleMoves[currentMoveNumber - 1]?.moveRating
+                                const nextRating = visibleMoves[currentMoveNumber + 1]?.moveRating
 
                                 const shownRating = getRating(currentMoveNumber, rating, prevRating, nextRating, lastBookMove)
 
@@ -205,7 +209,7 @@ export default function Moves(props: { activePath: VariationNode[], activeMoves:
                 ))}
             </ul>
             <div ref={gameChartRef} className="shrink-0 w-full flex justify-center pb-2">
-                <GameChart container={container} moves={activeMoves} moveNumber={selectedIndex} setMoveNumber={selectPathIndex} setAnimation={setAnimation} setForward={setForward} />
+                <GameChart container={container} moves={visibleMoves} moveNumber={selectedIndex} setMoveNumber={selectPathIndex} setAnimation={setAnimation} setForward={setForward} />
             </div>
         </div>
     )
