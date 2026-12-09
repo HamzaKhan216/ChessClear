@@ -44,7 +44,7 @@ const SHORTCUTS: Record<string, Exclude<GameShortcut, null>> = {
     " ": "togglePlay",
 }
 
-export function resolveGameShortcut(event: GameShortcutEvent, insideGameRegion: boolean): GameShortcut {
+export function resolveGameShortcut(event: GameShortcutEvent): GameShortcut {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return null
     if (event.key === "Tab") return null
 
@@ -52,8 +52,6 @@ export function resolveGameShortcut(event: GameShortcutEvent, insideGameRegion: 
     if (INTERACTIVE_TAGS.has(target.tagName.toUpperCase())) return null
     if (target.isContentEditable) return null
     if (target.role && INTERACTIVE_ROLES.has(target.role)) return null
-
-    if (!insideGameRegion) return null
 
     return SHORTCUTS[event.key] ?? null
 }
