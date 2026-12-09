@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import type { ComponentProps, ContextType } from "react"
+import { StrictMode, type ComponentProps, type ContextType } from "react"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { ConfigContext } from "@/context/config"
@@ -65,11 +65,12 @@ class FakeResizeObserver {
     disconnect() { }
 }
 
-function renderSummary(overrides: Partial<ComponentProps<typeof Summary>> = {}) {
+function renderSummary(overrides: Partial<ComponentProps<typeof Summary>> = {}, options: { strict?: boolean } = {}) {
     const setTab = vi.fn()
     const setGame = vi.fn()
     const replaceNodeMove = vi.fn()
     const selectPathIndex = vi.fn()
+    const selectNode = vi.fn()
 
     const configValue = {
         groqApiKey: ["test-key", vi.fn()],
@@ -84,6 +85,7 @@ function renderSummary(overrides: Partial<ComponentProps<typeof Summary>> = {}) 
         tab: ["analyze", setTab],
         replaceNodeMove,
         selectPathIndex,
+        selectNode,
     } as unknown as ContextType<typeof AnalyzeContext>
 
     const props: ComponentProps<typeof Summary> = {
@@ -98,7 +100,7 @@ function renderSummary(overrides: Partial<ComponentProps<typeof Summary>> = {}) 
         ...overrides,
     }
 
-    const utils = render(
+    const tree = (
         <ConfigContext.Provider value={configValue}>
             <AnalyzeContext.Provider value={analyzeValue}>
                 <Summary {...props} />
@@ -106,7 +108,9 @@ function renderSummary(overrides: Partial<ComponentProps<typeof Summary>> = {}) 
         </ConfigContext.Provider>
     )
 
-    return { ...utils, setTab, setGame, replaceNodeMove, selectPathIndex }
+    const utils = render(options.strict ? <StrictMode>{tree}</StrictMode> : tree)
+
+    return { ...utils, setTab, setGame, replaceNodeMove, selectPathIndex, selectNode }
 }
 
 function startReview() {
@@ -195,6 +199,15 @@ describe("Summary AI review", () => {
 
         expect(signal.aborted).toBe(true)
     })
+
+    it("starts a review after the strict-mode effect cycle disposes its first controller", () => {
+        aiMocks.getAIExplanations.mockReturnValue(new Promise(() => { }))
+
+        renderSummary({}, { strict: true })
+        startReview()
+
+        expect(aiMocks.getAIExplanations).toHaveBeenCalledTimes(1)
+    })
 })
 
 describe("Summary active path", () => {
@@ -208,6 +221,22 @@ describe("Summary active path", () => {
         act(() => (chartMock.props?.setMoveNumber as (moveNumber: number) => void)(1))
 
         expect(selectPathIndex).toHaveBeenCalledWith(2)
+    })
+
+    it("shows the whole game on the chart when the path sits at the first position", () => {
+        const { selectNode, selectPathIndex } = renderSummary({
+            activePath: [ROOT, ORIGINAL_1],
+            activeMoves: [ORIGINAL[0]],
+            activeNodeId: "original-1",
+        })
+
+        expect(chartMock.props?.moves).toEqual(ORIGINAL)
+        expect(chartMock.props?.moveNumber).toBe(0)
+
+        act(() => (chartMock.props?.setMoveNumber as (moveNumber: number) => void)(1))
+
+        expect(selectNode).toHaveBeenCalledWith("original-2")
+        expect(selectPathIndex).not.toHaveBeenCalled()
     })
 
     it("reviews the whole game when the active path sits at the first position", () => {

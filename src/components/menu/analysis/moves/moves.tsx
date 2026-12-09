@@ -56,11 +56,10 @@ export default function Moves(props: { activePath: VariationNode[], activeMoves:
     const moveListRef = useRef<HTMLUListElement>(null)
     const gameChartRef = useRef<HTMLDivElement>(null)
 
-    const loading = pageState === 'loading'
-    const showingWholeGame = loading || activeMoves.length <= 1
+    const showingWholeGame = pageState === 'loading' || activeMoves.length <= 1
     const visibleMoves = showingWholeGame ? game : activeMoves
     const firstMoveBlack = visibleMoves[1]?.color === WHITE
-    const selectedIndex = loading ? 0 : activePath.findIndex(node => node.id === activeNodeId) - 1
+    const selectedIndex = pageState === 'loading' ? 0 : activePath.findIndex(node => node.id === activeNodeId) - 1
 
     function selectPathIndex(index: number) {
         const node = activePath[index + 1]
@@ -118,6 +117,11 @@ export default function Moves(props: { activePath: VariationNode[], activeMoves:
 
     function handleMoveClick(number: number) {
         if (pageState === 'loading') return
+
+        if (showingWholeGame) {
+            selectNode(`original-${number + 1}`)
+            return
+        }
 
         const node = activePath[number + 1]
         if (!node) return
@@ -209,7 +213,7 @@ export default function Moves(props: { activePath: VariationNode[], activeMoves:
                 ))}
             </ul>
             <div ref={gameChartRef} className="shrink-0 w-full flex justify-center pb-2">
-                <GameChart container={container} moves={visibleMoves} moveNumber={selectedIndex} setMoveNumber={selectPathIndex} setAnimation={setAnimation} setForward={setForward} />
+                <GameChart container={container} moves={visibleMoves} moveNumber={selectedIndex} setMoveNumber={showingWholeGame ? (index => selectNode(`original-${index + 1}`)) : selectPathIndex} setAnimation={setAnimation} setForward={setForward} />
             </div>
         </div>
     )

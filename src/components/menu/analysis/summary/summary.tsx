@@ -22,6 +22,8 @@ export default function Summary(props: { moves: move[], activePath: VariationNod
     const { moves, activePath, activeMoves, activeNodeId, container, players, setAnimation, setForward } = props
 
     const selectedIndex = activePath.findIndex(node => node.id === activeNodeId) - 1
+    const showingWholeGame = activeMoves.length <= 1
+    const displayedMoves = showingWholeGame ? moves : activeMoves
 
     const [reducedSummary, setReducedSummary] = useState(false)
     const [showPerspectiveModal, setShowPerspectiveModal] = useState(false)
@@ -38,7 +40,7 @@ export default function Summary(props: { moves: move[], activePath: VariationNod
         aiMode: [aiMode, setAiMode],
         aiModel: [aiModel]
     } = useContext(ConfigContext);
-    const { game: [, setGame], tab: [, setTab], replaceNodeMove, selectPathIndex } = useContext(AnalyzeContext);
+    const { game: [, setGame], tab: [, setTab], replaceNodeMove, selectPathIndex, selectNode } = useContext(AnalyzeContext);
 
     const controllerRef = useRef<ReturnType<typeof createAIReviewController> | null>(null)
     const activeRequestIdRef = useRef<number | null>(null)
@@ -52,15 +54,11 @@ export default function Summary(props: { moves: move[], activePath: VariationNod
         setShowPerspectiveModal(false)
         const ctrl = controllerRef.current
         if (!ctrl) return
-
         const apiKey = provider === "groq" ? groqKey : geminiKey;
         if (!apiKey) {
             alert(`Please set your ${provider === "groq" ? "Groq" : "Gemini"} API Key in Settings first!`);
             return;
         }
-
-        const showingWholeGame = activeMoves.length <= 1
-        const reviewMoves = showingWholeGame ? moves : activeMoves
 
         const targets = showingWholeGame
             ? moves.flatMap((nodeMove, moveIndex) => {
@@ -89,7 +87,7 @@ export default function Summary(props: { moves: move[], activePath: VariationNod
                 rating: nodeMove.moveRating || '',
                 evalBefore: nodeMove.previousStaticEvals?.[1]?.[1] || '0',
                 evalAfter: nodeMove.previousStaticEvals?.[0]?.[1] || '0',
-                bestMove: reviewMoves[requestKey - 2]?.bestMoveSan,
+                bestMove: displayedMoves[requestKey - 2]?.bestMoveSan,
                 fen: nodeMove.fen,
                 playedBy: isUser ? "User" : "Opponent",
                 capturedPiece: nodeMove.capture ? CAPTURED_PIECES[nodeMove.capture.toLowerCase()] : undefined
@@ -153,7 +151,7 @@ export default function Summary(props: { moves: move[], activePath: VariationNod
                 ctrl.fail(request.id, error)
             }
         }
-    }, [activePath, activeMoves, moves, provider, groqKey, geminiKey, aiMode, aiModel, setGame, replaceNodeMove, setTab])
+    }, [activePath, activeMoves, showingWholeGame, displayedMoves, provider, groqKey, geminiKey, aiMode, aiModel, setGame, replaceNodeMove, setTab])
 
     const handleCancel = useCallback(() => {
         const ctrl = controllerRef.current
@@ -165,7 +163,10 @@ export default function Summary(props: { moves: move[], activePath: VariationNod
 
     useEffect(() => {
         const ctrl = controllerRef.current
-        return () => ctrl?.dispose()
+        return () => {
+            ctrl?.dispose()
+            controllerRef.current = null
+        }
     }, [])
 
     useEffect(() => {
@@ -184,7 +185,7 @@ export default function Summary(props: { moves: move[], activePath: VariationNod
 
     return (
         <div ref={componentRef} className="flex flex-col gap-3 items-center">
-            <GameChart setMoveNumber={index => selectPathIndex(index + 1)} moves={activeMoves} container={container} moveNumber={selectedIndex} setAnimation={setAnimation} setForward={setForward} />
+            <GameChart setMoveNumber={showingWholeGame ? (index => selectNode(`original-${index + 1}`)) : (index => selectPathIndex(index + 1))} moves={displayedMoves} container={container} moveNumber={selectedIndex} setAnimation={setAnimation} setForward={setForward} />
             <PlayersAccuracy reducedSummary={reducedSummary} setAccuracyPhases={setAccuracyPhases} accuracy={[accuracy, setAccuracy]} players={players} moves={moves} />
             <hr className="border-neutral-600 w-[85%]" />
             <RatingCount moves={moves} />

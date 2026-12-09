@@ -158,6 +158,18 @@ describe("Moves during PGN loading", () => {
         expect(screen.getByText("e4")).toBeTruthy()
         expect(screen.getByText("e5")).toBeTruthy()
     })
+
+    it("navigates to the clicked original move while the whole game is shown", () => {
+        const api = renderMovesWithProvider()
+
+        act(() => api.ctx!.game[1](moves))
+        act(() => api.ctx!.syncOriginalTree(3))
+        act(() => api.ctx!.selectNode("original-1"))
+
+        act(() => { fireEvent.click(screen.getByText("e5")) })
+
+        expect(api.ctx!.activeNodeId).toBe("original-3")
+    })
 })
 
 describe("Moves active-path selection", () => {
