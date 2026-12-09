@@ -59,27 +59,37 @@ export default function Summary(props: { moves: move[], activePath: VariationNod
             return;
         }
 
-        const targets = activePath.flatMap((node, pathIndex) => {
-            if (node.parentId === null) return []
+        const showingWholeGame = activeMoves.length <= 1
+        const reviewMoves = showingWholeGame ? moves : activeMoves
 
-            const nodeMove = activeMoves[pathIndex - 1]
-            if (!nodeMove) return []
-            if (!SIGNIFICANT_RATINGS.includes(nodeMove.moveRating ?? '')) return []
+        const targets = showingWholeGame
+            ? moves.flatMap((nodeMove, moveIndex) => {
+                if (moveIndex === 0) return []
+                if (!SIGNIFICANT_RATINGS.includes(nodeMove.moveRating ?? '')) return []
 
-            return [{ node, move: nodeMove, pathIndex }]
-        })
+                return [{ node: null, move: nodeMove, requestKey: moveIndex + 1, gameIndex: moveIndex }]
+            })
+            : activePath.flatMap((node, pathIndex) => {
+                if (node.parentId === null) return []
 
-        const movesToReview: AIExplanationRequest[] = targets.map(({ move: nodeMove, pathIndex }) => {
+                const nodeMove = activeMoves[pathIndex - 1]
+                if (!nodeMove) return []
+                if (!SIGNIFICANT_RATINGS.includes(nodeMove.moveRating ?? '')) return []
+
+                return [{ node, move: nodeMove, requestKey: pathIndex, gameIndex: node.kind === 'original' ? node.moveIndex : null }]
+            })
+
+        const movesToReview: AIExplanationRequest[] = targets.map(({ move: nodeMove, requestKey }) => {
             const colorWhoPlayed = nodeMove.color === 'w' ? 'b' : 'w';
             const isUser = colorWhoPlayed === perspective;
 
             return {
-                moveIndex: pathIndex,
+                moveIndex: requestKey,
                 san: nodeMove.san || '',
                 rating: nodeMove.moveRating || '',
                 evalBefore: nodeMove.previousStaticEvals?.[1]?.[1] || '0',
                 evalAfter: nodeMove.previousStaticEvals?.[0]?.[1] || '0',
-                bestMove: activeMoves[pathIndex - 2]?.bestMoveSan,
+                bestMove: reviewMoves[requestKey - 2]?.bestMoveSan,
                 fen: nodeMove.fen,
                 playedBy: isUser ? "User" : "Opponent",
                 capturedPiece: nodeMove.capture ? CAPTURED_PIECES[nodeMove.capture.toLowerCase()] : undefined
@@ -109,13 +119,13 @@ export default function Summary(props: { moves: move[], activePath: VariationNod
             const gameComments = new Map<number, string>()
             const branchComments: { nodeId: string, nodeMove: move, aiComment: string }[] = []
 
-            targets.forEach(({ node, move: nodeMove, pathIndex }) => {
-                const explanation = explanations[pathIndex] ?? explanations[String(pathIndex)]
+            targets.forEach(({ node, move: nodeMove, requestKey, gameIndex }) => {
+                const explanation = explanations[requestKey] ?? explanations[String(requestKey)]
                 if (!explanation) return
 
-                if (node.kind === 'original') {
-                    gameComments.set(node.moveIndex, explanation)
-                } else {
+                if (gameIndex !== null) {
+                    gameComments.set(gameIndex, explanation)
+                } else if (node !== null) {
                     branchComments.push({ nodeId: node.id, nodeMove, aiComment: explanation })
                 }
             })
@@ -143,7 +153,7 @@ export default function Summary(props: { moves: move[], activePath: VariationNod
                 ctrl.fail(request.id, error)
             }
         }
-    }, [activePath, activeMoves, provider, groqKey, geminiKey, aiMode, aiModel, setGame, replaceNodeMove, setTab])
+    }, [activePath, activeMoves, moves, provider, groqKey, geminiKey, aiMode, aiModel, setGame, replaceNodeMove, setTab])
 
     const handleCancel = useCallback(() => {
         const ctrl = controllerRef.current

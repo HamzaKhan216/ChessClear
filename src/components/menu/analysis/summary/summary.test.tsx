@@ -210,6 +210,31 @@ describe("Summary active path", () => {
         expect(selectPathIndex).toHaveBeenCalledWith(2)
     })
 
+    it("reviews the whole game when the active path sits at the first position", () => {
+        const alert = vi.spyOn(window, "alert").mockImplementation(() => { })
+        aiMocks.getAIExplanations.mockReturnValue(new Promise(() => { }))
+
+        renderSummary({ activePath: [ROOT, ORIGINAL_1], activeMoves: [ORIGINAL[0]], activeNodeId: "original-1" })
+        startReview()
+
+        expect(alert).not.toHaveBeenCalled()
+        expect(aiMocks.getAIExplanations.mock.calls[0][1]).toEqual([
+            {
+                moveIndex: 2,
+                san: "e4",
+                rating: "blunder",
+                evalBefore: "10",
+                evalAfter: "-20",
+                bestMove: "d4",
+                fen: START_FEN,
+                playedBy: "User",
+                capturedPiece: undefined,
+            },
+        ])
+
+        alert.mockRestore()
+    })
+
     it("reviews significant active-path moves and maps each explanation to its own node", async () => {
         aiMocks.getAIExplanations.mockResolvedValue({ 2: "Original comment", 3: "Branch comment" })
 
