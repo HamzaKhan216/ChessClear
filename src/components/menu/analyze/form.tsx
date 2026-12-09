@@ -11,6 +11,7 @@ export const FORMATS: format[] = [
     ["Lichess.org", `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/lichess.svg`, "platform"],
     ["PGN", `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/pgn.svg`, "format"],
     ["FEN", `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/json.svg`, "format"],
+    ["Game Link", `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/link.svg`, "link"],
 ]
 
 type type = [string, string, number]
@@ -20,6 +21,10 @@ export const TYPES: type[] = [
     ["Basic", `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/standard.svg`, 18],
     ["Deep", `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/deep.svg`, 21],
 ]
+
+export function isLinkFormat(i: number): boolean {
+    return FORMATS[i][2] === "link"
+}
 
 export default function Form(props: { setData: (data: Data) => void, selectGame: (username: string, platform: platform ) => void, depth: [number, (depth: number) => void], selected: [number, (selected: number) => void] }) {
     const { setData, selectGame } = props
@@ -143,7 +148,9 @@ export default function Form(props: { setData: (data: Data) => void, selectGame:
 
     const inputPlaceholder = isAPlatform(selected) ?
         `Enter your ${FORMATS[selected][0]} user here` :
-        `Paste your ${FORMATS[selected][0]} code here`
+        isLinkFormat(selected) ?
+            "Paste a game link (Chess.com or Lichess)" :
+            `Paste your ${FORMATS[selected][0]} code here`
 
     const analyzeValue = isAPlatform(selected) ?
         "List games" :
