@@ -2,6 +2,7 @@
 
 import { useContext, useState, useCallback } from 'react'
 import { ConfigContext } from '@/context/config'
+import BgEffectIcon from '@/components/svg/bgEffectIcons'
 import {
   THEMES, generateHarmonyColors, saveCustomTheme, deleteCustomTheme,
   loadCustomThemes, exportThemeJson, importThemeJson, saveSavedThemeId,
@@ -10,16 +11,16 @@ import {
 } from '@/lib/themes'
 
 // ── Effect metadata ──
-const EFFECTS: { id: BgEffect; label: string; icon: string }[] = [
-  { id: 'none', label: 'None', icon: '○' },
-  { id: 'constellations', label: 'Stars', icon: '✦' },
-  { id: 'embers', label: 'Embers', icon: '🔥' },
-  { id: 'sparkles', label: 'Sparkles', icon: '✨' },
-  { id: 'synapse', label: 'Grid', icon: '⬡' },
-  { id: 'rain', label: 'Rain', icon: '🌧' },
-  { id: 'perlin-flow', label: 'Flow', icon: '〜' },
-  { id: 'petals', label: 'Petals', icon: '🌸' },
-  { id: 'dots', label: 'Dots', icon: '·' },
+const EFFECTS: { id: BgEffect; label: string }[] = [
+  { id: 'none', label: 'None' },
+  { id: 'constellations', label: 'Stars' },
+  { id: 'embers', label: 'Embers' },
+  { id: 'sparkles', label: 'Sparkles' },
+  { id: 'synapse', label: 'Grid' },
+  { id: 'rain', label: 'Rain' },
+  { id: 'perlin-flow', label: 'Flow' },
+  { id: 'petals', label: 'Petals' },
+  { id: 'dots', label: 'Dots' },
 ]
 
 const EFFECT_COLORS = [
@@ -359,16 +360,24 @@ export default function ThemeSettings() {
       <div className="flex flex-col gap-2">
         <span className="text-[10px] font-bold text-foregroundGrey uppercase tracking-widest">Background Effect</span>
         <div className="grid grid-cols-3 gap-1">
-          {EFFECTS.map(e => (
-            <button
-              key={e.id}
-              onClick={() => setEffect(e.id)}
-              className={`flex flex-col items-center gap-0.5 py-2 px-1 rounded border text-center transition-all cursor-pointer ${bgEffect === e.id ? 'border-accent bg-backgroundBoxHover text-foreground' : 'border-border text-foregroundGrey hover:border-foregroundGrey'}`}
-            >
-              <span className="text-base leading-none">{e.icon}</span>
-              <span className="text-[9px] leading-none">{e.label}</span>
-            </button>
-          ))}
+          {EFFECTS.map(e => {
+            const active = bgEffect === e.id
+            return (
+              <button
+                key={e.id}
+                onClick={() => setEffect(e.id)}
+                aria-pressed={active}
+                className={`group flex flex-col items-center gap-1.5 py-2.5 px-1 rounded border text-center transition-all cursor-pointer ${active ? 'border-accent bg-backgroundBoxHover' : 'border-border hover:border-foregroundGrey'}`}
+              >
+                <BgEffectIcon
+                  effect={e.id}
+                  size={20}
+                  className={`transition-colors duration-150 ${active ? 'text-accent' : 'text-foregroundGrey group-hover:text-foreground'}`}
+                />
+                <span className={`text-[10px] leading-none transition-colors duration-150 ${active ? 'text-foreground' : 'text-foregroundGrey group-hover:text-foreground'}`}>{e.label}</span>
+              </button>
+            )
+          })}
         </div>
 
         {bgEffect !== 'none' && (
