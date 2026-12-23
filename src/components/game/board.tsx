@@ -1,5 +1,5 @@
 import { deformatSquare, formatSquare, moveRating, position, result, square } from "@/engine/stockfish";
-import { RefObject, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { RefObject, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BISHOP, BLACK, Chess, Color, KING, KNIGHT, PAWN, PieceSymbol, QUEEN, ROOK, Square, WHITE } from "chess.js";
 import { Howl } from "howler";
 import { ConfigContext } from "@/context/config";
@@ -553,7 +553,7 @@ export default function Board(props: { cleanArrows: () => void, sacrifice?: bool
         }
     }, [fen])
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (!animation) return
         if (!animateMoves) return
 

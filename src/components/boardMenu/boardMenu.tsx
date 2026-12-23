@@ -2,8 +2,10 @@
 
 import { AnalyzeContext } from '@/context/analyze'
 import { ConfigContext } from '@/context/config'
+import { ErrorsContext } from '@/context/errors'
 import { buildPgn, getDisplayedFen, STANDARD_START_FEN } from '@/engine/analysisBoard'
 import { copyText } from '@/lib/clipboard'
+import { pushPageSuccess } from '@/components/errors/pageErrors'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useContext, useEffect, useRef, useState } from 'react'
@@ -11,6 +13,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 export default function BoardMenu() {
     const analyzeContext = useContext(AnalyzeContext)
     const configContext = useContext(ConfigContext)
+    const errorsContext = useContext(ErrorsContext)
 
     const setWhite = analyzeContext.white[1]
     const setAnimation = analyzeContext.animation[1]
@@ -21,6 +24,8 @@ export default function BoardMenu() {
     const [moveNumber] = analyzeContext.moveNumber
     const [players] = analyzeContext.players
     const [result] = analyzeContext.result
+
+    const [, setErrors] = errorsContext.errors
 
     const showThreats = configContext.showThreats?.[0] ?? false
     const setShowThreats = configContext.showThreats?.[1]
@@ -64,6 +69,7 @@ export default function BoardMenu() {
         const success = await copyText(text)
         if (!success) return
 
+        pushPageSuccess(setErrors, `${kind.toUpperCase()} copied`)
         setCopied(kind)
         if (copiedTimer.current) clearTimeout(copiedTimer.current)
         copiedTimer.current = setTimeout(() => setCopied(null), 2000)

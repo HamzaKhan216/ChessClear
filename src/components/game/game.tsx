@@ -687,7 +687,6 @@ export default function Game() {
             san: unanalyzedMoveObj.san,
         }
 
-        setAnimation(animation)
         setForward(true)
         if (isPlayBots) setCustomLine(prev => ({ moveNumber: prev.moveNumber + 1, moves: [...prev.moves.slice(0, prev.moveNumber + 1), unanalyzedMove], arrows: sliceCustomArrows(prev.arrows, prev.moveNumber + 1) }))
         setAnalyzingMove(true)
@@ -714,12 +713,12 @@ export default function Game() {
                 parseMove(stockfish, depth, move, chess, previousStaticEvals, previousBestMoveSan, previousSacrifice, openings, handleAbort, signal).then(resolve, reject)
             })
 
-            setAnimation(false)
             if (pageState === 'playBots') {
                 appendOriginalMove(move)
             } else {
                 addVariationChild(branchParentId ?? activeNodeId, move, "user")
             }
+            if (animation) setAnimation(true)
         } catch (e) {
             if (e instanceof EngineJobError) {
                 if (e.code === 'timeout' || e.code === 'worker-error') {
