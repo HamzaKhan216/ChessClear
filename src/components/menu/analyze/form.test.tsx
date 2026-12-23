@@ -63,6 +63,17 @@ beforeEach(() => {
     vi.mocked(resolveChessComGame).mockReset()
 })
 
+describe("analyze input focus outline", () => {
+    it("leaves room above the input so the focus ring is not clipped by the scroll container", () => {
+        renderForm()
+        const textarea = screen.getByPlaceholderText("Enter your Chess.com user here")
+        const form = textarea.closest("form") as HTMLFormElement
+        const topPadding = form.className.match(/(?:^|\s)pt-([0-9.]+)(?:\s|$)/)?.[1]
+        expect(topPadding).toBeDefined()
+        expect(Number(topPadding) * 4).toBeGreaterThanOrEqual(4)
+    })
+})
+
 describe("FORMATS", () => {
     it("appends Game Link at index 4 so saved format indices do not shift", () => {
         expect(FORMATS.map(f => f[0])).toEqual(["Chess.com", "Lichess.org", "PGN", "FEN", "Game Link"])

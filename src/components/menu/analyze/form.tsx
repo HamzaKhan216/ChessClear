@@ -270,7 +270,7 @@ export default function Form(props: { setData: (data: Data) => void, selectGame:
         "Analyze"
 
     return (
-        <form ref={formRef} onSubmit={analyze} className="flex flex-col items-center gap-4">
+        <form ref={formRef} onSubmit={analyze} className="flex flex-col items-center gap-4 pt-1.5">
             <textarea spellCheck={false} rows={1} value={value} onKeyDown={handleKeyDown} onKeyUp={handleKeyUp} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setValue(e?.currentTarget.value)} ref={inputRef} placeholder={inputPlaceholder} className="input-base w-[85%] px-3 py-[13px] flex items-center text-xl font-bold placeholder:font-normal resize-none" />
             {pendingUsername !== null && (
                 <GameLinkUsernamePrompt
