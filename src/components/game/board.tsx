@@ -1,8 +1,10 @@
 import { deformatSquare, formatSquare, moveRating, position, result, square } from "@/engine/stockfish";
-import { RefObject, useContext, useEffect, useRef, useState } from "react";
+import { RefObject, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { BISHOP, BLACK, Chess, Color, KING, KNIGHT, PAWN, PieceSymbol, QUEEN, ROOK, Square, WHITE } from "chess.js";
 import { Howl } from "howler";
 import { ConfigContext } from "@/context/config";
+import { analyzePosition, describePieceTactics, summarizeTactics } from "@/engine/tactics";
+import type { PinInfo } from "@/engine/tactics";
 import { prefersReducedMotion } from "@/utils/motion";
 import { boardThemes } from "../nav/settings/themes";
 import { arrow } from "./game";
@@ -120,7 +122,7 @@ function isKnightMove(from: square, to: square) {
     return (Math.abs(from.col - to.col) === 2 && Math.abs(from.row - to.row) === 1) || (Math.abs(from.col - to.col) === 1 && Math.abs(from.row - to.row) === 2)
 }
 
-export function Arrow(props: { move: square[], squareSize: number, class: string, white: boolean }) {
+export function Arrow(props: { move: square[], squareSize: number, class: string, white: boolean, opacityClass?: string }) {
 
     const { move, squareSize, white } = props
 
@@ -206,7 +208,7 @@ export function Arrow(props: { move: square[], squareSize: number, class: string
         const positionY = `${toElementPosition.y + (squareSize / 2)}px`
 
         return (
-            <svg style={{ top: positionY, left: positionX, transformOrigin: `${arrowHeadWidth / 2}px 0`, transform: getTransform() }} className={`absolute opacity-90 z-[70] pointer-events-none ${props.class}`} width={width} height={height} xmlns="http://www.w3.org/2000/svg">
+            <svg style={{ top: positionY, left: positionX, transformOrigin: `${arrowHeadWidth / 2}px 0`, transform: getTransform() }} className={`absolute ${props.opacityClass ?? 'opacity-90'} z-[70] pointer-events-none ${props.class}`} width={width} height={height} xmlns="http://www.w3.org/2000/svg">
                 <polygon fill="currentColor" strokeWidth={0} points={`0,${arrowHeadHeight} ${shortLineCenter},0 ${arrowHeadWidth},${arrowHeadHeight}`} />
                 <path fill="none" stroke="currentColor" strokeWidth={lineWidth} d={`M ${shortLineCenter} ${arrowHeadHeight - 1} L ${shortLineCenter} ${longLineCenter} L ${width} ${longLineCenter}`} />
             </svg>
@@ -243,7 +245,7 @@ export function Arrow(props: { move: square[], squareSize: number, class: string
     const positionY = `${toElementPosition.y + (squareSize / 2) - (white ? 0 : height)}px`
 
     return (
-        <svg style={{ top: white ? positionY : '', bottom: !white ? positionY : '', left: white ? positionX : '', right: !white ? positionX : '', transformOrigin: '50% 0', rotate: (-degs) + 'deg' }} className={`absolute opacity-90 z-[70] pointer-events-none ${props.class}`} width={width} height={height} xmlns="http://www.w3.org/2000/svg">
+        <svg style={{ top: white ? positionY : '', bottom: !white ? positionY : '', left: white ? positionX : '', right: !white ? positionX : '', transformOrigin: '50% 0', rotate: (-degs) + 'deg' }} className={`absolute ${props.opacityClass ?? 'opacity-90'} z-[70] pointer-events-none ${props.class}`} width={width} height={height} xmlns="http://www.w3.org/2000/svg">
             <line x1={lineCenter} y1={height} x2={lineCenter} y2={arrowHeadHeight - 1} stroke="currentColor" strokeWidth={lineWidth} />
             <polygon fill="currentColor" strokeWidth={0} points={`0,${arrowHeadHeight} ${lineCenter},0 ${width},${arrowHeadHeight}`} />
         </svg>
@@ -407,7 +409,7 @@ function Piece(props: { squareSize: number, pieceRef: RefObject<HTMLDivElement>,
     )
 }
 
-export default function Board(props: { cleanArrows: () => void, sacrifice?: boolean, previousStaticEvals?: string[][], boardSize: number, fen?: string, nextFen?: string, move?: square[], nextMove?: square[], bestMove?: square[], bestMoveSan?: string, previousBestMove?: square[], moveRating?: moveRating, forward: boolean, white: boolean, animation: boolean, gameEnded: boolean, capture?: PieceSymbol, nextCapture?: PieceSymbol, castle?: 'k' | 'q', nextCastle?: 'k' | 'q', setAnimation: (animation: boolean) => void, result: result, arrows: arrow[], pushArrow: (arrow: arrow) => void, analyzeMove: (previousFen: string, movement: { from: string, to: string, promotion?: PieceSymbol }, previousSacrifice: boolean, previousStaticEvals: string[][], animation: boolean, previousBestMoveSan?: string) => void, analyzingMove: boolean, setMaterialAdvantage: (materialAdvantage: number) => void, drag: drag, setDrag: (dragging: drag) => void, setPlaying: (playing: boolean) => void, playBots?: boolean }) {
+export default function Board(props: { cleanArrows: () => void, sacrifice?: boolean, previousStaticEvals?: string[][], boardSize: number, fen?: string, nextFen?: string, move?: square[], nextMove?: square[], bestMove?: square[], bestMoveSan?: string, previousBestMove?: square[], moveRating?: moveRating, forward: boolean, white: boolean, animation: boolean, gameEnded: boolean, capture?: PieceSymbol, nextCapture?: PieceSymbol, castle?: 'k' | 'q', nextCastle?: 'k' | 'q', setAnimation: (animation: boolean) => void, result: result, arrows: arrow[], pushArrow: (arrow: arrow) => void, analyzeMove: (previousFen: string, movement: { from: string, to: string, promotion?: PieceSymbol }, previousSacrifice: boolean, previousStaticEvals: string[][], animation: boolean, previousBestMoveSan?: string) => void, analyzingMove: boolean, setMaterialAdvantage: (materialAdvantage: number) => void, drag: drag, setDrag: (dragging: drag) => void, setPlaying: (playing: boolean) => void, playBots?: boolean, onStatusChange?: (status: string) => void, showTactics?: boolean, showPins?: boolean, showThreats?: boolean }) {
     const [hoverDrag, setHoverDrag] = useState('')
     const [coronation, setCoronation] = useState<coronation>({ choosing: false, movement: [] })
 
@@ -418,6 +420,9 @@ export default function Board(props: { cleanArrows: () => void, sacrifice?: bool
     const [showArrows] = configContext.showArrows
     const [arrowAfterMove] = configContext.arrowAfterMove
     const [showLegalMoves] = configContext.showLegalMoves
+    const showTactics = props.showTactics ?? configContext.showTactics?.[0] ?? true
+    const showPins = props.showPins ?? configContext.showPins?.[0] ?? true
+    const showThreats = props.showThreats ?? configContext.showThreats?.[0] ?? false
     const [animateMoves] = configContext.animateMoves
     const [boardSounds] = configContext.boardSounds
     
@@ -459,6 +464,55 @@ export default function Board(props: { cleanArrows: () => void, sacrifice?: bool
     const soundCastleInstance = forward ? castle : nextCastle
 
     const selfTurn = !(soundChessInstance.turn() === 'w' ? white : !white)
+
+    const positionTactics = useMemo(() => {
+        try {
+            return analyzePosition(fen)
+        } catch {
+            return null
+        }
+    }, [fen])
+
+    const selectedTactics = drag.id && positionTactics ? positionTactics.pieces[drag.id as Square] ?? null : null
+    const tacticalTargets = showTactics && selectedTactics ? selectedTactics.targets : []
+    const forkTargetSquares = new Set<Square>(showTactics && selectedTactics?.isFork ? selectedTactics.forkTargets.map(target => target.square) : [])
+
+    const pinnedPieces = new Map<Square, PinInfo>()
+    if (showPins && positionTactics) {
+        for (const pin of positionTactics.pins) pinnedPieces.set(pin.piece, pin)
+    }
+
+    const selectedPinLines: PinInfo[] = []
+    if (showPins && positionTactics && selectedTactics) {
+        const addPinLine = (pin: PinInfo) => {
+            if (!selectedPinLines.some(line => line.pinner === pin.pinner && line.piece === pin.piece)) selectedPinLines.push(pin)
+        }
+        if (selectedTactics.pin) addPinLine(selectedTactics.pin)
+        selectedTactics.pins.forEach(addPinLine)
+        if (selectedTactics.type === "k") {
+            positionTactics.pins.filter(pin => pin.king === selectedTactics.square).forEach(addPinLine)
+        }
+    }
+
+    const tacticSummary = selectedTactics
+        ? describePieceTactics({
+            ...selectedTactics,
+            targets: showTactics ? selectedTactics.targets : [],
+            forkTargets: showTactics ? selectedTactics.forkTargets : [],
+            isFork: showTactics && selectedTactics.isFork,
+            pins: showPins ? selectedTactics.pins : [],
+            pin: showPins ? selectedTactics.pin : null,
+            isPinned: showPins && selectedTactics.isPinned,
+        })
+        : ""
+    const checkedKingSquare = positionTactics?.check ?? null
+    const threatSummary = showThreats && positionTactics ? summarizeTactics(positionTactics) : ""
+    const checkSummary = checkedKingSquare ? "King in check" : ""
+    const statusSummary = [tacticSummary, threatSummary, checkSummary].filter(Boolean).join(" · ")
+
+    useEffect(() => {
+        props.onStatusChange?.(statusSummary)
+    }, [statusSummary, props.onStatusChange])
 
     useEffect(() => {
         if (drag.is) return
@@ -775,7 +829,20 @@ export default function Board(props: { cleanArrows: () => void, sacrifice?: bool
                                     <div onMouseEnter={() => setHoverDrag(squareId)} onMouseLeave={() => setHoverDrag('')} onMouseDown={(e) => handleMovePiece(e, squareId)} onMouseUp={(e) => handleMovePiece(e, squareId)} style={{ opacity: showLegalMoves ? '' : 0 }} className="absolute w-full h-full z-[40] top-0 left-0 flex justify-center items-center pointer-events-auto"><div className="bg-black opacity-[15%] w-[30%] h-[30%] rounded-full" /></div>
                             ) : null
 
-                            squares.push(<div data-square={squareId} key={squareId} style={{ height: squareSize + 'px', width: squareSize + 'px', fontSize: guideSize, backgroundColor: bgColor }} className={`font-bold relative ${rounded}`}>{squareNumGuide}{squareLetterGuide}{piece}{highlighted}{resultIcon ? null : highlightedIcon}{resultIcon}{hoverDragSquare}{legalMove}</div>)
+                            const pinnedPin = pinnedPieces.get(squareId as Square)
+                            const isForkTarget = forkTargetSquares.has(squareId as Square)
+                            const isTacticalTarget = tacticalTargets.some(target => target.square === squareId)
+                            const isCheckedKing = checkedKingSquare === squareId
+                            const tacticOverlay = (
+                                <>
+                                    {isTacticalTarget && <div className="absolute inset-0 z-[12] pointer-events-none" style={{ backgroundColor: isForkTarget ? "color-mix(in srgb, var(--warning) 22%, transparent)" : "color-mix(in srgb, var(--warning) 10%, transparent)" }} />}
+                                    {isCheckedKing && <div data-check-ring="true" className="absolute inset-0 z-[24] pointer-events-none" style={{ boxShadow: "inset 0 0 0 3px var(--badArrow)" }} />}
+                                    {pinnedPin && <div data-pin-ring={pinnedPin.piece} className="absolute inset-0 z-[25] pointer-events-none" style={{ boxShadow: "inset 0 0 0 3px var(--badArrow)" }} />}
+                                    {isForkTarget && <div className="absolute inset-0 z-[26] pointer-events-none" style={{ boxShadow: "inset 0 0 0 3px var(--warning)" }} />}
+                                </>
+                            )
+
+                            squares.push(<div data-square={squareId} data-tactic={isForkTarget ? "fork" : isTacticalTarget ? "target" : undefined} data-pinned={pinnedPin ? "true" : undefined} data-check={isCheckedKing ? "true" : undefined} key={squareId} style={{ height: squareSize + 'px', width: squareSize + 'px', fontSize: guideSize, backgroundColor: bgColor }} className={`font-bold relative ${rounded}`}>{squareNumGuide}{squareLetterGuide}{piece}{highlighted}{tacticOverlay}{resultIcon ? null : highlightedIcon}{resultIcon}{hoverDragSquare}{legalMove}</div>)
 
                             if (square) {
                                 if (square?.color === WHITE) {
@@ -808,11 +875,63 @@ export default function Board(props: { cleanArrows: () => void, sacrifice?: bool
                 })()
             }
             {
+                selectedPinLines.map(pin => (
+                    <Arrow
+                        key={`pin-${pin.pinner}-${pin.piece}-${pin.king}`}
+                        move={[formatSquare(pin.pinner), formatSquare(pin.king)].map(adaptSquare)}
+                        squareSize={squareSize}
+                        class="fill-badArrow stroke-badArrow"
+                        opacityClass="opacity-60"
+                        white={white}
+                    />
+                ))
+            }
+            {
+                showTactics && selectedTactics && drag.id && tacticalTargets.map(target => {
+                    const arrowClass = target.isKing
+                        ? "fill-badArrow stroke-badArrow"
+                        : (!target.isDefended || target.value > selectedTactics.value)
+                            ? "fill-winGreen stroke-winGreen"
+                            : "fill-warning stroke-warning"
+
+                    return (
+                        <Arrow
+                            key={`tactic-${target.square}`}
+                            move={[formatSquare(drag.id), formatSquare(target.square)].map(adaptSquare)}
+                            squareSize={squareSize}
+                            class={arrowClass}
+                            opacityClass="opacity-80"
+                            white={white}
+                        />
+                    )
+                })
+            }
+            {
+                showThreats && positionTactics && positionTactics.threats.map(threat => (
+                    <span key={`threat-${threat.from}-${threat.to}`} className="contents" data-threat-arrow={`${threat.from}-${threat.to}`}>
+                        <Arrow
+                            move={[formatSquare(threat.from), formatSquare(threat.to)].map(adaptSquare)}
+                            squareSize={squareSize}
+                            class="fill-badArrow stroke-badArrow"
+                            opacityClass="opacity-55"
+                            white={white}
+                        />
+                    </span>
+                ))
+            }
+            {
                 arrows.map((move, i) => {
                     const singleSquare = JSON.stringify(move[0]) === JSON.stringify(move[1])
 
                     return <Arrow key={i} move={singleSquare ? [move[0]] : move} squareSize={squareSize} class={singleSquare ? "bg-badArrow" : "fill-normalArrow stroke-normalArrow"} white={white} />
                 })
+            }
+            {
+                statusSummary && (
+                    <div role="status" className="sr-only">
+                        {statusSummary}
+                    </div>
+                )
             }
             {
                 (() => {

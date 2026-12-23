@@ -1,81 +1,83 @@
+import type { openings } from "./stockfish"
+
 export type OpeningLookup = {
     exact: Map<string, string>
     normalized: Map<string, string | null>
 }
 
-const PLACEMENT_CHARACTERS = /^[prnbqkPRNBQK12345678-]+$/
-const CASTLING_RIGHTS = /^[KQkq]{1,4}$/
-const EN_PASSANT_SQUARE = /^[a-h][1-8]$/
-
-function isValidPlacement(placement: string): boolean {
-    const ranks = placement.split("/")
-    if (ranks.length !== 8) return false
-    return ranks.every(rank => PLACEMENT_CHARACTERS.test(rank))
-}
-
-function isValidCastling(castling: string): boolean {
-    if (castling === "-") return true
-    if (!CASTLING_RIGHTS.test(castling)) return false
-    return new Set(castling).size === castling.length
-}
-
 export function normalizeOpeningFen(fen: string): string | null {
-    const fields = fen.trim().split(/\s+/)
+    const trimmed = fen.trim()
+    const fields = trimmed.split(/\s+/)
     if (fields.length !== 6) return null
 
-    const [placement, sideToMove, castling, enPassant, halfmove, fullmove] = fields
+    const placement = fields[0]
+    const ranks = placement.split("/")
+    if (ranks.length !== 8) return null
 
-    if (!isValidPlacement(placement)) return null
-    if (sideToMove !== "w" && sideToMove !== "b") return null
-    if (!isValidCastling(castling)) return null
-    if (enPassant !== "-" && !EN_PASSANT_SQUARE.test(enPassant)) return null
-    if (!/^\d+$/.test(halfmove)) return null
-    if (!/^\d+$/.test(fullmove) || Number(fullmove) <= 0) return null
+    const validChars = /^[prnbqkPRNBQK12345678-]+$/
+    for (const rank of ranks) {
+        if (!validChars.test(rank)) return null
+    }
 
-    return [placement, sideToMove, castling, enPassant].join(" ")
+    const side = fields[1]
+    if (side !== "w" && side !== "b") return null
+
+    const castling = fields[2]
+    if (castling !== "-" && !/^[KQkq]+$/.test(castling)) return null
+
+    const enpassant = fields[3]
+    if (enpassant !== "-" && !/^[a-h][1-8]$/.test(enpassant)) return null
+
+    const halfmove = parseInt(fields[4], 10)
+    if (isNaN(halfmove) || halfmove < 0) return null
+
+    const fullmove = parseInt(fields[5], 10)
+    if (isNaN(fullmove) || fullmove <= 0) return null
+
+    return [placement, side, castling, enpassant].join(" ")
 }
 
-export function createOpeningLookup(openings: Record<string, string>): OpeningLookup {
+export function createOpeningLookup(openings: openings): OpeningLookup {
     const exact = new Map<string, string>()
-    const normalized = new Map<string, string | null>()
+    const normalizedGroups = new Map<string, Set<string>>()
 
-    for (const [fen, name] of Object.entries(openings)) {
-        exact.set(fen, name)
+    for (const [fullFen, name] of Object.entries(openings)) {
+        exact.set(fullFen, name)
 
-        const key = normalizeOpeningFen(fen)
-        if (key === null) continue
-
-        if (!normalized.has(key)) {
-            normalized.set(key, name)
-        } else if (normalized.get(key) !== name) {
-            normalized.set(key, null)
+        const normalized = normalizeOpeningFen(fullFen)
+        if (normalized) {
+            const group = normalizedGroups.get(normalized) ?? new Set()
+            group.add(name)
+            normalizedGroups.set(normalized, group)
         }
+    }
+
+    const normalized = new Map<string, string | null>()
+    for (const [key, names] of normalizedGroups.entries()) {
+        normalized.set(key, names.size === 1 ? names.values().next().value! : null)
     }
 
     return { exact, normalized }
 }
 
 export function getOpeningName(lookup: OpeningLookup, fen: string): string | undefined {
-    const exactName = lookup.exact.get(fen)
-    if (exactName !== undefined) return exactName
+    if (lookup.exact.has(fen)) return lookup.exact.get(fen)
 
-    const key = normalizeOpeningFen(fen)
-    if (key === null) return undefined
+    const normalized = normalizeOpeningFen(fen)
+    if (!normalized) return undefined
 
-    return lookup.normalized.get(key) ?? undefined
+    return lookup.normalized.get(normalized) ?? undefined
 }
 
-export function createOpeningCatalogLoader(
-    load: () => Promise<Record<string, string>>,
-): () => Promise<OpeningLookup> {
-    let catalog: Promise<OpeningLookup> | null = null
+export function createOpeningCatalogLoader(load: () => Promise<openings>): () => Promise<OpeningLookup> {
+    let promise: Promise<OpeningLookup> | null = null
 
     return () => {
-        if (catalog === null) {
-            catalog = load()
+        if (!promise) {
+            promise = load()
                 .then(createOpeningLookup)
                 .catch(() => createOpeningLookup({}))
         }
-        return catalog
+        return promise
     }
 }

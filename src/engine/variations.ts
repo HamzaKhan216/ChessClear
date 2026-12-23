@@ -228,6 +228,35 @@ export function syncOriginalTree(tree: VariationTree, moveCount: number): Variat
     return { rootId: tree.rootId, nodes }
 }
 
+function originalDepth(node: OriginalVariationNode): number {
+    return node.moveIndex + 1
+}
+
+export function getOriginalReturnNodeId(tree: VariationTree, activeNodeId: string): string | null {
+    const path = getActivePath(tree, activeNodeId)
+    let lastOriginal: OriginalVariationNode | null = null
+    let branchDepth = 0
+
+    for (const node of path) {
+        if (node.kind === "original") {
+            lastOriginal = node
+            branchDepth = 0
+        } else {
+            branchDepth += 1
+        }
+    }
+
+    if (!lastOriginal || branchDepth === 0) return null
+
+    const targetDepth = originalDepth(lastOriginal) + branchDepth
+    const candidates = Object.values(tree.nodes)
+        .filter((node): node is OriginalVariationNode => node.kind === "original")
+        .filter(node => originalDepth(node) <= targetDepth)
+        .sort((a, b) => originalDepth(b) - originalDepth(a))
+
+    return candidates[0]?.id ?? null
+}
+
 export function updateNodeArrows(
     tree: VariationTree,
     nodeId: string,

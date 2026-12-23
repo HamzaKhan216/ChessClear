@@ -20,7 +20,7 @@ export function GameLinkUsernamePrompt(props: { onSubmit: (username: string) => 
                 disabled={props.disabled}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setValue(e.currentTarget.value)}
                 placeholder="Which Chess.com account played this game?"
-                className="w-full px-2 py-[13px] text-xl font-bold rounded-borderRoundness border-border hover:border-borderHighlighted focus:border-borderHighlighted border-solid border-[1px] bg-backgroundBoxBox outline-none placeholder:text-placeholder placeholder:font-normal"
+                className="input-base px-3 py-[13px] text-xl font-bold placeholder:font-normal"
             />
             <button type="submit" disabled={props.disabled} className="btn-primary w-full h-14 text-xl">
                 Analyze
@@ -31,9 +31,9 @@ export function GameLinkUsernamePrompt(props: { onSubmit: (username: string) => 
 
 export function GameLinkStatus(props: { message: string, onCancel: () => void }) {
     return (
-        <div className="w-[85%] flex flex-row items-center justify-between gap-3 px-2 py-[13px] rounded-borderRoundness border-border border-solid border-[1px] bg-backgroundBoxBox">
+        <div className="input-base w-[85%] flex flex-row items-center justify-between gap-3 px-3 py-[13px]">
             <span className="text-lg font-bold">{props.message}</span>
-            <button type="button" onClick={props.onCancel} className="text-xl font-bold text-foregroundHighlighted hover:underline">
+            <button type="button" onClick={props.onCancel} className="btn-secondary h-9 px-3 text-sm shrink-0">
                 Cancel
             </button>
         </div>

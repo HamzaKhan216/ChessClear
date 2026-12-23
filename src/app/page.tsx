@@ -5,6 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import Lens from '@/components/svg/lens'
 import Star from '@/components/svg/star'
+import { Button } from '@/components/ui/Button'
 import { FAQ } from './faq'
 
 const FLOATING_PIECES = ['♟', '♞', '♝', '♜', '♛', '♚']
@@ -133,20 +134,18 @@ export default function Home() {
           </p>
 
           <div className="flex flex-row flex-wrap justify-center gap-3 mt-2">
-            <Link
-              href="/analyze"
-              className="btn-primary h-12 sm:h-14 px-5 sm:px-8 text-base sm:text-lg"
-            >
-              <Lens class="fill-background shrink-0" size={20} />
-              Start Analyzing
-            </Link>
-            <Link
-              href="/puzzles"
-              className="btn-secondary h-12 sm:h-14 px-5 sm:px-8 text-base sm:text-lg"
-            >
-              <Star class="fill-foregroundGrey shrink-0" size={18} />
-              Solve Puzzles
-            </Link>
+            <Button asChild variant="primary" size="lg" className="sm:h-14 sm:px-8 sm:text-lg">
+              <Link href="/analyze">
+                <Lens class="fill-background shrink-0" size={20} />
+                Start Analyzing
+              </Link>
+            </Button>
+            <Button asChild variant="secondary" size="lg" className="sm:h-14 sm:px-8 sm:text-lg">
+              <Link href="/puzzles">
+                <Star class="fill-foregroundGrey shrink-0" size={18} />
+                Solve Puzzles
+              </Link>
+            </Button>
           </div>
         </div>
 

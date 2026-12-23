@@ -4,6 +4,7 @@ import { moveRating } from "@/engine/stockfish"
 import { ConfigContext } from "@/context/config"
 import { AnalyzeContext } from "@/context/analyze"
 import { OverallGameComment } from "./overallGameComment"
+import PositionInsights from "./positionInsights"
 
 const RATING_FORMATS_GUIDE = {
     _isA_Move: 'is a _ move',
@@ -37,7 +38,7 @@ export function FormatEval(props: { evaluation: string[], white: boolean, smalle
     if (number < 0) prevChar = '-'
 
     return (
-        <div style={{ fontSize: smaller ? "14px" : "", padding: smaller ? "2px" : "", width: smaller ? "46px" : "", backgroundColor: prevChar === '-' ? 'var(--evaluationBarBlack)' : 'var(--evaluationBarWhite)', color: prevChar === '-' ? 'var(--foreground)' : 'var(--foregroundBlack)', filter: prevChar === '-' ? '' : 'brightness(0.9)' }} className="rounded-borderRoundness py-1 font-extrabold w-[61px] text-center">
+        <div style={{ fontSize: smaller ? "13px" : "15px", padding: smaller ? "2px" : "4px 2px", width: smaller ? "46px" : "58px", backgroundColor: prevChar === '-' ? 'var(--evaluationBarBlack)' : 'var(--evaluationBarWhite)', color: prevChar === '-' ? 'var(--foreground)' : 'var(--foregroundBlack)', filter: prevChar === '-' ? '' : 'brightness(0.9)' }} className="rounded-borderRoundness font-extrabold text-center tabular-nums">
             {(() => {
                 if (evaluation[0] === 'mate' && evaluation[1]) {
                     return prevChar + "M" + (Math.abs(Number(evaluation[1])) - Number(Boolean(best)))
@@ -52,6 +53,14 @@ export function FormatEval(props: { evaluation: string[], white: boolean, smalle
     )
 }
 
+function CoachAvatar() {
+    return (
+        <div aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-backgroundBoxDarker text-2xl leading-none text-foregroundHighlighted shadow-md">
+            ♞
+        </div>
+    )
+}
+
 export default function Comments(props: { aiComment?: string, comment?: string, rating?: moveRating, moveSan?: string, evaluation: string[], white: boolean, overallGameComment: OverallGameComment, moveNumber?: number }) {
     const { aiComment, comment, rating, moveSan, evaluation, white, overallGameComment, moveNumber } = props
     const { ttsEnabled: [ttsEnabled, setTtsEnabled], ttsSpeaking: [, setTtsSpeaking] } = useContext(ConfigContext);
@@ -59,7 +68,6 @@ export default function Comments(props: { aiComment?: string, comment?: string, 
 
     useEffect(() => {
         if (!ttsEnabled || playing) {
-            // If playing, let useGameTTS autoplay loop handle speech entirely
             if (!ttsEnabled) {
                 window.speechSynthesis.cancel();
                 setTtsSpeaking(false);
@@ -88,7 +96,6 @@ export default function Comments(props: { aiComment?: string, comment?: string, 
             }
 
             if (!voice) {
-                // Fallback to high quality voices if available
                 voice = voices.find(v => v.name === 'Google US English' || v.name.includes('Natural') || v.name.includes('Premium'));
             }
 
@@ -116,16 +123,26 @@ export default function Comments(props: { aiComment?: string, comment?: string, 
     if (!moveSan || moveNumber === 0) {
         if (overallGameComment.length > 0 && (moveNumber === -1 || !moveSan)) {
             return (
-                <div className="bg-white w-[85%] rounded-borderExtraRoundness p-4 font-bold text-lg text-foregroundBlack">
-                    {overallGameComment.map((part, index) => part.type === "player"
-                        ? <span key={index} className="font-extrabold" style={{ color: "var(--foregroundBlackDark)" }}>{part.value}</span>
-                        : <span key={index}>{part.value}</span>)}
+                <div className="flex w-full items-start gap-2.5">
+                    <CoachAvatar />
+                    <div className="min-w-0 flex-1 rounded-borderExtraRoundness bg-white p-4 text-base font-bold text-foregroundBlack shadow-md">
+                        {overallGameComment.map((part, index) => part.type === "player"
+                            ? <span key={index} className="font-extrabold" style={{ color: "var(--foregroundBlackDark)" }}>{part.value}</span>
+                            : <span key={index}>{part.value}</span>)}
+                        <PositionInsights />
+                    </div>
                 </div>
             )
         } else {
             return (
-                <div style={{ backgroundColor: "#ffffff" }} className="h-44 w-[85%] p-4 rounded-borderExtraRoundness text-foregroundBlack text-lg font-bold flex flex-col items-center justify-center">
-                    <span className="text-neutral-400">Game Started</span>
+                <div className="flex w-full items-start gap-2.5">
+                    <CoachAvatar />
+                    <div className="flex min-h-[104px] min-w-0 flex-1 flex-col rounded-borderExtraRoundness bg-white p-4 text-lg font-bold text-foregroundBlack shadow-md">
+                        <div className="flex flex-1 items-center justify-center">
+                            <span className="text-neutral-400">Game Started</span>
+                        </div>
+                        <PositionInsights />
+                    </div>
                 </div>
             )
         }
@@ -134,38 +151,44 @@ export default function Comments(props: { aiComment?: string, comment?: string, 
     const displayRating = rating || 'good'
 
     return (
-        <div style={{ backgroundColor: "#ffffff" }} className="h-44 w-[85%] p-4 rounded-borderExtraRoundness text-foregroundBlack text-lg font-bold flex flex-col gap-1 overflow-y-auto relative group">
-            <button
-                onClick={() => setTtsEnabled(!ttsEnabled)}
-                className="absolute top-2 right-2 p-1 rounded-md hover:bg-neutral-200 transition-colors z-10"
-                title={ttsEnabled ? "Mute Commentary" : "Unmute Commentary"}
-            >
-                {ttsEnabled ? (
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-foregroundBlack"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
-                ) : (
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-neutral-400"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
-                )}
-            </button>
-
-            <div className="flex flex-row justify-between items-center pr-8">
-                <div className="flex flex-row items-center gap-2">
-                    <RatingSVG draggable rating={displayRating} size={32} />
-                    <span>{moveSan} {RATING_FORMATS[displayRating].replace('_', displayRating)}</span>
-                </div>
-                <FormatEval evaluation={evaluation} white={white} />
-            </div>
-            {aiComment ? (
-                <div className="flex flex-col gap-1 p-2 rounded-lg bg-highlightBrilliant/10 border-l-4 border-highlightBrilliant">
-                    <div className="text-xs text-highlightBrilliant uppercase tracking-wider font-bold"> AI Insight</div>
-                    <div className="text-base font-medium italic leading-snug">
-                        {aiComment}
+        <div className="flex w-full items-start gap-2.5">
+            <CoachAvatar />
+            <div className="relative min-h-[104px] min-w-0 flex-1 overflow-y-auto rounded-borderExtraRoundness bg-white p-3.5 text-foregroundBlack shadow-md">
+                <div className="flex flex-row items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-row items-center gap-2">
+                        <RatingSVG draggable rating={displayRating} size={28} />
+                        <span className="truncate text-base font-extrabold leading-tight">{moveSan} {RATING_FORMATS[displayRating].replace('_', displayRating)}</span>
+                    </div>
+                    <div className="flex shrink-0 flex-row items-center gap-1.5">
+                        <FormatEval smaller evaluation={evaluation} white={white} />
+                        <button
+                            type="button"
+                            onClick={() => setTtsEnabled(!ttsEnabled)}
+                            className="rounded-md p-1 transition-colors hover:bg-neutral-200"
+                            title={ttsEnabled ? "Mute Commentary" : "Unmute Commentary"}
+                        >
+                            {ttsEnabled ? (
+                                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-foregroundBlack"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                            ) : (
+                                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-neutral-400"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+                            )}
+                        </button>
                     </div>
                 </div>
-            ) : (
-                <div className="text-base font-medium pr-2">
-                    {comment}
-                </div>
-            )}
+                {aiComment ? (
+                    <div className="mt-2 flex flex-col gap-1 rounded-lg border-l-4 border-highlightBrilliant bg-highlightBrilliant/10 p-2">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-highlightBrilliant">AI Insight</div>
+                        <div className="text-sm font-medium italic leading-snug">
+                            {aiComment}
+                        </div>
+                    </div>
+                ) : (
+                    <div className="mt-1.5 pr-1 text-sm font-medium leading-snug">
+                        {comment}
+                    </div>
+                )}
+                <PositionInsights />
+            </div>
         </div>
     )
 }

@@ -47,6 +47,8 @@ describe("resolveGameShortcut", () => {
         ["ArrowUp", "first"],
         ["ArrowDown", "last"],
         [" ", "togglePlay"],
+        ["f", "flip"],
+        ["F", "flip"],
     ])("maps %s globally to %s", (key, shortcut) => {
         expect(resolveGameShortcut(makeEvent({ key }))).toBe(shortcut)
     })

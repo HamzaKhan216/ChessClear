@@ -721,69 +721,456 @@ body.bg-pattern-dots {
   animation: spin-slow-reverse 25s linear infinite;
 }
 
-/* ── Design System Utilities (Knight's Court) ───────────────────────────── */
+/* ── Design System Buttons (Chess.com-inspired, works on every theme) ─────── */
 
 @layer components {
-  /* Primary CTA — gold, used for the main action on a screen
-     (Start Analyzing, Next Puzzle, Retry, Analyze submit, etc.) */
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2
-           font-extrabold
-           whitespace-nowrap
-           transition-all duration-150 ease-out
-           active:scale-[0.98]
-           disabled:opacity-50 disabled:cursor-not-allowed;
-    background-color: var(--backgroundBoxBoxHighlighted);
-    color: var(--text-on-accent);
+  /* Base — raised bevelled button with a subtle vertical gradient, inset
+     highlight/shade, and lighter hover state. Variants provide --btn-* tokens. */
+  .btn-base,
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-outline,
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    font-weight: 700;
+    line-height: 1.15;
+    cursor: pointer;
+    user-select: none;
+    border: 0;
     border-radius: var(--borderExtraRoundness);
-    box-shadow:
-      0 10px 15px -3px color-mix(in srgb, var(--accent) 10%, transparent),
-      0 4px 6px -4px color-mix(in srgb, var(--accent) 10%, transparent);
+    background-image: var(--btn-bg, linear-gradient(180deg, var(--btn-top), var(--btn-bottom)));
+    box-shadow: var(--btn-shadow, none);
+    color: var(--btn-text, var(--foreground));
+    text-shadow: var(--btn-text-shadow, none);
+    transition:
+      background-image 150ms ease-out,
+      box-shadow 150ms ease-out,
+      border-color 150ms ease-out,
+      color 150ms ease-out,
+      transform 100ms ease-out;
   }
-  .btn-primary:hover {
-    background-color: var(--backgroundBoxBoxHighlightedHover);
-    box-shadow:
-      0 10px 15px -3px color-mix(in srgb, var(--backgroundBoxBoxHighlightedHover) 25%, transparent),
-      0 4px 6px -4px color-mix(in srgb, var(--backgroundBoxBoxHighlightedHover) 25%, transparent);
+  .btn-base:active:not(:disabled),
+  .btn-primary:active:not(:disabled),
+  .btn-secondary:active:not(:disabled),
+  .btn-danger:active:not(:disabled),
+  .btn-outline:active:not(:disabled),
+  .btn-ghost:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .btn-base:disabled,
+  .btn-primary:disabled,
+  .btn-secondary:disabled,
+  .btn-danger:disabled,
+  .btn-outline:disabled,
+  .btn-ghost:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-base:not(:disabled):hover,
+  .btn-primary:not(:disabled):hover,
+  .btn-secondary:not(:disabled):hover,
+  .btn-danger:not(:disabled):hover,
+  .btn-outline:not(:disabled):hover,
+  .btn-ghost:not(:disabled):hover {
+    background-image: var(--btn-bg-hover, var(--btn-bg));
+    box-shadow: var(--btn-shadow-hover, var(--btn-shadow, none));
+    color: var(--btn-text-hover, var(--btn-text, var(--foreground)));
+    border-color: var(--btn-border-hover, transparent);
+  }
+  .btn-base:not(:disabled):active,
+  .btn-primary:not(:disabled):active,
+  .btn-secondary:not(:disabled):active,
+  .btn-danger:not(:disabled):active,
+  .btn-outline:not(:disabled):active,
+  .btn-ghost:not(:disabled):active {
+    background-image: var(--btn-bg-active, var(--btn-bg));
+    box-shadow: var(--btn-shadow-active, var(--btn-shadow, none));
+  }
+  .btn-base:focus-visible,
+  .btn-primary:focus-visible,
+  .btn-secondary:focus-visible,
+  .btn-danger:focus-visible,
+  .btn-outline:focus-visible,
+  .btn-ghost:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
-  /* Secondary — outlined neutral, for supporting actions */
-  .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2
-           border
-           font-bold
-           whitespace-nowrap
-           transition-all duration-150 ease-out
-           active:scale-[0.98]
-           disabled:opacity-50 disabled:cursor-not-allowed;
-    background-color: var(--backgroundBox);
-    color: var(--foregroundGrey);
-    border-color: var(--border);
-    border-radius: var(--borderExtraRoundness);
-  }
-  .btn-secondary:hover {
-    background-color: var(--backgroundBoxHover);
-    border-color: var(--borderHighlighted);
-    color: var(--foregroundHighlighted);
-  }
-
-  /* Danger / destructive — red-tinted (e.g. "Give Up") */
+  /* Primary CTA — accent gradient with Chess.com-style top highlight, darker
+     bottom lip, and a lighter overlay on hover. */
+  .btn-primary,
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2
-           border
-           font-bold
-           whitespace-nowrap
-           transition-all duration-150 ease-out
-           active:scale-[0.98]
-           disabled:opacity-50 disabled:cursor-not-allowed;
-    background-color: var(--bg-danger-surface);
-    color: var(--lossRed);
-    border-color: var(--border-danger);
-    border-radius: var(--borderRoundness);
+    --btn-highlight: color-mix(in srgb, var(--btn-accent) 55%, white);
+    --btn-highlight-strong: color-mix(in srgb, var(--btn-accent) 30%, white);
+    --btn-edge: color-mix(in srgb, var(--btn-accent) 65%, black);
+    --btn-bg: linear-gradient(180deg,
+      color-mix(in srgb, var(--btn-accent) 85%, white) 0%,
+      color-mix(in srgb, var(--btn-accent) 85%, black) 100%);
+    --btn-bg-hover:
+      linear-gradient(180deg, color-mix(in srgb, var(--btn-highlight), transparent 50%) 0%, transparent 100%),
+      linear-gradient(180deg,
+        color-mix(in srgb, var(--btn-accent) 85%, white) 0%,
+        color-mix(in srgb, var(--btn-accent) 85%, black) 100%);
+    --btn-shadow:
+      inset 0 1px 0 0 color-mix(in srgb, var(--btn-highlight), transparent 60%),
+      inset 0 -1px 0 0 var(--btn-edge),
+      inset 0 2px 4px 0 color-mix(in srgb, var(--btn-highlight), transparent 50%),
+      inset 0 -2px 4px 0 color-mix(in srgb, var(--btn-edge), transparent 50%),
+      0 1px 2px 0 rgb(0 0 0 / 0.14),
+      0 2px 4px 0 rgb(0 0 0 / 0.1);
+    --btn-shadow-hover:
+      inset 0 1px 0 0 color-mix(in srgb, var(--btn-highlight-strong), transparent 60%),
+      inset 0 2px 4px 0 color-mix(in srgb, var(--btn-highlight), transparent 50%),
+      inset 0 -1px 0 0 var(--btn-edge),
+      inset 0 -2px 4px 0 color-mix(in srgb, var(--btn-edge), transparent 50%),
+      0 1px 2px 0 rgb(0 0 0 / 0.14),
+      0 2px 4px 0 rgb(0 0 0 / 0.1);
+    --btn-shadow-active:
+      inset 0 2px 4px 0 color-mix(in srgb, var(--btn-edge), transparent 45%),
+      0 1px 1px 0 rgb(0 0 0 / 0.14);
+    --btn-text-shadow: 0 1px 0 rgb(0 0 0 / 0.2);
+    font-weight: 800;
   }
-  .btn-danger:hover {
-    background-color: var(--bg-danger-surface-hover);
-    border-color: var(--lossRed);
+  .btn-primary {
+    --btn-accent: var(--accent);
+    --btn-text: var(--text-on-accent);
+    --btn-text-hover: var(--text-on-accent);
+  }
+  .btn-danger {
+    --btn-accent: var(--lossRed, #DA3633);
+    --btn-text: #ffffff;
+    --btn-text-hover: #ffffff;
+  }
+
+  /* Secondary — Chess.com dark secondary: translucent foreground gradient
+     (10% → 5%), lighter hover overlay (14% → 5% + 5% → 0%), subtle inset
+     top highlight and soft drop shadow. */
+  .btn-secondary {
+    --btn-bg: linear-gradient(180deg,
+      color-mix(in srgb, var(--foreground) 10%, transparent) 0%,
+      color-mix(in srgb, var(--foreground) 5%, transparent) 100%);
+    --btn-bg-hover:
+      linear-gradient(180deg,
+        color-mix(in srgb, var(--foreground) 14%, transparent) 0%,
+        color-mix(in srgb, var(--foreground) 5%, transparent) 100%),
+      linear-gradient(180deg,
+        color-mix(in srgb, var(--foreground) 5%, transparent) 0%,
+        transparent 100%);
+    --btn-shadow:
+      inset 0 1px 0 0 color-mix(in srgb, var(--foreground) 8%, transparent),
+      0 1px 2px 0 rgb(0 0 0 / 0.14),
+      0 2px 4px 0 rgb(0 0 0 / 0.1);
+    --btn-shadow-hover:
+      inset 0 1px 0 0 color-mix(in srgb, var(--foreground) 14%, transparent),
+      0 1px 2px 0 rgb(0 0 0 / 0.14),
+      0 2px 4px 0 rgb(0 0 0 / 0.1);
+    --btn-text: color-mix(in srgb, var(--foreground) 85%, transparent);
+    --btn-text-hover: var(--foreground);
+    --btn-text-shadow: 0 1px 0 rgb(0 0 0 / 0.1);
+  }
+
+  /* Outline — transparent fill with accent border */
+  .btn-outline {
+    --btn-bg: none;
+    --btn-bg-hover: linear-gradient(180deg,
+      color-mix(in srgb, var(--accent) 18%, transparent) 0%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 100%);
+    --btn-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--accent) 12%, transparent);
+    --btn-shadow-hover: inset 0 1px 0 0 color-mix(in srgb, var(--accent) 22%, transparent);
+    --btn-text: var(--accent);
+    --btn-text-hover: var(--accent-hover);
+    border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    --btn-border-hover: var(--accent);
+  }
+
+  /* Ghost — transparent fill, no border, subtle hover (tertiary emphasis) */
+  .btn-ghost {
+    --btn-bg: none;
+    --btn-bg-hover: linear-gradient(180deg,
+      color-mix(in srgb, var(--foreground) 8%, transparent) 0%,
+      color-mix(in srgb, var(--foreground) 5%, transparent) 100%);
+    --btn-shadow: none;
+    --btn-shadow-hover: none;
+    --btn-text: var(--foregroundGrey);
+    --btn-text-hover: var(--foreground);
+  }
+
+  /* Text — no fill, no border, no shadow (minimal emphasis) */
+  .btn-text {
+    @apply inline-flex items-center justify-center gap-2 font-bold whitespace-nowrap transition-all duration-150 ease-out active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed;
+    border: 0;
+    border-radius: var(--borderExtraRoundness);
+    background: transparent;
+    box-shadow: none;
+    color: var(--foregroundGrey);
+  }
+  .btn-text:hover {
+    color: var(--foreground);
+    background-color: var(--backgroundBoxHover);
+  }
+  .btn-text:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Link — text-only, no padding (inline link emphasis) */
+  .btn-link {
+    @apply inline-flex items-center gap-1 font-bold transition-colors duration-150 ease-out active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed;
+    border: 0;
+    border-radius: var(--borderRoundness);
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    color: var(--accent);
+  }
+  .btn-link:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+  }
+  .btn-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Dropdown trigger — Chess.com dropdown-button: raised secondary surface,
+     5px radius, text-colored label and chevron slot. */
+  .select-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    cursor: pointer;
+    user-select: none;
+    border: 0;
+    border-radius: var(--borderExtraRoundness);
+    font-weight: 600;
+    line-height: 1.1428;
+    color: var(--foreground);
+    background-image: linear-gradient(180deg,
+      color-mix(in srgb, var(--foreground) 10%, transparent) 0%,
+      color-mix(in srgb, var(--foreground) 5%, transparent) 100%);
+    box-shadow:
+      inset 0 1px 0 0 color-mix(in srgb, var(--foreground) 8%, transparent),
+      0 1px 2px 0 rgb(0 0 0 / 0.14),
+      0 2px 4px 0 rgb(0 0 0 / 0.1);
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.1);
+    transition:
+      background-image 150ms ease-out,
+      box-shadow 150ms ease-out,
+      color 150ms ease-out;
+  }
+  .select-trigger:not(:disabled):hover,
+  .select-trigger[aria-expanded="true"]:not(:disabled) {
+    background-image:
+      linear-gradient(180deg,
+        color-mix(in srgb, var(--foreground) 14%, transparent) 0%,
+        color-mix(in srgb, var(--foreground) 5%, transparent) 100%),
+      linear-gradient(180deg,
+        color-mix(in srgb, var(--foreground) 5%, transparent) 0%,
+        transparent 100%);
+    box-shadow:
+      inset 0 1px 0 0 color-mix(in srgb, var(--foreground) 14%, transparent),
+      0 1px 2px 0 rgb(0 0 0 / 0.14),
+      0 2px 4px 0 rgb(0 0 0 / 0.1);
+    color: var(--foreground);
+  }
+  .select-trigger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .select-trigger:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Dropdown menu + options — Chess.com floating menu surface. */
+  .select-menu {
+    border-radius: var(--borderExtraRoundness);
+    background-color: var(--backgroundBox);
+    border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+    box-shadow:
+      0 8px 24px 0 rgb(0 0 0 / 0.32),
+      0 2px 4px 0 rgb(0 0 0 / 0.2);
+    overflow: hidden;
+  }
+  .select-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    color: color-mix(in srgb, var(--foreground) 85%, transparent);
+    font-weight: 600;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+  }
+  .select-option:not(:disabled):hover,
+  .select-option:focus-visible,
+  .select-option[aria-selected="true"],
+  .select-option[data-selected="true"] {
+    background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+    color: var(--foreground);
+  }
+  .select-option:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Inputs + native selects — Chess.com input/select: subtle translucent
+     fill, hairline border that brightens on hover/focus, 5px radius. */
+  .input-base,
+  .select-base {
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    color: color-mix(in srgb, var(--foreground) 88%, transparent);
+    background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+    border-radius: var(--borderExtraRoundness);
+    outline: none;
+    transition: border-color 150ms ease-out, background-color 150ms ease-out;
+  }
+  .input-base::placeholder {
+    color: color-mix(in srgb, var(--foreground) 40%, transparent);
+  }
+  .input-base:not(:disabled):hover,
+  .select-base:not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--foreground) 25%, transparent);
+  }
+  .input-base:focus,
+  .select-base:focus {
+    border-color: color-mix(in srgb, var(--foreground) 25%, transparent);
+  }
+  .input-base:disabled,
+  .select-base:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .select-base {
+    height: 40px;
+    padding: 0 2.25rem 0 0.75rem;
+    cursor: pointer;
+    background-image:
+      linear-gradient(45deg, transparent 50%, color-mix(in srgb, var(--foreground) 72%, transparent) 50%),
+      linear-gradient(135deg, color-mix(in srgb, var(--foreground) 72%, transparent) 50%, transparent 50%);
+    background-position: calc(100% - 1rem) 50%, calc(100% - 0.7rem) 50%;
+    background-size: 0.3rem 0.3rem, 0.3rem 0.3rem;
+    background-repeat: no-repeat;
+  }
+  .select-base option {
+    background-color: var(--backgroundBox);
+    color: var(--foreground);
+  }
+
+  /* Segmented control — Chess.com-style tab/segment group. */
+  .segmented {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    background-color: color-mix(in srgb, var(--foreground) 5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+    border-radius: var(--borderExtraRoundness);
+  }
+  .segment {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border: 0;
+    cursor: pointer;
+    user-select: none;
+    border-radius: var(--borderRoundness);
+    background: transparent;
+    color: color-mix(in srgb, var(--foreground) 72%, transparent);
+    font-weight: 600;
+    transition:
+      background-color 150ms ease-out,
+      background-image 150ms ease-out,
+      box-shadow 150ms ease-out,
+      color 150ms ease-out;
+  }
+  .segment:not(:disabled):hover {
+    background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+    color: var(--foreground);
+  }
+  .segment[aria-pressed="true"],
+  .segment[aria-selected="true"],
+  .segment[data-active="true"] {
+    color: var(--text-on-accent);
+    background-image: linear-gradient(180deg,
+      color-mix(in srgb, var(--accent) 85%, white) 0%,
+      color-mix(in srgb, var(--accent) 85%, black) 100%);
+    box-shadow:
+      inset 0 1px 0 0 color-mix(in srgb, color-mix(in srgb, var(--accent) 55%, white), transparent 60%),
+      inset 0 -1px 0 0 color-mix(in srgb, var(--accent) 65%, black),
+      0 1px 2px 0 rgb(0 0 0 / 0.14);
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.2);
+  }
+  .segment:not(:disabled):hover[aria-pressed="true"],
+  .segment:not(:disabled):hover[aria-selected="true"],
+  .segment:not(:disabled):hover[data-active="true"] {
+    background-image:
+      linear-gradient(180deg, color-mix(in srgb, color-mix(in srgb, var(--accent) 30%, white), transparent 50%) 0%, transparent 100%),
+      linear-gradient(180deg,
+        color-mix(in srgb, var(--accent) 85%, white) 0%,
+        color-mix(in srgb, var(--accent) 85%, black) 100%);
+    color: var(--text-on-accent);
+  }
+  .segment:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .segment:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Icon-only / ghost icon buttons — transparent, subtle foreground wash hover. */
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    cursor: pointer;
+    user-select: none;
+    border-radius: var(--borderExtraRoundness);
+    background: transparent;
+    color: color-mix(in srgb, var(--foreground) 70%, transparent);
+    transition: background-color 150ms ease-out, color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  .icon-btn:not(:disabled):hover {
+    background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+    color: var(--foreground);
+  }
+  .icon-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .icon-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Toggle switch track — theme-derived on/off surfaces. */
+  .toggle-switch {
+    background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+    border-color: color-mix(in srgb, var(--foreground) 15%, transparent);
+  }
+  .toggle-switch:hover {
+    border-color: color-mix(in srgb, var(--foreground) 25%, transparent);
+  }
+  .toggle-switch[aria-checked="true"] {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent);
   }
 
   /* Standard surface card (4px radius) */

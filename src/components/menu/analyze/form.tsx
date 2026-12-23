@@ -271,7 +271,7 @@ export default function Form(props: { setData: (data: Data) => void, selectGame:
 
     return (
         <form ref={formRef} onSubmit={analyze} className="flex flex-col items-center gap-4">
-            <textarea spellCheck={false} rows={1} value={value} onKeyDown={handleKeyDown} onKeyUp={handleKeyUp} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setValue(e?.currentTarget.value)} ref={inputRef} placeholder={inputPlaceholder} className="w-[85%] px-2 py-[13px] flex items-center transition-colors text-xl font-bold rounded-borderRoundness border-border hover:border-borderHighlighted focus:border-borderHighlighted border-solid border-[1px] bg-backgroundBoxBox outline-none placeholder:text-placeholder placeholder:font-normal resize-none" />
+            <textarea spellCheck={false} rows={1} value={value} onKeyDown={handleKeyDown} onKeyUp={handleKeyUp} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setValue(e?.currentTarget.value)} ref={inputRef} placeholder={inputPlaceholder} className="input-base w-[85%] px-3 py-[13px] flex items-center text-xl font-bold placeholder:font-normal resize-none" />
             {pendingUsername !== null && (
                 <GameLinkUsernamePrompt
                     onSubmit={(username) => {
@@ -282,10 +282,10 @@ export default function Form(props: { setData: (data: Data) => void, selectGame:
                 />
             )}
             <div className="w-[85%] flex flex-col gap-2">
-                <button type="button" className="flex flex-row gap-1 items-center justify-center w-full h-14 rounded-borderRoundness text-xl bg-backgroundBoxBox hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted transition-colors font-bold relative" onClick={e => { e.preventDefault(); setSelecting(isSelecting => !isSelecting) }}>
+                <button type="button" aria-expanded={isSelecting} aria-haspopup="listbox" className="select-trigger relative h-14 justify-center text-xl font-bold" onClick={e => { e.preventDefault(); setSelecting(isSelecting => !isSelecting) }}>
                     <Image draggable={false} alt="icon" src={FORMATS[selected][1]} width={28} height={28} />
                     {FORMATS[selected][0]}
-                    <div className={`absolute h-full right-6 top-0 flex flex-row items-center ${isSelecting ? "" : "rotate-180"}`}><Arrow class="fill-foregroundGrey" /></div>
+                    <div className={`absolute h-full right-6 top-0 flex flex-row items-center ${isSelecting ? "" : "rotate-180"}`}><Arrow class="fill-foreground opacity-70" /></div>
                 </button>
                 <div className="flex flex-col gap-2" style={{ display: isSelecting ? "" : "none" }}>
                     <h6 className="mt-2 font-bold flex flex-row gap-1"><Image alt="depth" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/formats.svg`} width={18} height={18} />Game Formats</h6>
@@ -293,7 +293,7 @@ export default function Form(props: { setData: (data: Data) => void, selectGame:
                         {FORMATS.map((format, i) => {
                             return (
                                 <li key={i}>
-                                    <button type="button" onClick={() => changeSelected(i)} style={{ gap: i !== 0 ? '.4rem' : '0' }} className="flex flex-row items-center justify-center h-12 w-full hover:text-foregroundHighlighted rounded-borderRoundness text-md bg-backgroundBoxBox hover:bg-backgroundBoxBoxHover transition-colors font-bold">
+                                    <button type="button" onClick={() => changeSelected(i)} style={{ gap: i !== 0 ? '.4rem' : '0' }} data-selected={selected === i} className="select-option justify-center h-12 w-full text-md">
                                         <Image draggable={false} alt="format" src={format[1]} width={150} height={0} className="h-6 w-fit" priority />
                                         {format[0]}
                                     </button>
@@ -306,7 +306,7 @@ export default function Form(props: { setData: (data: Data) => void, selectGame:
                         {TYPES.map((type, i) => {
                             return (
                                 <li key={i}>
-                                    <button title={`Depth: ${type[2]}`} type="button" onClick={() => changeDepth(type[2])} style={{ gap: i !== 0 ? '.4rem' : '0' }} className={`flex flex-row items-center justify-center h-10 w-full hover:text-foregroundHighlighted rounded-borderRoundness text-md bg-backgroundBoxBox hover:bg-backgroundBoxBoxHover transition-colors font-bold border-backgroundBoxBoxHighlighted ${depth === type[2] ? "border-[2px]" : ""}`}>
+                                    <button title={`Depth: ${type[2]}`} type="button" onClick={() => changeDepth(type[2])} style={{ gap: i !== 0 ? '.4rem' : '0' }} data-selected={depth === type[2]} className="select-option justify-center h-10 w-full text-md">
                                         <Image draggable={false} alt="format" src={type[1]} width={150} height={0} className="h-5 w-fit" priority />
                                         {type[0]}
                                     </button>

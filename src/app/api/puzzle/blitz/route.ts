@@ -2,6 +2,8 @@ import { db } from '@/lib/turso';
 import { NextRequest, NextResponse } from 'next/server';
 import { unstable_cache } from 'next/cache';
 
+export const dynamic = 'force-dynamic';
+
 // ─── Cached ID Pool (server-side via unstable_cache) ───────────────────────────
 const getCachedIdPool = unstable_cache(
   async (min: number, max: number): Promise<string[]> => {

@@ -161,6 +161,9 @@ const SETTING_INDEX: { label: string; hint: string; section: SectionId }[] = [
     { label: 'Move ratings', hint: 'Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder, Forced', section: 'analysis' },
     { label: 'Show best move arrows', hint: 'Display engine suggestions as arrows on the board', section: 'analysis' },
     { label: 'Arrow after move', hint: 'Show the best move arrow after you play', section: 'analysis' },
+    { label: 'Show piece tactics', hint: 'Point arrows at every piece a selected piece attacks, including forks', section: 'analysis' },
+    { label: 'Show pins', hint: 'Mark pieces pinned to the king and draw pin lines', section: 'analysis' },
+    { label: 'Show threats', hint: "Draw arrows for the opponent's threats and mark a king in check", section: 'analysis' },
     { label: 'Appearance theme', hint: "Knight's Court, Odyssey, Midnight, Light, Paper, Cyberpunk, Retrowave, Forest, Ocean, Umber, Copper, Terminal", section: 'appearance' },
     { label: 'Custom themes', hint: 'Create, import or export a theme of your own', section: 'appearance' },
     { label: 'Background effect', hint: 'Stars, embers, sparkles, grid, rain, flow, petals, dots', section: 'appearance' },
@@ -270,14 +273,14 @@ export default function SettingsPage() {
                             onKeyDown={(e) => { if (e.key === 'Escape') setQuery('') }}
                             placeholder="Search settings"
                             aria-label="Search settings"
-                            className="w-full bg-backgroundBoxDarker text-foreground placeholder:text-foregroundGrey/40 pl-9 pr-8 py-2 rounded-lg text-sm outline-none border border-border hover:border-neutral-600 focus:border-accent/60 transition-colors"
+                            className="input-base pl-9 pr-8 py-2 text-sm"
                         />
                         {query && (
                             <button
                                 type="button"
                                 onClick={() => setQuery('')}
                                 aria-label="Clear search"
-                                className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center rounded text-foregroundGrey hover:text-foregroundHighlighted hover:bg-backgroundBoxHover transition-colors cursor-pointer"
+                                className="icon-btn absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5"
                             >
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="w-3 h-3">
                                     <path d="M6 6l12 12M18 6L6 18" />
@@ -339,11 +342,7 @@ export default function SettingsPage() {
                                         key={section.id}
                                         type="button"
                                         onClick={() => navigate(section.id)}
-                                        className={`shrink-0 flex flex-row items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-bold transition-colors cursor-pointer
-                                            ${isActive
-                                                ? 'border-accent text-accent bg-accent/[0.07]'
-                                                : 'border-border text-foregroundGrey bg-backgroundBoxDarker'
-                                            }`}
+                                        className={`shrink-0 h-8 px-3 text-[11px] ${isActive ? 'btn-primary' : 'btn-ghost'}`}
                                     >
                                         {section.icon}
                                         {section.label}
@@ -400,7 +399,7 @@ export default function SettingsPage() {
                                     <button
                                         type="button"
                                         onClick={() => setQuery('')}
-                                        className="mt-2 text-xs font-bold text-accent hover:underline cursor-pointer"
+                                        className="btn-link mt-2 text-xs"
                                     >
                                         Clear search
                                     </button>

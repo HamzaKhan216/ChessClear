@@ -27,17 +27,14 @@ function SegmentControl({
     onChange: (key: string) => void
 }) {
     return (
-        <div className="flex flex-row gap-1 bg-backgroundBoxDarker p-1 rounded-lg border border-border">
+        <div className="segmented">
             {options.map(opt => (
                 <button
                     key={opt.key}
                     type="button"
+                    aria-pressed={value === opt.key}
                     onClick={() => onChange(opt.key)}
-                    className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all duration-150 ease-out active:scale-95
-                        ${value === opt.key
-                            ? "bg-backgroundBoxBoxHighlighted text-backgroundBoxDarker shadow-sm"
-                            : "text-foregroundGrey hover:text-foreground hover:bg-white/[0.05]"
-                        }`}
+                    className="segment py-1.5 text-xs font-bold active:scale-95"
                 >
                     {opt.label}
                 </button>
@@ -63,8 +60,7 @@ function ModelRow({
             role="option"
             aria-selected={selected}
             onClick={onSelect}
-            className={`relative w-full flex flex-row items-center gap-3 pl-3.5 pr-3 py-2.5 text-left transition-colors duration-150 cursor-pointer outline-none focus-visible:bg-backgroundBoxBox
-                ${selected ? "bg-accent/[0.07]" : "hover:bg-backgroundBoxBox"}`}
+            className="select-option relative gap-3 pl-3.5 pr-3 py-2.5 text-left"
         >
             {selected && <span className="absolute left-0 top-0 h-full w-[2px] bg-accent" />}
             <span className="flex flex-col min-w-0 flex-1 gap-px">
@@ -212,7 +208,7 @@ export default function AISettings() {
                     value={provider === "groq" ? groqKey : geminiKey}
                     onChange={(e) => provider === "groq" ? setGroqKey(e.target.value) : setGeminiKey(e.target.value)}
                     placeholder={provider === "groq" ? "gsk_..." : "AIza..."}
-                    className="bg-backgroundBoxDarker text-foreground placeholder:text-foregroundGrey/40 px-3 py-2.5 rounded-lg text-sm outline-none border border-border hover:border-neutral-600 focus:border-accent/60 transition-colors w-full"
+                    className="input-base px-3 py-2.5 text-sm"
                 />
             </div>
 
@@ -231,7 +227,7 @@ export default function AISettings() {
                             onClick={refreshModels}
                             disabled={!activeKey || loadingModels}
                             aria-label="Refresh model list"
-                            className="flex items-center justify-center w-6 h-6 rounded-md text-foregroundGrey hover:text-foregroundHighlighted hover:bg-backgroundBoxHover transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                            className="icon-btn w-6 h-6"
                         >
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={`w-3.5 h-3.5 ${loadingModels ? "animate-spin" : ""}`}>
                                 <path d="M21 12a9 9 0 1 1-2.64-6.36" />
@@ -248,9 +244,7 @@ export default function AISettings() {
                     aria-expanded={pickerOpen}
                     aria-haspopup="listbox"
                     aria-label="Choose model"
-                    className="group w-full flex flex-row items-center gap-3 bg-backgroundBoxDarker border border-border rounded-lg px-3 py-2.5 text-left transition-colors duration-150 outline-none
-                        hover:border-neutral-600 focus-visible:border-accent/60
-                        disabled:opacity-50 disabled:cursor-default disabled:hover:border-border cursor-pointer"
+                    className="select-trigger group gap-3 px-3 py-2.5 text-left"
                 >
                     <div className="flex flex-col min-w-0 flex-1 gap-0.5">
                         <span className={`text-sm font-bold leading-tight truncate transition-colors ${pickerOpen ? "text-accent" : "text-foreground group-hover:text-foregroundHighlighted"}`}>
@@ -271,7 +265,7 @@ export default function AISettings() {
                         role="listbox"
                         aria-label="Available models"
                         onKeyDown={(e) => { if (e.key === "Escape") setPickerOpen(false) }}
-                        className="rounded-lg border border-border bg-backgroundBoxDarker overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150"
+                        className="select-menu animate-in fade-in slide-in-from-top-1 duration-150"
                     >
                         <ModelRow
                             label="Auto"
@@ -314,7 +308,7 @@ export default function AISettings() {
                             <button
                                 type="button"
                                 onClick={() => setShowAll(true)}
-                                className="w-full px-3 py-2 text-left text-[10px] font-bold uppercase tracking-widest text-foregroundGrey hover:text-foregroundHighlighted hover:bg-backgroundBoxBox border-t border-border/60 transition-colors cursor-pointer"
+                                className="select-option px-3 py-2 text-[10px] font-bold uppercase tracking-widest border-t border-border/60"
                             >
                                 {hiddenFree > 0
                                     ? `Show ${hiddenTotal} more`
@@ -326,7 +320,7 @@ export default function AISettings() {
                             <button
                                 type="button"
                                 onClick={() => setShowAll(false)}
-                                className="w-full px-3 py-2 text-left text-[10px] font-bold uppercase tracking-widest text-foregroundGrey hover:text-foregroundHighlighted hover:bg-backgroundBoxBox border-t border-border/60 transition-colors cursor-pointer"
+                                className="select-option px-3 py-2 text-[10px] font-bold uppercase tracking-widest border-t border-border/60"
                             >
                                 Show fewer
                             </button>

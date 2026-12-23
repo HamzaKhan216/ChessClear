@@ -13,9 +13,11 @@ import Star from "../svg/star"
 import BoardIcon from "../svg/boardIcon"
 import Summary from "./analysis/summary/summary"
 import Moves from "./analysis/moves/moves"
+import AnalysisActions from "./analysis/analysisActions"
 import { getStructuredOverallGameComment, OverallGameComment } from "./analysis/moves/overallGameComment"
 import SelectLichessOrgGame from "./analyze/selectLichessOrg"
 import PlayBots from "./play/playBots"
+import BoardMenu from "../boardMenu/boardMenu"
 
 
 export type platform = "chessCom" | "lichessOrg"
@@ -121,16 +123,24 @@ export default function Menu() {
     ]
 
     return (
-        <div ref={menuRef} className="vertical:h-full w-full max-w-[500px] pb-8 vertical:pb-0 vertical:min-h-0 min-h-[600px] select-text bg-backgroundBox rounded-borderRoundness flex-grow vertical:max-w-[500px] vertical:min-w-[400px] flex flex-col gap-4 overflow-hidden">
-            <menu className="flex flex-row relative select-none">
+        <div ref={menuRef} className="vertical:h-full w-full max-w-[500px] pb-8 vertical:pb-0 vertical:min-h-0 min-h-[600px] select-text bg-backgroundBox rounded-borderRoundness flex-grow vertical:max-w-[500px] vertical:min-w-[400px] flex flex-col gap-2 overflow-hidden">
+            <menu className="flex flex-row relative shrink-0 select-none border-b border-border p-1.5 gap-1">
                 {tabs.map((t, i) => {
                     if (!t.show) return
 
                     const isSelected = tab === t.state
-                    return <button role="tab" key={i} onClick={() => { setTab(t.state); t.onClick() }} className={`w-full flex flex-col gap-1 group items-center py-2 text-sm outline-none ${isSelected ? 'text-foreground' : 'bg-backgroundBoxBoxDisabled text-foregroundGrey cursor-pointer transition-colors hover:text-foregroundHighlighted'}`}>{t.icon(isSelected ? "fill-foreground" : "fill-foregroundGrey transition-colors group-hover:fill-foregroundHighlighted")}{t.label}</button>
+                    return <button role="tab" aria-selected={isSelected} key={i} onClick={() => { setTab(t.state); t.onClick() }} className="segment w-full flex-col gap-1 py-2 text-sm outline-none">{t.icon(isSelected ? "fill-foreground" : "fill-foregroundGrey transition-colors group-hover:fill-foreground")}{t.label}</button>
                 })}
             </menu>
-            <div className="overflow-y-auto h-full flex flex-col">
+            <div className="w-full shrink-0">
+                <BoardMenu />
+            </div>
+            {(pageState === 'analyze' || pageState === 'analyzeCustom') && tab !== 'moves' && (
+                <div className="w-[85%] mx-auto shrink-0">
+                    <AnalysisActions />
+                </div>
+            )}
+            <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
                 {pageState === 'default' && tab === 'analyze' ? <Form setData={setData} selectGame={(username: string, platform: platform) => { setUsername({platform, username}) }} depth={[depth, setDepth]} selected={[selected, select]} /> : ''}
                 {pageState === 'default' && tab === 'selectGame' && username.platform === "chessCom" && username.username ? <SelectChessComGame stopSelecting={stopSelecting} username={username.username} depth={depth} /> : ''}
                 {pageState === 'default' && tab === 'selectGame' && username.platform === "lichessOrg" && username.username ? <SelectLichessOrgGame stopSelecting={stopSelecting} username={username.username} depth={depth} /> : ''}
@@ -146,7 +156,7 @@ export default function Menu() {
                 {pageState === 'analyzeCustom' && tab === 'moves' ? <Moves container={menuRef.current as HTMLElement} activePath={activePath} activeMoves={activeMoves} activeNodeId={activeNodeId} selectNode={selectNode} overallGameComment={overallGameComment} analyzingMove={analyzingMove} setAnimation={setAnimation} setForward={setForward} /> : ''}
             </div>
             {pageState === 'analyze' || pageState === 'analyzeCustom' || pageState === 'playBots' ? (
-                <div className="flex-col gap-1 pb-1 items-center hidden vertical:flex">
+                <div className="flex-col gap-1 pb-1 items-center hidden vertical:flex shrink-0">
                     <hr className="border-neutral-600 w-[85%]" />
                     <GameButtons showPlayPause={pageState !== 'playBots'} />
                 </div>

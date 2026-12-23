@@ -202,3 +202,47 @@ describe("Moves active-path selection", () => {
         expect(screen.queryByText("d5")).toBeNull()
     })
 })
+
+describe("Moves opening name and key-moment navigation", () => {
+    const KEY_MOVES: move[] = [
+        INITIAL,
+        { ...E4, moveRating: "book", comment: "King's Pawn Opening" },
+        { ...C5, san: "e5", moveRating: "best" },
+        { ...D5, san: "Nf3", moveRating: "inaccuracy" },
+        { ...C5, san: "Nc6", moveRating: "good" },
+        { ...D5, san: "Bb5", moveRating: "blunder" },
+    ]
+
+    it("shows the deepest opening name from book moves", () => {
+        const api = renderMovesWithProvider()
+
+        act(() => api.ctx!.game[1](KEY_MOVES))
+        act(() => api.ctx!.syncOriginalTree(KEY_MOVES.length))
+        act(() => api.ctx!.selectNode("original-6"))
+
+        expect(screen.getByText("King's Pawn Opening")).toBeTruthy()
+    })
+
+    it("jumps between key moments in both directions", () => {
+        const api = renderMovesWithProvider()
+
+        act(() => api.ctx!.game[1](KEY_MOVES))
+        act(() => api.ctx!.syncOriginalTree(KEY_MOVES.length))
+        act(() => api.ctx!.selectNode("original-6"))
+
+        const previous = screen.getByRole("button", { name: "Previous key move" }) as HTMLButtonElement
+        const next = screen.getByRole("button", { name: "Next key move" }) as HTMLButtonElement
+
+        expect(previous.disabled).toBe(false)
+        expect(next.disabled).toBe(true)
+
+        act(() => { fireEvent.click(previous) })
+        expect(api.ctx!.activeNodeId).toBe("original-4")
+
+        const nextAfterJump = screen.getByRole("button", { name: "Next key move" }) as HTMLButtonElement
+        expect(nextAfterJump.disabled).toBe(false)
+
+        act(() => { fireEvent.click(nextAfterJump) })
+        expect(api.ctx!.activeNodeId).toBe("original-6")
+    })
+})

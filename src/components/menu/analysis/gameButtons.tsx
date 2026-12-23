@@ -7,7 +7,7 @@ import SkipGame from "../../svg/skipGame";
 import Pause from "../../svg/pause";
 import { AnalyzeContext } from "@/context/analyze";
 
-const BUTTON_CLASS = "flex items-center justify-center p-1 rounded-borderRoundness disabled:opacity-50 disabled:cursor-not-allowed"
+const BUTTON_CLASS = "icon-btn p-1 disabled:opacity-50"
 
 export default function GameButtons({ showPlayPause = true }: { showPlayPause?: boolean }) {
     const [playPauseHover, setPlayPauseHover] = useState(false)

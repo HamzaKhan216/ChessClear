@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { useContext, useEffect, useState } from "react"
-import { fireEvent, render, waitFor, act } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, act } from "@testing-library/react"
 import { AnalyzeContext, default as AnalyzeContextProvider } from "@/context/analyze"
 import type { CustomLine } from "@/context/analyze"
 import { ErrorsContext } from "@/context/errors"
@@ -8,6 +8,7 @@ import type { PageErrorProps } from "@/context/errors"
 import { EngineJobError } from "@/engine/stockfishJob"
 import type { move } from "@/engine/stockfish"
 import type { OpeningLookup } from "@/engine/openingLookup"
+import AnalysisActions from "@/components/menu/analysis/analysisActions"
 import Game from "./game"
 
 const engineMocks = vi.hoisted(() => ({
@@ -431,6 +432,7 @@ describe("Game active path state", () => {
                 <Harness />
                 <ErrorsContext.Provider value={{ errors: [[], setErrors] }}>
                     <Game />
+                    <AnalysisActions />
                 </ErrorsContext.Provider>
             </AnalyzeContextProvider>
         )
@@ -544,6 +546,201 @@ describe("Game active path state", () => {
 
         expect(boardProps().result).toBe("0-1")
         expect(boardProps().gameEnded).toBe(true)
+    })
+
+    it("plays the engine's best move from the displayed position", async () => {
+        engineHook.status = "ready"
+        const ENGINE_FEN = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+        const NF3_FEN = "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2"
+        const ENGINE_POSITION: move = {
+            fen: ENGINE_FEN,
+            color: "w",
+            bestMove: [{ row: 0, col: 6 }, { row: 2, col: 5 }],
+            bestMoveSan: "Nf3",
+            previousStaticEvals: [["cp", "20"]],
+        }
+        const NF3: move = {
+            fen: NF3_FEN,
+            movement: [{ row: 0, col: 6 }, { row: 2, col: 5 }],
+            color: "b",
+            san: "Nf3",
+            previousStaticEvals: [["cp", "30"], ["cp", "20"]],
+        }
+
+        let resolveAnalysis!: (value: move) => void
+        engineMocks.parseMove.mockReturnValue(new Promise(resolve => {
+            resolveAnalysis = resolve as typeof resolveAnalysis
+        }))
+
+        const api = renderWithProvider()
+        act(() => api.ctx!.game[1]([ENGINE_POSITION]))
+        act(() => api.ctx!.syncOriginalTree(1))
+        act(() => api.ctx!.selectNode("original-1"))
+
+        const bestMoveButton = screen.getByRole("button", { name: /best move/i })
+        expect(bestMoveButton.hasAttribute("disabled")).toBe(false)
+
+        await act(async () => {
+            fireEvent.click(bestMoveButton)
+        })
+
+        expect(engineMocks.parseMove).toHaveBeenCalledTimes(1)
+        expect(engineMocks.parseMove.mock.calls[0][2]).toMatchObject({ from: "g1", to: "f3", san: "Nf3" })
+
+        await act(async () => {
+            resolveAnalysis(NF3)
+        })
+
+        await waitFor(() => expect(api.ctx!.activeNodeId).not.toBe("original-1"))
+        expect(api.ctx!.variationTree.nodes[api.ctx!.activeNodeId].kind).toBe("user")
+        expect(api.ctx!.activeMoves[api.ctx!.activeMoves.length - 1].san).toBe("Nf3")
+    })
+
+    it("uses the displayed position's best move instead of the following move's best move", async () => {
+        engineHook.status = "ready"
+        const INITIAL: move = {
+            fen: START_FEN,
+            color: "w",
+            bestMove: [{ row: 1, col: 4 }, { row: 3, col: 4 }],
+            bestMoveSan: "e4",
+            previousStaticEvals: [["cp", "20"]],
+        }
+        const AFTER_E4: move = {
+            fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            movement: [{ row: 1, col: 4 }, { row: 3, col: 4 }],
+            color: "b",
+            san: "e4",
+            bestMove: [{ row: 6, col: 4 }, { row: 4, col: 4 }],
+            bestMoveSan: "e5",
+            previousStaticEvals: [["cp", "30"], ["cp", "20"]],
+        }
+
+        let resolveAnalysis!: (value: move) => void
+        engineMocks.parseMove.mockReturnValue(new Promise(resolve => {
+            resolveAnalysis = resolve as typeof resolveAnalysis
+        }))
+
+        const api = renderWithProvider()
+        act(() => api.ctx!.game[1]([INITIAL, AFTER_E4]))
+        act(() => api.ctx!.syncOriginalTree(2))
+        act(() => api.ctx!.selectNode("original-1"))
+
+        const bestMoveButton = screen.getByRole("button", { name: /best move/i })
+        expect(bestMoveButton.textContent).toContain("e4")
+        expect(bestMoveButton.textContent).not.toContain("e5")
+
+        await act(async () => {
+            fireEvent.click(bestMoveButton)
+        })
+
+        expect(engineMocks.parseMove).toHaveBeenCalledTimes(1)
+        expect(engineMocks.parseMove.mock.calls[0][2]).toMatchObject({ from: "e2", to: "e4", san: "e4" })
+
+        await act(async () => {
+            resolveAnalysis(AFTER_E4)
+        })
+
+        await waitFor(() => expect(api.ctx!.activeNodeId).not.toBe("original-1"))
+        expect(api.ctx!.activeMoves[api.ctx!.activeMoves.length - 1].san).toBe("e4")
+    })
+
+    it("reverts a Black miss with Black's best move and continues the original game", async () => {
+        engineHook.status = "ready"
+        const AFTER_E4_FEN = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+        const AFTER_F6_FEN = "rnbqkbnr/ppppp1pp/8/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+        const AFTER_E5_FEN = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+
+        const START_POSITION: move = {
+            fen: START_FEN,
+            color: "w",
+            bestMove: [{ row: 1, col: 4 }, { row: 3, col: 4 }],
+            bestMoveSan: "e4",
+            previousStaticEvals: [["cp", "20"]],
+        }
+        const WHITE_E4: move = {
+            fen: AFTER_E4_FEN,
+            movement: [{ row: 1, col: 4 }, { row: 3, col: 4 }],
+            color: "b",
+            san: "e4",
+            bestMove: [{ row: 6, col: 4 }, { row: 4, col: 4 }],
+            bestMoveSan: "e5",
+            previousStaticEvals: [["cp", "30"], ["cp", "20"]],
+        }
+        const BLACK_MISS_F6: move = {
+            fen: AFTER_F6_FEN,
+            movement: [{ row: 6, col: 5 }, { row: 5, col: 5 }],
+            color: "w",
+            san: "f6",
+            moveRating: "miss",
+            bestMove: [{ row: 1, col: 3 }, { row: 3, col: 3 }],
+            bestMoveSan: "d4",
+            previousStaticEvals: [["cp", "30"], ["cp", "30"], ["cp", "20"]],
+        }
+        const BLACK_BEST_E5: move = {
+            fen: AFTER_E5_FEN,
+            movement: [{ row: 6, col: 4 }, { row: 4, col: 4 }],
+            color: "w",
+            san: "e5",
+            previousStaticEvals: [["cp", "30"], ["cp", "30"], ["cp", "20"]],
+        }
+
+        let resolveAnalysis!: (value: move) => void
+        engineMocks.parseMove.mockReturnValue(new Promise(resolve => {
+            resolveAnalysis = resolve as typeof resolveAnalysis
+        }))
+
+        const api = renderWithProvider()
+        act(() => api.ctx!.game[1]([START_POSITION, WHITE_E4, BLACK_MISS_F6]))
+        act(() => api.ctx!.syncOriginalTree(3))
+        act(() => api.ctx!.selectNode("original-3"))
+
+        const bestMoveButton = screen.getByRole("button", { name: /best move/i })
+        expect(bestMoveButton.textContent).toContain("e5")
+        expect(bestMoveButton.textContent).not.toContain("d4")
+
+        await act(async () => {
+            fireEvent.click(bestMoveButton)
+        })
+
+        expect(engineMocks.parseMove).toHaveBeenCalledTimes(1)
+        expect(engineMocks.parseMove.mock.calls[0][2]).toMatchObject({ from: "e7", to: "e5", san: "e5" })
+
+        await act(async () => {
+            resolveAnalysis(BLACK_BEST_E5)
+        })
+
+        await waitFor(() => expect(api.ctx!.activeNodeId).not.toBe("original-3"))
+        expect(api.ctx!.variationTree.nodes[api.ctx!.activeNodeId].parentId).toBe("original-2")
+        expect(api.ctx!.activeMoves[api.ctx!.activeMoves.length - 1].san).toBe("e5")
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: /^continue$/i }))
+        })
+
+        expect(api.ctx!.activeNodeId).toBe("original-3")
+        expect(api.ctx!.activeMoves[api.ctx!.activeMoves.length - 1].san).toBe("f6")
+    })
+
+    it("shows Continue on a variation and returns to the original game", () => {
+        engineHook.status = "ready"
+        const api = renderWithProvider()
+
+        act(() => api.ctx!.game[1]([POSITION, E4]))
+        act(() => api.ctx!.syncOriginalTree(2))
+        act(() => api.ctx!.selectNode("original-1"))
+        expect(screen.queryByRole("button", { name: /^continue$/i })).toBeNull()
+
+        let branchId = ""
+        act(() => {
+            branchId = api.ctx!.addVariationChild("original-1", EXD5, "user")
+        })
+        expect(api.ctx!.activeNodeId).toBe(branchId)
+
+        fireEvent.click(screen.getByRole("button", { name: /^continue$/i }))
+
+        expect(api.ctx!.activeNodeId).toBe("original-2")
+        expect(api.ctx!.activeMoves).toEqual([POSITION, E4])
+        expect(screen.queryByRole("button", { name: /^continue$/i })).toBeNull()
     })
 
     it("stores arrows per node and keeps siblings separate", () => {

@@ -49,19 +49,23 @@ export default function PuzzleFilters({ onFilterChange, currentRating, currentTh
         <div className="relative">
             <button 
                 type="button" 
-                className="flex flex-row gap-2 items-center justify-between w-full h-12 px-4 rounded-borderRoundness text-md bg-backgroundBoxBox border-border border-[1px] hover:border-borderHighlighted hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted transition-colors font-bold"
+                className="select-trigger group h-12 px-4 text-md font-bold"
+                aria-expanded={isDiffOpen}
+                aria-haspopup="listbox"
                 onClick={() => { setDiffOpen(!isDiffOpen); setThemeOpen(false); }}
             >
                 {selectedDiff.label}
-                <div className={`transition-transform ${isDiffOpen ? "" : "rotate-180"}`}><Arrow class="fill-foregroundGrey" /></div>
+                <div className={`ml-auto transition-transform ${isDiffOpen ? "" : "rotate-180"}`}><Arrow class="fill-foreground opacity-70 group-hover:opacity-100" /></div>
             </button>
             
             {isDiffOpen && (
-                <ul className="absolute z-[200] w-full mt-1 bg-backgroundBox border-border border-[1px] rounded-borderRoundness shadow-2xl overflow-hidden">
+                <ul role="listbox" className="select-menu absolute z-[200] w-full mt-1">
                     {DIFFICULTIES.map(d => (
                         <li key={d.id}>
                             <button 
-                                className={`w-full text-left px-4 py-3 hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted transition-colors font-bold ${selectedDiff.id === d.id ? 'text-foregroundHighlighted bg-backgroundBoxBoxHover' : 'text-foreground'}`}
+                                role="option"
+                                aria-selected={selectedDiff.id === d.id}
+                                className="select-option px-4 py-3 text-sm"
                                 onClick={() => {
                                     onFilterChange(d.range[0] + 200, currentTheme);
                                     setDiffOpen(false);
@@ -85,18 +89,22 @@ export default function PuzzleFilters({ onFilterChange, currentRating, currentTh
         <div className="relative">
             <button 
                 type="button" 
-                className="flex flex-row gap-2 items-center justify-between w-full h-12 px-4 rounded-borderRoundness text-md bg-backgroundBoxBox border-border border-[1px] hover:border-borderHighlighted hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted transition-colors font-bold"
+                className="select-trigger group h-12 px-4 text-md font-bold"
+                aria-expanded={isThemeOpen}
+                aria-haspopup="listbox"
                 onClick={() => { setThemeOpen(!isThemeOpen); setDiffOpen(false); }}
             >
                 {selectedTheme ? selectedTheme.label : 'All Themes'}
-                <div className={`transition-transform ${isThemeOpen ? "" : "rotate-180"}`}><Arrow class="fill-foregroundGrey" /></div>
+                <div className={`ml-auto transition-transform ${isThemeOpen ? "" : "rotate-180"}`}><Arrow class="fill-foreground opacity-70 group-hover:opacity-100" /></div>
             </button>
             
             {isThemeOpen && (
-                <ul className="absolute z-[200] w-full mt-1 bg-backgroundBox border-border border-[1px] rounded-borderRoundness shadow-2xl max-h-60 overflow-y-auto">
+                <ul role="listbox" className="select-menu absolute z-[200] w-full mt-1 max-h-60 overflow-y-auto">
                     <li>
                         <button 
-                            className={`w-full text-left px-4 py-3 hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted transition-colors font-bold ${!currentTheme ? 'text-foregroundHighlighted bg-backgroundBoxHover' : 'text-foreground'}`}
+                            role="option"
+                            aria-selected={!currentTheme}
+                            className="select-option px-4 py-3 text-sm"
                             onClick={() => {
                                 onFilterChange(currentRating, null);
                                 setThemeOpen(false);
@@ -108,7 +116,9 @@ export default function PuzzleFilters({ onFilterChange, currentRating, currentTh
                     {THEMES.map(t => (
                         <li key={t.id}>
                             <button 
-                                className={`w-full text-left px-4 py-3 hover:bg-backgroundBoxBoxHover hover:text-foregroundHighlighted transition-colors font-bold ${selectedTheme?.id === t.id ? 'text-foregroundHighlighted bg-backgroundBoxBoxHover' : 'text-foreground'}`}
+                                role="option"
+                                aria-selected={selectedTheme?.id === t.id}
+                                className="select-option px-4 py-3 text-sm"
                                 onClick={() => {
                                     onFilterChange(currentRating, t.id);
                                     setThemeOpen(false);

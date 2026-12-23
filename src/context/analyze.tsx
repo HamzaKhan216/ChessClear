@@ -2,7 +2,7 @@
 
 import { AllGameArrows } from "@/components/game/game";
 import { move, result, square } from "@/engine/stockfish"
-import { appendChild as appendChildToTree, applyBestChild as applyBestChildToTree, createOriginalTree, getActiveMoves, getActivePath, replaceNodeMove as replaceNodeMoveInTree, selectPathIndex as selectPathIndexInTree, selectVariationNode, stepActiveNode, syncOriginalTree as syncOriginalTreeData, updateNodeArrows as updateNodeArrowsInTree } from "@/engine/variations"
+import { appendChild as appendChildToTree, applyBestChild as applyBestChildToTree, createOriginalTree, getActiveMoves, getActivePath, getOriginalReturnNodeId, replaceNodeMove as replaceNodeMoveInTree, selectPathIndex as selectPathIndexInTree, selectVariationNode, stepActiveNode, syncOriginalTree as syncOriginalTreeData, updateNodeArrows as updateNodeArrowsInTree } from "@/engine/variations"
 import type { VariationNode, VariationTree } from "@/engine/variations"
 import { createContext, useState, Dispatch, SetStateAction, useRef, useEffect } from 'react'
 
@@ -31,6 +31,13 @@ export interface CustomLine {
     moveNumber: number
     moves: move[]
     arrows: AllGameArrows
+}
+
+export interface GameActions {
+    playBestMove: () => void
+    canPlayBestMove: boolean
+    bestMoveSan?: string
+    continueGame: (() => void) | null
 }
 
 type pageState = 'default' | 'loading' | 'analyze' | 'analyzeCustom' | 'playBots'
@@ -63,6 +70,8 @@ export const AnalyzeContext = createContext<{
     depth: [number, Dispatch<SetStateAction<number>>],
     botDifficulty: [number, Dispatch<SetStateAction<number>>],
     gameController: Controller,
+    gameActions: [GameActions, Dispatch<SetStateAction<GameActions>>],
+    positionStatus: [string, Dispatch<SetStateAction<string>>],
     variationTree: VariationTree,
     activeNodeId: string,
     activePath: VariationNode[],
@@ -76,6 +85,7 @@ export const AnalyzeContext = createContext<{
     applyBestChild: (parentId: string, childMove: move) => string,
     replaceNodeMove: (nodeId: string, childMove: move) => void,
     updateNodeArrows: (nodeId: string, arrows: square[][]) => void,
+    returnToOriginalGame: () => void,
 }>({
     data: [{format: "fen", string: ""}, () => { }],
     pageState: ["analyze", () => { }],
@@ -98,6 +108,8 @@ export const AnalyzeContext = createContext<{
     depth: [15, () => { }],
     botDifficulty: [5, () => { }],
     gameController: { back: () => { }, forward: () => { }, last: () => { }, first: () => { }, play: () => { }, pause: () => { }, togglePlay: () => { } },
+    gameActions: [{ playBestMove: () => { }, canPlayBestMove: false, continueGame: null }, () => { }],
+    positionStatus: ["", () => { }],
     variationTree: initialVariationTree,
     activeNodeId: "original-0",
     activePath: [initialVariationTree.nodes["original-0"]],
@@ -111,6 +123,7 @@ export const AnalyzeContext = createContext<{
     applyBestChild: () => "",
     replaceNodeMove: () => { },
     updateNodeArrows: () => { },
+    returnToOriginalGame: () => { },
 })
 
 export default function AnalyzeContextProvider(props: { children: React.ReactNode, initialPageState?: pageState, initialTab?: tabs }) {
@@ -134,6 +147,8 @@ export default function AnalyzeContextProvider(props: { children: React.ReactNod
     const [analyzingMove, setAnalyzingMove] = useState(false)
     const [depth, setDepth] = useState(15)
     const [botDifficulty, setBotDifficulty] = useState(5)
+    const [gameActions, setGameActions] = useState<GameActions>({ playBestMove: () => { }, canPlayBestMove: false, continueGame: null })
+    const [positionStatus, setPositionStatus] = useState("")
     const [variationTree, setVariationTree] = useState<VariationTree>(() => createOriginalTree(1))
     const [activeNodeId, setActiveNodeId] = useState("original-0")
 
@@ -241,6 +256,19 @@ export default function AnalyzeContextProvider(props: { children: React.ReactNod
         setVariationTree(tree)
     }
 
+    function returnToOriginalGame() {
+        if (pageStateRef.current === 'loading') return
+
+        const targetId = getOriginalReturnNodeId(variationTreeRef.current, activeNodeIdRef.current)
+        if (!targetId) return
+
+        setPlaying(false)
+        setAnimation(false)
+        setForward(true)
+        const selected = selectVariationNode(variationTreeRef.current, targetId)
+        selectTreeNode(selected.tree, selected.nodeId)
+    }
+
     const gameController: Controller = {
         back: () => {
             if (pageStateRef.current === 'loading') return
@@ -300,7 +328,7 @@ export default function AnalyzeContextProvider(props: { children: React.ReactNod
     }
 
     return (
-        <AnalyzeContext.Provider value={{ data: [data, setData], pageState: [pageState, setPageState], game: [game, setGame], players: [players, setPlayers], moveNumber: [moveNumber, setMoveNumber], forward: [forward, setForward], white: [white, setWhite], animation: [animation, setAnimation], playing: [playing, setPlaying], time: [time, setTime], materialAdvantage: [materialAdvantage, setMaterialAdvantage], result: [result, setResult], progress: [progress, setProgress], tab: [tab, setTab], analyzeController: [analyzeController, setAnalyzeController], customLine: [customLine, setCustomLine], returnedToNormalGame: [returnedToNormalGame, setReturnedToNormalGame], analyzingMove: [analyzingMove, setAnalyzingMove], depth: [depth, setDepth], botDifficulty: [botDifficulty, setBotDifficulty], gameController, variationTree, activeNodeId, activePath, activeMoves, selectNode, selectPathIndex, resetVariationTree, syncOriginalTree, appendOriginalMove, addVariationChild, applyBestChild, replaceNodeMove, updateNodeArrows }}>
+        <AnalyzeContext.Provider value={{ data: [data, setData], pageState: [pageState, setPageState], game: [game, setGame], players: [players, setPlayers], moveNumber: [moveNumber, setMoveNumber], forward: [forward, setForward], white: [white, setWhite], animation: [animation, setAnimation], playing: [playing, setPlaying], time: [time, setTime], materialAdvantage: [materialAdvantage, setMaterialAdvantage], result: [result, setResult], progress: [progress, setProgress], tab: [tab, setTab], analyzeController: [analyzeController, setAnalyzeController], customLine: [customLine, setCustomLine], returnedToNormalGame: [returnedToNormalGame, setReturnedToNormalGame], analyzingMove: [analyzingMove, setAnalyzingMove], depth: [depth, setDepth], botDifficulty: [botDifficulty, setBotDifficulty], gameController, gameActions: [gameActions, setGameActions], positionStatus: [positionStatus, setPositionStatus], variationTree, activeNodeId, activePath, activeMoves, selectNode, selectPathIndex, resetVariationTree, syncOriginalTree, appendOriginalMove, addVariationChild, applyBestChild, replaceNodeMove, updateNodeArrows, returnToOriginalGame }}>
             {props.children}
         </AnalyzeContext.Provider>
     )

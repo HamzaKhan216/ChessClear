@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Button } from '@/components/ui/Button'
 
 export default function NotFound() {
   return (
@@ -14,12 +15,12 @@ export default function NotFound() {
         The page you&apos;re looking for doesn&apos;t exist or may have moved. Let&apos;s get you back in the game.
       </p>
       <div className="flex flex-wrap justify-center gap-3 mt-2">
-        <Link href="/" className="btn-primary h-11 px-6 text-sm">
-          Go Home
-        </Link>
-        <Link href="/analyze" className="btn-secondary h-11 px-6 text-sm">
-          Analyze a Game
-        </Link>
+        <Button asChild variant="primary" size="md">
+          <Link href="/">Go Home</Link>
+        </Button>
+        <Button asChild variant="secondary" size="md">
+          <Link href="/analyze">Analyze a Game</Link>
+        </Button>
       </div>
     </main>
   )

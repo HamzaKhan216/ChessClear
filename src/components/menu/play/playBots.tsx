@@ -71,7 +71,7 @@ export default function PlayBots() {
                     type="number" 
                     value={userElo} 
                     onChange={(e) => setUserElo(e.target.value)}
-                    className="bg-backgroundProfileBlack text-foreground px-3 py-1.5 rounded-borderRoundness outline-none border border-transparent focus:border-borderHighlighted transition-colors w-24 text-sm font-bold"
+                    className="input-base w-24 px-3 py-1.5 text-sm font-bold"
                     placeholder="1500"
                 />
             </div>
@@ -81,7 +81,7 @@ export default function PlayBots() {
                     <button
                         key={bot.id}
                         onClick={() => selectBot(bot)}
-                        className="group flex flex-row items-center gap-4 p-4 rounded-borderRoundness bg-backgroundBoxBox border border-border hover:border-borderHighlighted hover:bg-backgroundBoxBoxHover transition-all duration-150 ease-out active:scale-[0.98] text-left shadow-lg hover:shadow-shadowBoxBoxHighlighted/10"
+                        className="card-lg-interactive group flex flex-row items-center gap-4 p-4 text-left"
                     >
                         <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-border group-hover:border-borderHighlighted transition-colors flex-shrink-0">
                             <Image src={bot.avatar} alt={bot.name} fill className="object-cover" />

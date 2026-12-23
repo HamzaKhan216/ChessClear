@@ -48,12 +48,12 @@ export default function Pieces() {
                         className={`group relative flex flex-row items-center gap-3 p-3 rounded-lg border text-left transition-all duration-200 cursor-pointer
                             ${isSelected
                                 ? 'border-accent bg-accent/5 shadow-[0_0_12px_rgba(212,168,67,0.12)]'
-                                : 'border-border bg-backgroundBoxDarker hover:border-neutral-600 hover:bg-backgroundBoxBox'
+                                : 'border-border bg-backgroundBoxDarker hover:border-foregroundGrey/60 hover:bg-backgroundBoxBox'
                             } hover:scale-[1.02] active:scale-[0.98]`}
                     >
                         {/* Piece preview strip */}
                         <div className={`flex items-center justify-center rounded-md border h-12 w-[88px] shrink-0 gap-0.5 px-1.5 overflow-hidden
-                            ${isSelected ? 'border-accent/30 bg-backgroundBoxBox' : 'border-neutral-700 bg-backgroundBoxBox'}`}>
+                            ${isSelected ? 'border-accent/30 bg-backgroundBoxBox' : 'border-border bg-backgroundBoxBox'}`}>
                             {PREVIEW_PIECES.map((p) => (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img

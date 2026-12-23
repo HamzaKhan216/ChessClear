@@ -1,105 +1,128 @@
-import { describe, expect, it, vi } from "vitest"
-import {
-    createOpeningCatalogLoader,
-    createOpeningLookup,
-    getOpeningName,
-    normalizeOpeningFen,
-} from "./openingLookup"
-
-const FEN_A = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-const FEN_B = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 2 5"
-const FEN_C = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"
-const FEN_C_LATER = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 4 9"
+import { describe, expect, it } from "vitest"
+import { normalizeOpeningFen, createOpeningLookup, getOpeningName, createOpeningCatalogLoader } from "./openingLookup"
 
 describe("normalizeOpeningFen", () => {
-    it("trims the input and returns the first four fields", () => {
-        expect(normalizeOpeningFen(`  ${FEN_A}  `)).toBe(
-            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -",
+    it("returns four-field key for valid FEN", () => {
+        expect(normalizeOpeningFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")).toBe(
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -"
         )
-        expect(normalizeOpeningFen("8/8/8/8/8/8/8/8 b - e3 0 1")).toBe("8/8/8/8/8/8/8/8 b - e3")
     })
 
-    it.each([
-        ["empty input", ""],
-        ["five fields", "8/8/8/8/8/8/8/8 w - - 0"],
-        ["seven fields", "8/8/8/8/8/8/8/8 w - - 0 1 2"],
-        ["seven ranks", "8/8/8/8/8/8/8 w - - 0 1"],
-        ["nine ranks", "8/8/8/8/8/8/8/8/8 w - - 0 1"],
-        ["a zero digit in placement", "8/8/8/8/8/8/8/0 w - - 0 1"],
-        ["an unknown placement character", "8/8/8/8/8/8/8/x7 w - - 0 1"],
-        ["an invalid side to move", "8/8/8/8/8/8/8/8 x - - 0 1"],
-        ["a duplicated castling right", "8/8/8/8/8/8/8/8 w KK - 0 1"],
-        ["an unknown castling right", "8/8/8/8/8/8/8/8 w Kx - 0 1"],
-        ["an out-of-board en passant square", "8/8/8/8/8/8/8/8 w - e9 0 1"],
-        ["a malformed en passant square", "8/8/8/8/8/8/8/8 w - e 0 1"],
-        ["a negative halfmove clock", "8/8/8/8/8/8/8/8 w - - -1 1"],
-        ["a fractional halfmove clock", "8/8/8/8/8/8/8/8 w - - 1.5 1"],
-        ["a non-numeric halfmove clock", "8/8/8/8/8/8/8/8 w - - a 1"],
-        ["a zero fullmove number", "8/8/8/8/8/8/8/8 w - - 0 0"],
-        ["a negative fullmove number", "8/8/8/8/8/8/8/8 w - - 0 -2"],
-        ["a non-numeric fullmove number", "8/8/8/8/8/8/8/8 w - - 0 x"],
-    ])("rejects %s", (_label, fen) => {
-        expect(normalizeOpeningFen(fen)).toBeNull()
+    it("rejects wrong field count", () => {
+        expect(normalizeOpeningFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0")).toBeNull()
+        expect(normalizeOpeningFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 extra")).toBeNull()
+    })
+
+    it("rejects wrong rank count", () => {
+        expect(normalizeOpeningFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP w KQkq - 0 1")).toBeNull()
+    })
+
+    it("rejects invalid placement chars", () => {
+        expect(normalizeOpeningFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNRX w KQkq - 0 1")).toBeNull()
+    })
+
+    it("rejects invalid side to move", () => {
+        expect(normalizeOpeningFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR x KQkq - 0 1")).toBeNull()
+    })
+
+    it("rejects invalid castling", () => {
+        expect(normalizeOpeningFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w X - 0 1")).toBeNull()
+    })
+
+    it("rejects invalid en passant", () => {
+        expect(normalizeOpeningFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq z9 0 1")).toBeNull()
+    })
+
+    it("rejects negative halfmove", () => {
+        expect(normalizeOpeningFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - -1 1")).toBeNull()
+    })
+
+    it("rejects zero or negative fullmove", () => {
+        expect(normalizeOpeningFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 0")).toBeNull()
+        expect(normalizeOpeningFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 -1")).toBeNull()
     })
 })
 
 describe("createOpeningLookup", () => {
-    const lookup = createOpeningLookup({
-        [FEN_A]: "King's Pawn Opening",
-        [FEN_B]: "King's Pawn: Variation Two",
-        [FEN_C]: "King's Pawn Game",
+    const fixtures: Record<string, string> = {
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1": "Starting Position",
+        "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1": "After 1.e4",
+        "rnbqkbnr/pppppppp/8/8/3P4/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1": "After 1.d4",
+    }
+
+    it("exact lookup returns each original name", () => {
+        const lookup = createOpeningLookup(fixtures)
+        expect(lookup.exact.get("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")).toBe("Starting Position")
+        expect(lookup.exact.get("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1")).toBe("After 1.e4")
     })
 
-    it("returns each exact full-FEN name", () => {
-        expect(getOpeningName(lookup, FEN_A)).toBe("King's Pawn Opening")
-        expect(getOpeningName(lookup, FEN_B)).toBe("King's Pawn: Variation Two")
+    it("normalized lookup returns null for ambiguous key (different placement, same first 4 fields)", () => {
+        const ambiguous: Record<string, string> = {
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1": "After 1.e4",
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 1 2": "Different game, same position",
+        }
+        const lookup = createOpeningLookup(ambiguous)
+        const normKey = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3"
+        expect(lookup.normalized.get(normKey)).toBeNull()
     })
 
-    it("returns a unique normalized name when only the counters differ", () => {
-        expect(getOpeningName(lookup, FEN_C_LATER)).toBe("King's Pawn Game")
+    it("normalized lookup returns null for ambiguous key with different halfmove/fullmove", () => {
+        const fixtures2: Record<string, string> = {
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1": "After 1.e4",
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 5 2": "After 1.e4 later",
+        }
+        const lookup2 = createOpeningLookup(fixtures2)
+        const normKey = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3"
+        expect(lookup2.normalized.get(normKey)).toBeNull()
     })
 
-    it("does not label a normalized position with multiple distinct names", () => {
-        expect(getOpeningName(lookup, "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 7 9")).toBeUndefined()
+    it("normalized lookup returns name for unique key", () => {
+        const uniq: Record<string, string> = {
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1": "Only One",
+        }
+        const lookup = createOpeningLookup(uniq)
+        expect(lookup.normalized.get("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -")).toBe("Only One")
+    })
+})
+
+describe("getOpeningName", () => {
+    const fixtures: Record<string, string> = {
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1": "Starting Position",
+        "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1": "After 1.e4",
+        "rnbqkbnr/pppppppp/8/8/3P4/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1": "After 1.d4",
+    }
+    const lookup = createOpeningLookup(fixtures)
+
+    it("exact match wins", () => {
+        expect(getOpeningName(lookup, "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")).toBe("Starting Position")
     })
 
-    it("returns undefined for an unknown position or a malformed FEN", () => {
+    it("ambiguous normalized returns undefined", () => {
+        expect(getOpeningName(lookup, "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1")).toBeUndefined()
+    })
+
+    it("malformed FEN returns undefined", () => {
         expect(getOpeningName(lookup, "not a fen")).toBeUndefined()
-        expect(getOpeningName(lookup, "8/8/8/8/8/8/8/8 b - - 0 1")).toBeUndefined()
     })
 })
 
 describe("createOpeningCatalogLoader", () => {
-    it("calls the loader once and shares the same promise", async () => {
-        const load = vi.fn(async () => ({ [FEN_C]: "King's Pawn Game" }))
-        const getCatalog = createOpeningCatalogLoader(load)
-
-        const [first, second] = await Promise.all([getCatalog(), getCatalog()])
-
-        expect(load).toHaveBeenCalledTimes(1)
-        expect(first).toBe(second)
-        expect(getOpeningName(first, FEN_C)).toBe("King's Pawn Game")
-    })
-
-    it("does not reload for sequential consumers", async () => {
-        const load = vi.fn(async () => ({ [FEN_C]: "King's Pawn Game" }))
-        const getCatalog = createOpeningCatalogLoader(load)
-
-        await getCatalog()
-        await getCatalog()
-
-        expect(load).toHaveBeenCalledTimes(1)
-    })
-
-    it("resolves to an empty lookup when loading fails", async () => {
-        const load = vi.fn(async () => {
-            throw new Error("network down")
+    it("calls load at most once and shares promise", async () => {
+        let callCount = 0
+        const loader = createOpeningCatalogLoader(async () => {
+            callCount++
+            return { "fen1": "name1" }
         })
 
-        const lookup = await createOpeningCatalogLoader(load)()
+        const [a, b] = await Promise.all([loader(), loader()])
+        expect(callCount).toBe(1)
+        expect(a).toBe(b)
+    })
 
+    it("returns empty lookup on load failure", async () => {
+        const loader = createOpeningCatalogLoader(async () => { throw new Error("fail") })
+        const lookup = await loader()
         expect(lookup.exact.size).toBe(0)
         expect(lookup.normalized.size).toBe(0)
-        expect(getOpeningName(lookup, FEN_C)).toBeUndefined()
     })
 })

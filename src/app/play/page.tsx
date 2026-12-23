@@ -1,4 +1,3 @@
-import BoardMenu from "@/components/boardMenu/boardMenu"
 import Game from "@/components/game/game"
 import Menu from "@/components/menu/menu"
 import AnalyzeContextProvider from "@/context/analyze"
@@ -41,7 +40,6 @@ export default function PlayPage() {
         <AnalyzeContextProvider initialPageState="playBots" initialTab="playBots">
           <div className="h-auto vertical:h-full flex navTop:flex-row flex-col vertical:gap-[10px] gap-[6px] w-min">
             <Game />
-            <BoardMenu />
             <div id="mobile-game-buttons" className="bg-backgroundBox flex-row justify-center rounded-borderRoundness w-full navTop:hidden flex h-12">
               <div className="max-w-[500px] w-full flex flex-row justify-center scale-75">
                 <GameButtons />

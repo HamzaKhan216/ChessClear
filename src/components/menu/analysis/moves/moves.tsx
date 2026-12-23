@@ -2,12 +2,14 @@ import { AnalyzeContext } from "@/context/analyze"
 import { move, moveRating } from "@/engine/stockfish"
 import type { VariationNode } from "@/engine/variations"
 import { useEffect, useRef, useContext } from "react"
-import Comments, { FormatEval } from "./comments"
+import Comments from "./comments"
 import { WHITE } from "chess.js"
 import GameChart from "../gameChart"
+import AnalysisActions from "../analysisActions"
 import RatingSVG from "@/components/svg/rating"
 import { OverallGameComment } from "./overallGameComment"
 import { prefersReducedMotion } from "@/utils/motion"
+import { findAdjacentKeyMove, getKeyMoveIndices, getOpeningNameFromMoves } from "@/engine/keyMoments"
 
 export const RATING_TEXT_COLORS = {
     forced: "",
@@ -141,22 +143,36 @@ export default function Moves(props: { activePath: VariationNode[], activeMoves:
 
     const lastBookMove = getLastBookMove(visibleMoves)
 
+    const isBranchPath = activePath.some(node => node.kind !== "original")
+    const navigationMoves = isBranchPath && !showingWholeGame ? visibleMoves : game
+    const openingName = getOpeningNameFromMoves(visibleMoves)
+    const hasKeyMoves = getKeyMoveIndices(navigationMoves).length > 0
+    const previousKeyMove = findAdjacentKeyMove(navigationMoves, selectedIndex, -1)
+    const nextKeyMove = findAdjacentKeyMove(navigationMoves, selectedIndex, 1)
+
+    function goToMoveIndex(index: number) {
+        if (pageState === 'loading') return
+
+        if (showingWholeGame || !isBranchPath) {
+            selectNode(`original-${index + 1}`)
+            return
+        }
+
+        handleMoveClick(index)
+    }
+
     const previousMove = visibleMoves[selectedIndex - 1]
     const move = visibleMoves[selectedIndex]
 
     return (
-        <div ref={componentRef} className="flex flex-col gap-3 items-center h-full">
-            <div ref={commentsRef} className="w-full flex flex-col items-center">
+        <div ref={componentRef} className="flex min-h-0 flex-1 flex-col items-center gap-2 pb-1">
+            <div ref={commentsRef} className="w-[85%] shrink-0 pt-1">
                 <Comments aiComment={analyzingMove ? previousMove?.aiComment : move?.aiComment} comment={analyzingMove ? previousMove?.comment : move?.comment} rating={analyzingMove ? previousMove?.moveRating : move?.moveRating} moveSan={analyzingMove ? previousMove?.san :move?.san} evaluation={analyzingMove ? previousMove?.previousStaticEvals?.[0] ?? ["cp", "0"] : move?.previousStaticEvals?.[0] ?? ["cp", "0"]} white={analyzingMove ? previousMove?.color === WHITE : move?.color === WHITE} overallGameComment={overallGameComment} moveNumber={selectedIndex} />
             </div>
-            <div style={{ display: previousMove ? '' : 'none' }} className="bg-backgroundBoxDarker w-full">
-                <div className="w-[85%] font-extrabold text-highlightBest mx-auto flex flex-row items-center gap-2 py-2">
-                    <FormatEval best smaller evaluation={previousMove?.previousStaticEvals?.[0] ?? ["cp", "0"]} white={(previousMove?.color ?? WHITE) === WHITE} />
-                    <RatingSVG rating="best" size={22} />
-                    {previousMove?.bestMoveSan} is best
-                </div>
+            <div className="w-[85%] shrink-0">
+                <AnalysisActions />
             </div>
-            <div className={`w-full flex flex-col shrink-0 transition-opacity duration-300 ${analyzingMove || pageState === 'loading' ? 'opacity-100' : 'opacity-0'}`}>
+            <div className={`w-full flex shrink-0 flex-col transition-opacity duration-300 ${analyzingMove || pageState === 'loading' ? 'opacity-100' : 'opacity-0'}`}>
                 {pageState === 'loading' && (
                     <div className="w-[85%] mx-auto flex justify-end mb-1">
                         <span className="text-xl font-bold text-foregroundGrey uppercase tracking-wider">
@@ -180,11 +196,45 @@ export default function Moves(props: { activePath: VariationNode[], activeMoves:
                     </style>
                 </div>
             </div>
+            <div className="w-[85%] shrink-0 flex items-center justify-between gap-2 min-h-[24px]">
+                {openingName ? (
+                    <div data-opening-name className="min-w-0 truncate text-xs font-bold text-foregroundGrey" title={openingName}>
+                        {openingName}
+                    </div>
+                ) : (
+                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-foregroundGrey">Moves</span>
+                )}
+                {hasKeyMoves && (
+                    <div className="flex shrink-0 items-center gap-1 text-[11px] text-foregroundGrey">
+                        <span className="hidden font-bold uppercase tracking-wider reduceNav:inline">Key moves</span>
+                        <button
+                            type="button"
+                            aria-label="Previous key move"
+                            title="Previous key move"
+                            disabled={pageState === 'loading' || previousKeyMove === null}
+                            onClick={() => { if (previousKeyMove !== null) goToMoveIndex(previousKeyMove) }}
+                            className="rounded-borderRoundness border border-border bg-backgroundBoxDarker px-2 py-0.5 outline-none hover:border-borderHighlighted hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                            ‹ Prev
+                        </button>
+                        <button
+                            type="button"
+                            aria-label="Next key move"
+                            title="Next key move"
+                            disabled={pageState === 'loading' || nextKeyMove === null}
+                            onClick={() => { if (nextKeyMove !== null) goToMoveIndex(nextKeyMove) }}
+                            className="rounded-borderRoundness border border-border bg-backgroundBoxDarker px-2 py-0.5 outline-none hover:border-borderHighlighted hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                            Next ›
+                        </button>
+                    </div>
+                )}
+            </div>
             <ul ref={moveListRef} className="flex-1 gap-y-1 overflow-y-auto overflow-x-hidden w-[85%] select-none flex flex-col min-h-0">
                 {getTurns().map((turn, i) => (
-                    <li key={i} className="flex flex-row text-foregroundGrey items-center w-full">
-                        <span className="font-bold w-[33px]">{turn[0]}.</span>
-                        <div className="flex flex-row text-lg font-extrabold flex-grow">
+                    <li key={i} className={`flex flex-row text-foregroundGrey items-center w-full rounded-borderRoundness px-1 py-0.5 ${i % 2 === 0 ? 'bg-backgroundBoxDarker/50' : 'bg-backgroundBoxHover/25'}`}>
+                        <span className="font-bold w-[30px] shrink-0 text-xs tabular-nums">{turn[0]}.</span>
+                        <div className="flex flex-row text-[15px] font-bold flex-grow min-w-0">
                             {turn.slice(1).map((move, j) => {
                                 if (!move) return <div key={`${i}-${j}`} className="w-1/2" />
 
@@ -202,9 +252,9 @@ export default function Moves(props: { activePath: VariationNode[], activeMoves:
                                 const fgColorClass = shownRating ? shownRating.textClass : isSelected ? 'text-foregroundHighlighted' : ''
 
                                 return (
-                                    <div key={`${i}-${j}`} className="w-1/2 flex flex-row gap-1 items-center">
-                                        <button type="button" disabled={pageState === 'loading'} onClick={() => handleMoveClick(currentMoveNumber)} className="w-[22px] outline-none disabled:opacity-50 disabled:cursor-not-allowed">{shownRating ? <RatingSVG draggable rating={shownRating.rating} size={22} /> : null}</button>
-                                        <button type="button" disabled={pageState === 'loading'} onClick={() => handleMoveClick(currentMoveNumber)} className={`rounded-borderRoundness outline-none border-b-2 text-left px-2 w-fit ${isSelected ? 'bg-backgroundBoxBox border-backgroundBoxBoxHover' : 'border-transparent'} ${fgColorClass} disabled:opacity-50 disabled:cursor-not-allowed`}>{move}</button>
+                                    <div key={`${i}-${j}`} className="w-1/2 flex flex-row gap-0.5 items-center min-w-0">
+                                        <button type="button" disabled={pageState === 'loading'} onClick={() => handleMoveClick(currentMoveNumber)} className="w-[22px] shrink-0 outline-none disabled:opacity-50 disabled:cursor-not-allowed">{shownRating ? <RatingSVG draggable rating={shownRating.rating} size={22} /> : null}</button>
+                                        <button type="button" disabled={pageState === 'loading'} onClick={() => handleMoveClick(currentMoveNumber)} className={`rounded-borderRoundness outline-none border-b-2 text-left px-2 py-0.5 w-fit max-w-full truncate transition-colors hover:bg-backgroundBoxHover ${isSelected ? 'bg-backgroundBoxBox border-backgroundBoxBoxHover ring-1 ring-foregroundHighlighted/70' : 'border-transparent'} ${fgColorClass} disabled:opacity-50 disabled:cursor-not-allowed`}>{move}</button>
                                     </div>
                                 )
                             })}
@@ -212,7 +262,7 @@ export default function Moves(props: { activePath: VariationNode[], activeMoves:
                     </li>
                 ))}
             </ul>
-            <div ref={gameChartRef} className="shrink-0 w-full flex justify-center pb-2">
+            <div ref={gameChartRef} className="shrink-0 w-full flex justify-center pb-1">
                 <GameChart container={container} moves={visibleMoves} moveNumber={selectedIndex} setMoveNumber={showingWholeGame ? (index => selectNode(`original-${index + 1}`)) : selectPathIndex} setAnimation={setAnimation} setForward={setForward} />
             </div>
         </div>

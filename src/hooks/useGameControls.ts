@@ -7,6 +7,7 @@ interface ControlsProps {
     onFirst: () => void;
     onLast: () => void;
     onTogglePlay: () => void;
+    onFlip?: () => void;
     canControl: boolean;
 }
 
@@ -16,6 +17,7 @@ export function useGameControls({
     onFirst,
     onLast,
     onTogglePlay,
+    onFlip,
     canControl
 }: ControlsProps) {
     const lastPressedRef = useRef<number>(0);
@@ -65,6 +67,9 @@ export function useGameControls({
                 case 'togglePlay':
                     onTogglePlay();
                     break;
+                case 'flip':
+                    onFlip?.();
+                    break;
             }
 
             lastPressedRef.current = now;
@@ -72,5 +77,5 @@ export function useGameControls({
 
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [canControl, onBack, onForward, onFirst, onLast, onTogglePlay]);
+    }, [canControl, onBack, onForward, onFirst, onLast, onTogglePlay, onFlip]);
 }

@@ -20,7 +20,7 @@ function OptionRow({ label, description, enabled, onToggle, preview, id }: Optio
     return (
         <div className="flex items-center gap-3 px-4 py-3 border-b border-border last:border-b-0">
             {/* Mini preview */}
-            <div className="shrink-0 w-10 h-10 flex items-center justify-center rounded-md bg-backgroundBoxDarker border border-neutral-700/60">
+            <div className="shrink-0 w-10 h-10 flex items-center justify-center rounded-md bg-backgroundBoxDarker border border-border">
                 {preview}
             </div>
 

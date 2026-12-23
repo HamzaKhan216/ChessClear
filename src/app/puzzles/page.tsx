@@ -346,6 +346,9 @@ export default function PuzzlesPage() {
                   drag={drag}
                   setDrag={setDrag}
                   setPlaying={() => { }}
+                  showTactics={false}
+                  showPins={false}
+                  showThreats={false}
                 />
 
                 {flash === 'green' && <div className="absolute inset-0 bg-green-500/30 z-[110] pointer-events-none animate-pulse" />}

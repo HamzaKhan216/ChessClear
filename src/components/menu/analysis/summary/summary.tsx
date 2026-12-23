@@ -193,24 +193,18 @@ export default function Summary(props: { moves: move[], activePath: VariationNod
             <GameRating reducedSummary={reducedSummary} accuracyPhases={accuracyPhases} />
 
             <div className="w-[85%] flex flex-col gap-2 mt-2">
-                <div className="flex flex-row gap-2 bg-backgroundProfileBlack p-1 rounded-lg border border-transparent">
+                <div className="segmented">
                     <button
                         onClick={() => setAiMode("beginner")}
-                        className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all duration-150 ease-out active:scale-95 ${
-                            aiMode === "beginner"
-                            ? "bg-backgroundBoxBoxHighlighted shadow-md"
-                            : "text-foregroundGrey hover:text-white hover:bg-white/[0.04]"
-                        }`}
+                        aria-pressed={aiMode === "beginner"}
+                        className="segment py-1.5 text-xs font-bold active:scale-95"
                     >
                         BEGINNER
                     </button>
                     <button
                         onClick={() => setAiMode("advanced")}
-                        className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all duration-150 ease-out active:scale-95 ${
-                            aiMode === "advanced"
-                            ? "bg-backgroundBoxBoxHighlighted shadow-md"
-                            : "text-foregroundGrey hover:text-white hover:bg-white/[0.04]"
-                        }`}
+                        aria-pressed={aiMode === "advanced"}
+                        className="segment py-1.5 text-xs font-bold active:scale-95"
                     >
                         ADVANCED
                     </button>
@@ -256,25 +250,25 @@ export default function Summary(props: { moves: move[], activePath: VariationNod
                 )}
 
                 {showPerspectiveModal && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-                        <div className="bg-backgroundProfileBlack border border-neutral-700 p-6 rounded-lg shadow-xl w-80 text-center">
-                            <h3 className="text-white font-bold mb-4">Analyze from whose perspective?</h3>
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+                        <div className="card-lg p-6 shadow-xl w-80 text-center">
+                            <h3 className="text-foreground font-bold mb-4">Analyze from whose perspective?</h3>
                             <div className="flex flex-col gap-3">
                                 <button
                                     onClick={() => handleAIReview('w')}
-                                    className="bg-white text-black py-2 rounded-md font-bold hover:bg-gray-200"
+                                    className="btn-secondary w-full h-11"
                                 >
                                     Play as White ({players[0].name})
                                 </button>
                                 <button
                                     onClick={() => handleAIReview('b')}
-                                    className="bg-neutral-800 text-white py-2 rounded-md font-bold border border-neutral-600 hover:bg-neutral-700"
+                                    className="btn-secondary w-full h-11"
                                 >
                                     Play as Black ({players[1].name})
                                 </button>
                                 <button
                                     onClick={() => setShowPerspectiveModal(false)}
-                                    className="mt-2 text-foregroundGrey hover:text-white text-sm"
+                                    className="btn-ghost w-full h-9 text-sm"
                                 >
                                     Cancel
                                 </button>

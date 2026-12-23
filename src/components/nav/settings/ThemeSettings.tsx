@@ -77,7 +77,7 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
       <input
         type="text" value={value} maxLength={7}
         onChange={e => { if (/^#[0-9a-fA-F]{0,6}$/.test(e.target.value)) onChange(e.target.value) }}
-        className="flex-1 bg-backgroundBox border border-border rounded px-2 py-1 text-xs font-mono text-foreground"
+        className="input-base flex-1 px-2 py-1 text-xs font-mono"
       />
     </div>
   )
@@ -147,7 +147,7 @@ function CustomThemeCreator({ onSaved }: { onSaved: () => void }) {
     <div className="border border-border rounded-lg overflow-hidden">
       <button
         onClick={() => setOpen(p => !p)}
-        className="w-full flex items-center justify-between px-4 py-3 hover:bg-backgroundBoxHover transition-colors text-left"
+        className="select-trigger justify-between px-4 py-3 text-left"
       >
         <span className="text-xs font-bold text-foregroundGrey uppercase tracking-widest">Create Custom Theme</span>
         <svg className={`w-4 h-4 fill-foregroundGrey transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z" /></svg>
@@ -168,13 +168,15 @@ function CustomThemeCreator({ onSaved }: { onSaved: () => void }) {
             <span className="text-[10px] font-bold text-foregroundGrey uppercase tracking-widest">Harmony from Accent</span>
             <div className="flex gap-1.5 flex-wrap">
               {(['complementary', 'analogous', 'triadic', 'monochromatic'] as HarmonyType[]).map(h => (
-                <button key={h} onClick={() => setHarmony(h)} className={`px-2 py-1 text-xs rounded border transition-colors capitalize ${harmony === h ? 'border-accent text-accent' : 'border-border text-foregroundGrey hover:border-foregroundGrey'}`}>{h}</button>
+                <button key={h} onClick={() => setHarmony(h)} aria-pressed={harmony === h} className={`h-7 px-2 text-xs capitalize ${harmony === h ? 'btn-primary' : 'btn-ghost'}`}>{h}</button>
               ))}
             </div>
             <div className="flex gap-2 items-center">
-              <button onClick={() => setMode('dark')} className={`px-2 py-1 text-xs rounded border transition-colors ${mode === 'dark' ? 'border-accent text-accent' : 'border-border text-foregroundGrey'}`}>Dark</button>
-              <button onClick={() => setMode('light')} className={`px-2 py-1 text-xs rounded border transition-colors ${mode === 'light' ? 'border-accent text-accent' : 'border-border text-foregroundGrey'}`}>Light</button>
-              <button onClick={applyHarmony} className="btn-primary px-3 py-1 text-xs">Generate</button>
+              <div className="segmented flex-1">
+                <button onClick={() => setMode('dark')} aria-pressed={mode === 'dark'} className="segment py-1 text-xs">Dark</button>
+                <button onClick={() => setMode('light')} aria-pressed={mode === 'light'} className="segment py-1 text-xs">Light</button>
+              </div>
+              <button onClick={applyHarmony} className="btn-primary h-8 px-3 text-xs">Generate</button>
             </div>
           </div>
 
@@ -191,17 +193,17 @@ function CustomThemeCreator({ onSaved }: { onSaved: () => void }) {
             <input
               type="text" value={name} placeholder="Theme name…" maxLength={32}
               onChange={e => setName(e.target.value)}
-              className="flex-1 bg-backgroundBox border border-border rounded px-2 py-1.5 text-xs text-foreground placeholder:text-foregroundGrey"
+              className="input-base flex-1 px-2 py-1.5 text-xs"
             />
             <button onClick={handleSave} className="btn-primary px-3 py-1.5 text-xs shrink-0">Save</button>
           </div>
 
           {/* Import/Export */}
           <div className="flex gap-2 flex-wrap">
-            <button onClick={() => setShowImport(p => !p)} className="text-xs text-foregroundGrey hover:text-foreground transition-colors underline">
+            <button onClick={() => setShowImport(p => !p)} className="btn-link text-xs">
               {showImport ? 'Cancel import' : 'Import JSON'}
             </button>
-            <button onClick={handleExport} className="text-xs text-foregroundGrey hover:text-foreground transition-colors underline">
+            <button onClick={handleExport} className="btn-link text-xs">
               Export JSON
             </button>
           </div>
@@ -209,7 +211,7 @@ function CustomThemeCreator({ onSaved }: { onSaved: () => void }) {
             <div className="flex flex-col gap-2">
               <textarea
                 value={importText} onChange={e => setImportText(e.target.value)} rows={4} placeholder='{"name":"…","colors":{…}}'
-                className="bg-backgroundBox border border-border rounded px-2 py-1.5 text-xs font-mono text-foreground resize-none"
+                className="input-base px-2 py-1.5 text-xs font-mono resize-none"
               />
               <button onClick={handleImport} className="btn-primary self-start px-3 py-1 text-xs">Import</button>
             </div>
@@ -234,13 +236,13 @@ function CustomThemeList({ themes, activeId, onApply, onRefresh }: { themes: Cus
             {[t.colors.bg, t.colors.panel, t.colors.fg, t.colors.accent].map((c, i) => <span key={i} className="w-3 h-3 rounded-sm" style={{ background: c }} />)}
           </div>
           <span className="flex-1 text-xs text-foreground truncate">{t.name}</span>
-          <button onClick={() => onApply(t)} className="text-[10px] text-accent hover:underline shrink-0">Apply</button>
+          <button onClick={() => onApply(t)} className="btn-link text-[10px] shrink-0">Apply</button>
           <button
             onClick={() => {
               const json = exportThemeJson(t)
               navigator.clipboard?.writeText(json).catch(() => {})
             }}
-            className="text-[10px] text-foregroundGrey hover:text-foreground shrink-0"
+            className="btn-text h-6 px-1.5 text-[10px] shrink-0"
             title="Copy JSON"
           >
             Copy
@@ -367,7 +369,7 @@ export default function ThemeSettings() {
                 key={e.id}
                 onClick={() => setEffect(e.id)}
                 aria-pressed={active}
-                className={`group flex flex-col items-center gap-1.5 py-2.5 px-1 rounded border text-center transition-all cursor-pointer ${active ? 'border-accent bg-backgroundBoxHover' : 'border-border hover:border-foregroundGrey'}`}
+                className={`flex flex-col items-center gap-1.5 py-2.5 px-1 text-center ${active ? 'btn-secondary' : 'btn-ghost'}`}
               >
                 <BgEffectIcon
                   effect={e.id}
@@ -403,7 +405,7 @@ export default function ThemeSettings() {
                   <input
                     type="text" placeholder="Custom hex" value={customColorInput} maxLength={7}
                     onChange={e => { setCustomColorInput(e.target.value); if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) setColor(e.target.value) }}
-                    className="flex-1 bg-backgroundBox border border-border rounded px-2 py-1 text-[10px] font-mono text-foreground placeholder:text-foregroundGrey"
+                    className="input-base flex-1 px-2 py-1 text-[10px] font-mono"
                   />
                 </div>
               </div>

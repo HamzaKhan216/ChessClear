@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { move } from "./stockfish"
-import { appendChild, applyBestChild, createOriginalTree, getActiveMoves, getActivePath, getNodeMove, replaceNodeMove, selectChild, selectPathIndex, selectVariationNode, stepActiveNode, syncOriginalTree, updateNodeArrows } from "./variations"
+import { appendChild, applyBestChild, createOriginalTree, getActiveMoves, getActivePath, getNodeMove, getOriginalReturnNodeId, replaceNodeMove, selectChild, selectPathIndex, selectVariationNode, stepActiveNode, syncOriginalTree, updateNodeArrows } from "./variations"
 import type { BranchVariationNode, OriginalVariationNode, VariationKind, VariationTree } from "./variations"
 
 const SAMPLE_MOVE: move = {
@@ -410,5 +410,44 @@ describe("replaceNodeMove", () => {
             "Unknown variation node: missing",
         )
         expect((tree.nodes[userId] as BranchVariationNode).move.san).toBe("Bc4")
+    })
+})
+
+describe("getOriginalReturnNodeId", () => {
+    it("returns null when the active node is already in the original game", () => {
+        const tree = createOriginalTree(5)
+
+        expect(getOriginalReturnNodeId(tree, "original-0")).toBeNull()
+        expect(getOriginalReturnNodeId(tree, "original-3")).toBeNull()
+        expect(getOriginalReturnNodeId(tree, "original-4")).toBeNull()
+    })
+
+    it("returns to the original node at the same depth as a branch", () => {
+        const tree = createOriginalTree(5)
+        const added = appendChild(tree, "original-2", branch({ san: "Nf3" }), "user")
+
+        expect(getOriginalReturnNodeId(added.tree, added.nodeId)).toBe("original-3")
+    })
+
+    it("clamps to the deepest available original node", () => {
+        const tree = createOriginalTree(5)
+        const added = appendChild(tree, "original-4", branch({ san: "Nf3" }), "engine")
+
+        expect(getOriginalReturnNodeId(added.tree, added.nodeId)).toBe("original-4")
+    })
+
+    it("uses the total branch depth for nested variations", () => {
+        const tree = createOriginalTree(4)
+        const first = appendChild(tree, "original-1", branch({ san: "Nf3" }), "user")
+        const second = appendChild(first.tree, first.nodeId, branch({ san: "Nc6" }), "user")
+
+        expect(getOriginalReturnNodeId(second.tree, second.nodeId)).toBe("original-3")
+    })
+
+    it("returns to the root when there is no original continuation yet", () => {
+        const tree = createOriginalTree(1)
+        const added = appendChild(tree, "original-0", branch({ san: "e4" }), "engine")
+
+        expect(getOriginalReturnNodeId(added.tree, added.nodeId)).toBe("original-0")
     })
 })

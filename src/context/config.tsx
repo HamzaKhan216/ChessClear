@@ -80,6 +80,9 @@ export const ConfigContext = createContext<{
     showArrows: [boolean, Dispatch<SetStateAction<boolean>>],
     arrowAfterMove: [boolean, Dispatch<SetStateAction<boolean>>],
     showLegalMoves: [boolean, Dispatch<SetStateAction<boolean>>],
+    showTactics: [boolean, Dispatch<SetStateAction<boolean>>],
+    showPins: [boolean, Dispatch<SetStateAction<boolean>>],
+    showThreats: [boolean, Dispatch<SetStateAction<boolean>>],
     animateMoves: [boolean, Dispatch<SetStateAction<boolean>>],
     boardSounds: [boolean, Dispatch<SetStateAction<boolean>>],
     groqApiKey: [string, Dispatch<SetStateAction<string>>],
@@ -107,6 +110,9 @@ export const ConfigContext = createContext<{
     showArrows: [true, () => { }],
     arrowAfterMove: [true, () => { }],
     showLegalMoves: [true, () => { }],
+    showTactics: [true, () => { }],
+    showPins: [true, () => { }],
+    showThreats: [false, () => { }],
     animateMoves: [true, () => { }],
     boardSounds: [true, () => { }],
     groqApiKey: ["", () => { }],
@@ -136,6 +142,39 @@ export default function ConfigContextProvider(props: { children: React.ReactNode
     const [showArrows, setShowArrows] = useState<boolean>(true)
     const [arrowAfterMove, setArrowAfterMove] = useState<boolean>(true)
     const [showLegalMoves, setShowLegalMoves] = useState<boolean>(true)
+    const [showTactics, setShowTacticsState] = useState<boolean>(() => {
+        if (typeof window !== 'undefined') return localStorage.getItem('showTactics') !== '0'
+        return true
+    })
+    const [showPins, setShowPinsState] = useState<boolean>(() => {
+        if (typeof window !== 'undefined') return localStorage.getItem('showPins') !== '0'
+        return true
+    })
+    const setShowTactics = useCallback<Dispatch<SetStateAction<boolean>>>((next) => {
+        setShowTacticsState(prev => {
+            const resolved = typeof next === 'function' ? (next as (current: boolean) => boolean)(prev) : next
+            try { localStorage.setItem('showTactics', String(Number(resolved))) } catch { }
+            return resolved
+        })
+    }, [])
+    const setShowPins = useCallback<Dispatch<SetStateAction<boolean>>>((next) => {
+        setShowPinsState(prev => {
+            const resolved = typeof next === 'function' ? (next as (current: boolean) => boolean)(prev) : next
+            try { localStorage.setItem('showPins', String(Number(resolved))) } catch { }
+            return resolved
+        })
+    }, [])
+    const [showThreats, setShowThreatsState] = useState<boolean>(() => {
+        if (typeof window !== 'undefined') return localStorage.getItem('showThreats') === '1'
+        return false
+    })
+    const setShowThreats = useCallback<Dispatch<SetStateAction<boolean>>>((next) => {
+        setShowThreatsState(prev => {
+            const resolved = typeof next === 'function' ? (next as (current: boolean) => boolean)(prev) : next
+            try { localStorage.setItem('showThreats', String(Number(resolved))) } catch { }
+            return resolved
+        })
+    }, [])
     const [animateMoves, setAnimateMoves] = useState<boolean>(true)
     const [boardSounds, setBoardSounds] = useState<boolean>(true)
     const [groqApiKey, setGroqApiKey] = usePersistedSetting<string>("chessclear-groq-api-key", "")
@@ -171,7 +210,7 @@ export default function ConfigContextProvider(props: { children: React.ReactNode
     const boardMenuSettingsRef = useRef<HTMLButtonElement>(null)
 
     return (
-        <ConfigContext.Provider value={{ boardTheme: [boardTheme, setBoardTheme], pieceTheme: [pieceTheme, setPieceTheme], openedMenu: [openedMenu, setOpenedMenu], usedRatings: [usedRatings, setUsedRatings], highlightByRating: [highlightByRating, setHighlightByRating], showArrows: [showArrows, setShowArrows], arrowAfterMove: [arrowAfterMove, setArrowAfterMove], showLegalMoves: [showLegalMoves, setShowLegalMoves], animateMoves: [animateMoves, setAnimateMoves], boardSounds: [boardSounds, setBoardSounds], groqApiKey: [groqApiKey, setGroqApiKey], geminiApiKey: [geminiApiKey, setGeminiApiKey], aiProvider: [aiProvider, setAiProvider], aiModel: [aiModel, setAiModel], autoAiReview: [autoAiReview, setAutoAiReview], ttsEnabled: [ttsEnabled, setTtsEnabled], ttsSpeaking: [ttsSpeaking, setTtsSpeaking], aiMode: [aiMode, setAiMode], themeId: [themeId, setThemeId], bgEffect: [bgEffect, setBgEffect], bgEffectIntensity: [bgEffectIntensity, setBgEffectIntensity], bgEffectColor: [bgEffectColor, setBgEffectColor], bgEffectSize: [bgEffectSize, setBgEffectSize], boardMenuSettingsRef: boardMenuSettingsRef }}>
+        <ConfigContext.Provider value={{ boardTheme: [boardTheme, setBoardTheme], pieceTheme: [pieceTheme, setPieceTheme], openedMenu: [openedMenu, setOpenedMenu], usedRatings: [usedRatings, setUsedRatings], highlightByRating: [highlightByRating, setHighlightByRating], showArrows: [showArrows, setShowArrows], arrowAfterMove: [arrowAfterMove, setArrowAfterMove], showLegalMoves: [showLegalMoves, setShowLegalMoves], showTactics: [showTactics, setShowTactics], showPins: [showPins, setShowPins], showThreats: [showThreats, setShowThreats], animateMoves: [animateMoves, setAnimateMoves], boardSounds: [boardSounds, setBoardSounds], groqApiKey: [groqApiKey, setGroqApiKey], geminiApiKey: [geminiApiKey, setGeminiApiKey], aiProvider: [aiProvider, setAiProvider], aiModel: [aiModel, setAiModel], autoAiReview: [autoAiReview, setAutoAiReview], ttsEnabled: [ttsEnabled, setTtsEnabled], ttsSpeaking: [ttsSpeaking, setTtsSpeaking], aiMode: [aiMode, setAiMode], themeId: [themeId, setThemeId], bgEffect: [bgEffect, setBgEffect], bgEffectIntensity: [bgEffectIntensity, setBgEffectIntensity], bgEffectColor: [bgEffectColor, setBgEffectColor], bgEffectSize: [bgEffectSize, setBgEffectSize], boardMenuSettingsRef: boardMenuSettingsRef }}>
             {props.children}
         </ConfigContext.Provider>
     )

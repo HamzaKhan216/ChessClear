@@ -193,18 +193,15 @@ export default function WrappedEntry({ onSubmit }: Props) {
             <label className="text-foregroundGrey/80 text-[10px] font-bold uppercase tracking-[0.15em]">
               Platform
             </label>
-            <div className="flex flex-row gap-2 bg-[#161B22] p-1 rounded-[10px]">
+            <div className="segmented">
               {platforms.map(p => (
                 <button
                   key={p.value}
                   type="button"
                   id={`platform-${p.value}`}
+                  aria-pressed={platform === p.value}
                   onClick={() => setPlatform(p.value)}
-                  className={`flex-1 py-3 text-base font-bold rounded-[8px] transition-all duration-300 ease-out active:scale-95 flex items-center justify-center gap-1.5 ${
-                    platform === p.value
-                      ? 'bg-accent text-background shadow-lg shadow-accent/20'
-                      : 'text-foregroundGrey hover:text-foreground hover:bg-[#1C2333]'
-                  }`}
+                  className="segment py-3 text-base font-bold active:scale-95"
                 >
                   <span>{p.emoji}</span>
                   {p.label}
@@ -228,7 +225,7 @@ export default function WrappedEntry({ onSubmit }: Props) {
                 autoComplete="off"
                 autoCapitalize="off"
                 spellCheck={false}
-                className="w-full px-4 py-4 text-lg font-bold rounded-[10px] outline-none text-foreground transition-all duration-300 placeholder:text-foregroundBlack/50 placeholder:font-normal bg-[#161B22] focus:bg-[#1C2333] focus:shadow-[inset_0_0_0_1px_rgba(212,168,67,0.3),0_0_12px_rgba(212,168,67,0.06)]"
+                className="input-base px-4 py-4 text-lg font-bold placeholder:font-normal"
               />
               {username.length > 0 && (
                 <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -244,18 +241,15 @@ export default function WrappedEntry({ onSubmit }: Props) {
             <label htmlFor="wrapped-year" className="text-foregroundGrey/80 text-[10px] font-bold uppercase tracking-[0.15em]">
               Year
             </label>
-            <div className="flex gap-2">
+            <div className="segmented">
               {YEARS.map(y => (
                 <button
                   key={y}
                   type="button"
                   id={`year-${y}`}
+                  aria-pressed={year === y}
                   onClick={() => setYear(y)}
-                  className={`flex-1 py-3 text-base font-bold rounded-[8px] transition-all duration-300 ease-out active:scale-95 ${
-                    year === y
-                      ? 'bg-accent text-background shadow-lg shadow-accent/20'
-                      : 'bg-[#161B22] text-foregroundGrey hover:text-foreground hover:bg-[#1C2333]'
-                  }`}
+                  className="segment py-3 text-base font-bold active:scale-95"
                 >
                   {y}
                 </button>
@@ -267,7 +261,7 @@ export default function WrappedEntry({ onSubmit }: Props) {
           <button
             id="wrapped-submit"
             type="submit"
-            className="relative w-full h-14 cursor-pointer rounded-[10px] text-xl font-extrabold bg-accent text-background hover:bg-accent-hover transition-all duration-300 active:scale-[0.97] mt-2 overflow-hidden group"
+            className="btn-primary relative w-full h-14 text-xl font-extrabold mt-2 overflow-hidden group"
           >
             <span className="relative z-10 flex items-center justify-center gap-2">
               See My {year} Wrapped

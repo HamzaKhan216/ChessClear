@@ -18,7 +18,7 @@ interface OptionRowProps {
 function OptionRow({ label, description, enabled, onToggle, preview, id }: OptionRowProps) {
     return (
         <div className="flex items-center gap-3 px-4 py-3 border-b border-border last:border-b-0">
-            <div className="shrink-0 w-10 h-10 flex items-center justify-center rounded-md bg-backgroundBoxDarker border border-neutral-700/60">
+            <div className="shrink-0 w-10 h-10 flex items-center justify-center rounded-md bg-backgroundBoxDarker border border-border">
                 {preview}
             </div>
             <div className="flex-1 min-w-0">
@@ -36,6 +36,10 @@ export default function BestMoves() {
     const [boardTheme]                      = configContext.boardTheme
     const [showArrows, setShowArrows]       = configContext.showArrows
     const [arrowAfterMove, setArrowAfterMove] = configContext.arrowAfterMove
+    const [showTactics, setShowTactics]     = configContext.showTactics
+    const [showPins, setShowPins]           = configContext.showPins
+    const showThreats                       = configContext.showThreats?.[0] ?? false
+    const setShowThreats                    = configContext.showThreats?.[1]
 
     const theme = boardThemes[boardTheme]
     const themeClass = `theme-${theme.label.toLowerCase().replace("'", "").replace(" ", "-")}-board`
@@ -66,6 +70,19 @@ export default function BestMoves() {
         const next = !arrowAfterMove
         localStorage.setItem('arrowAfterMove', String(Number(next)))
         setArrowAfterMove(next)
+    }
+
+    function toggleShowTactics() {
+        setShowTactics(!showTactics)
+    }
+
+    function toggleShowPins() {
+        setShowPins(!showPins)
+    }
+
+    function toggleShowThreats() {
+        if (!setShowThreats) return
+        setShowThreats(!showThreats)
     }
 
     return (
@@ -133,6 +150,96 @@ export default function BestMoves() {
                             white
                             class="fill-bestArrow stroke-bestArrow"
                         />
+                    </div>
+                }
+            />
+
+            <OptionRow
+                id="toggle-show-tactics"
+                label="Show piece tactics"
+                description="Point arrows at every piece a selected piece attacks, including forks"
+                enabled={showTactics}
+                onToggle={toggleShowTactics}
+                preview={
+                    <div className={`grid grid-cols-2 w-fit relative ${themeClass}`}>
+                        {Array.from({ length: 4 }).map((_, i) => {
+                            const isEvenCol = i % 2 === 0
+                            const isEvenRow = Math.floor(i / 2) % 2 === 0
+                            const bg = isEvenCol
+                                ? (isEvenRow ? theme.white : theme.black)
+                                : (isEvenRow ? theme.black : theme.white)
+                            return (
+                                <div key={i} style={{ backgroundColor: bg }} className="h-4 w-4 relative">
+                                    {i === 0 && <PieceSVG className="absolute z-10 top-0 left-0" piece={QUEEN} size={16} color={WHITE} />}
+                                    {showTactics && (i === 1 || i === 2) && (
+                                        <div className="absolute inset-0 z-20" style={{ boxShadow: "inset 0 0 0 2px var(--warning)" }} />
+                                    )}
+                                </div>
+                            )
+                        })}
+                    </div>
+                }
+            />
+
+            <OptionRow
+                id="toggle-show-pins"
+                label="Show pins"
+                description="Mark pieces pinned to the king and draw pin lines"
+                enabled={showPins}
+                onToggle={toggleShowPins}
+                preview={
+                    <div className={`grid grid-cols-2 w-fit relative ${themeClass}`}>
+                        {Array.from({ length: 4 }).map((_, i) => {
+                            const isEvenCol = i % 2 === 0
+                            const isEvenRow = Math.floor(i / 2) % 2 === 0
+                            const bg = isEvenCol
+                                ? (isEvenRow ? theme.white : theme.black)
+                                : (isEvenRow ? theme.black : theme.white)
+                            return (
+                                <div key={i} style={{ backgroundColor: bg }} className="h-4 w-4 relative">
+                                    {i === 3 && <PieceSVG className="absolute z-10 top-0 left-0" piece={QUEEN} size={16} color={WHITE} />}
+                                    {showPins && (i === 0 || i === 1 || i === 2) && (
+                                        <div className="absolute inset-0 z-20" style={{ boxShadow: i === 1 ? "inset 0 0 0 2px var(--badArrow)" : undefined, backgroundColor: i === 1 ? "color-mix(in srgb, var(--badArrow) 18%, transparent)" : undefined }} />
+                                    )}
+                                </div>
+                            )
+                        })}
+                    </div>
+                }
+            />
+
+            <OptionRow
+                id="toggle-show-threats"
+                label="Show threats"
+                description="Draw arrows for the opponent's threats and mark a king in check"
+                enabled={showThreats}
+                onToggle={toggleShowThreats}
+                preview={
+                    <div className={`grid grid-cols-2 w-fit relative ${themeClass}`}>
+                        {Array.from({ length: 4 }).map((_, i) => {
+                            const isEvenCol = i % 2 === 0
+                            const isEvenRow = Math.floor(i / 2) % 2 === 0
+                            const bg = isEvenCol
+                                ? (isEvenRow ? theme.white : theme.black)
+                                : (isEvenRow ? theme.black : theme.white)
+                            return (
+                                <div key={i} style={{ backgroundColor: bg }} className="h-4 w-4 relative">
+                                    {i === 3 && <PieceSVG className="absolute z-10 top-0 left-0" piece={QUEEN} size={16} color={WHITE} />}
+                                    {showThreats && i === 1 && (
+                                        <div className="absolute inset-0 z-20" style={{ boxShadow: "inset 0 0 0 2px var(--badArrow)" }} />
+                                    )}
+                                </div>
+                            )
+                        })}
+                        {showThreats && (
+                            <Arrow
+                                move={[{ col: 0, row: 1 }, { col: 1, row: 1 }]}
+                                squareSize={16}
+                                white
+                                class="fill-badArrow stroke-badArrow"
+                                opacityClass="opacity-60"
+                            />
+                        )}
                     </div>
                 }
             />

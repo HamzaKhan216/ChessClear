@@ -225,7 +225,7 @@ export default function WrappedShareCard({ session, onReset }: Props) {
           id="wrapped-share-btn"
           onClick={handleShare}
           disabled={sharing || downloading}
-          className="relative w-full h-14 cursor-pointer rounded-full text-base font-extrabold bg-gradient-to-r from-accent to-[#b5892b] text-background hover:from-accent-hover hover:to-accent shadow-[0_4px_20px_rgba(212,168,67,0.2)] hover:shadow-[0_4px_25px_rgba(212,168,67,0.4)] transition-all duration-300 active:scale-[0.97] disabled:opacity-60 flex items-center justify-center gap-2 overflow-hidden group"
+          className="btn-primary relative w-full h-14 text-base font-extrabold overflow-hidden group"
         >
           <span className="relative z-10 flex items-center gap-2">
             {sharing ? (
@@ -258,7 +258,7 @@ export default function WrappedShareCard({ session, onReset }: Props) {
           id="wrapped-download-btn"
           onClick={handleDownload}
           disabled={sharing || downloading}
-          className="relative w-full h-14 cursor-pointer rounded-full text-sm font-extrabold bg-[#1F2937]/45 hover:bg-[#374151]/60 border-2 border-white/10 hover:border-white/20 transition-all duration-300 active:scale-[0.97] disabled:opacity-60 flex items-center justify-center gap-2 overflow-hidden group text-foreground"
+          className="btn-secondary relative w-full h-14 text-sm font-extrabold overflow-hidden group"
         >
           <span className="relative z-10 flex items-center gap-2">
             {downloading ? (
@@ -292,7 +292,7 @@ export default function WrappedShareCard({ session, onReset }: Props) {
             id="wrapped-copy-btn"
             onClick={handleCopy}
             disabled={sharing || downloading}
-            className="flex-1 h-12 cursor-pointer rounded-full text-sm bg-[#161B22] hover:bg-[#1C2333] border border-border/20 transition-all font-bold active:scale-[0.97] text-foreground flex items-center justify-center"
+            className="btn-secondary flex-1 h-12 text-sm"
           >
             {copied ? (
               '✅ Copied!'
@@ -311,7 +311,7 @@ export default function WrappedShareCard({ session, onReset }: Props) {
             id="wrapped-restart-btn"
             onClick={onReset}
             disabled={sharing || downloading}
-            className="flex-1 h-12 cursor-pointer rounded-full text-sm bg-transparent border border-white/5 hover:border-white/15 hover:bg-white/5 transition-all font-bold text-foregroundGrey hover:text-foreground active:scale-[0.97] flex items-center justify-center"
+            className="btn-ghost flex-1 h-12 text-sm"
           >
             <svg className="w-4 h-4 mr-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />

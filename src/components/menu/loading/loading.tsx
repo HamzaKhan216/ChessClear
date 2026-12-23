@@ -58,7 +58,7 @@ export default function Loading(props: { format: string, analyzeController?: Abo
                         <span className="text-sm text-foregroundGrey">{format === 'pgn' ? 'Analyzing game moves' : 'Analyzing current position'}</span>
                         <span className="text-sm text-foregroundGrey">{progressLabel}</span>
                     </div>
-                    <button onClick={cancel} className="hover:text-foreground transition-colors" type="button">Cancel</button>
+                    <button onClick={cancel} className="btn-secondary h-9 px-4 text-sm" type="button">Cancel</button>
                     <LoadingBar progress={progress} transitionTime={100} />
                 </div>
             </div>

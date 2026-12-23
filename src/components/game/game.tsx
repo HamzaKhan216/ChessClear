@@ -13,9 +13,11 @@ import { createOpeningCatalogLoader, createOpeningLookup } from "@/engine/openin
 import type { OpeningLookup } from "@/engine/openingLookup"
 import { Chess, PieceSymbol, WHITE } from "chess.js"
 import { getNodeMove } from "@/engine/variations"
+import { getBestMoveInput } from "@/engine/analysisBoard"
 import { wasmSupported, wasmThreadsSupported } from "@/engine/wasmChecks"
 import { pushPageWarning, pushPageError } from "@/components/errors/pageErrors"
 import { ErrorsContext } from "@/context/errors"
+import { Button } from "@/components/ui/Button"
 import { maxVertical, navTop } from "../../../tailwind.config"
 import { ConfigContext } from "@/context/config"
 import GameButtons from "../menu/analysis/gameButtons"
@@ -120,6 +122,9 @@ export default function Game() {
     const updateNodeArrows = analyzeContext.updateNodeArrows
     const addVariationChild = analyzeContext.addVariationChild
     const appendOriginalMove = analyzeContext.appendOriginalMove
+    const returnToOriginalGame = analyzeContext.returnToOriginalGame
+    const setGameActions = analyzeContext.gameActions[1]
+    const setPositionStatus = analyzeContext.positionStatus[1]
 
     const setErrors = errorsContext.errors[1]
 
@@ -131,6 +136,8 @@ export default function Game() {
 
     const dragRef = useRef(drag)
 
+    const playBestMoveRef = useRef<() => void>(() => { })
+    const continueGameRef = useRef<() => void>(() => { })
 
     const analyzingMoveRef = useRef<boolean>(analyzingMove)
 
@@ -158,6 +165,14 @@ export default function Game() {
     const shownResult = isPlayBots ? result : isBranchNode ? branchResult : (isOriginalTerminal ? result : "")
     const gameEnded = isPlayBots ? moveNumber === game.length - 1 : isBranchNode ? Boolean(branchResult) : isOriginalTerminal
     const displayedFen = move?.fen ?? game[0]?.fen
+    const isPlayedMove = Boolean(move?.san || move?.movement?.length)
+    const bestMovePosition = isPlayedMove ? (previousMove ?? game[0]) : (move ?? game[0])
+    const bestMoveFen = bestMovePosition?.fen
+    const bestMoveParentId = isPlayedMove ? (activeNode?.parentId ?? activeNodeId) : activeNodeId
+    const bestMoveInput = useMemo(
+        () => bestMoveFen ? getBestMoveInput(bestMoveFen, bestMovePosition?.bestMove, bestMovePosition?.bestMoveSan) : null,
+        [bestMoveFen, bestMovePosition?.bestMove, bestMovePosition?.bestMoveSan]
+    )
     const movingColor = move?.color ?? game[0]?.color
     const boardArrows = isPlayBots ? arrows[moveNumber] || [] : activeNode?.arrows ?? []
     const hasClockData = useMemo(() => game.some(pathMove => pathMove.clockTime !== undefined), [game])
@@ -194,6 +209,7 @@ export default function Game() {
     )
 
     const engineReady = engineStatus === "ready"
+    const canPlayBestMove = Boolean(bestMoveInput) && engineReady && !analyzingMove && pageState !== 'loading' && !isPlayBots
 
     useEffect(() => {
         if (pageState === 'playBots' && game.length === 1 && engineReady) {
@@ -356,6 +372,10 @@ export default function Game() {
         onFirst: gameController.first,
         onLast: gameController.last,
         onTogglePlay: gameController.togglePlay,
+        onFlip: () => {
+            setAnimation(false)
+            setWhite(prev => !prev)
+        },
         canControl: !drag.is && !analyzingMove && pageState !== 'loading'
     })
 
@@ -579,7 +599,6 @@ export default function Game() {
             const navHeight = nav?.offsetHeight ?? 0
             const evalWidth = 36
             const menuWidth = 400
-            const boardMenuWidth = 17
             const gapWidth = 8
             const paddingWidth = 16
 
@@ -590,7 +609,7 @@ export default function Game() {
                 const paddingWidth = 0
                 const gameButtonsHeight = 40
 
-                const boardHeight = window.innerHeight - (navHeight + paddingWidth + evalWidth + gapWidth + statusBarHeight + gapWidth + gapWidth + statusBarHeight + gapHeight + gameButtonsHeight + gapHeight + boardMenuWidth + paddingWidth)
+                const boardHeight = window.innerHeight - (navHeight + paddingWidth + evalWidth + gapWidth + statusBarHeight + gapWidth + gapWidth + statusBarHeight + gapHeight + gameButtonsHeight + gapHeight + paddingWidth + gapHeight)
                 const maxWidth = window.innerWidth - (paddingWidth + paddingWidth)
 
                 const newBoardSize = roundBoardSize(Math.min(boardHeight, maxWidth))
@@ -608,8 +627,8 @@ export default function Game() {
                 const evalWidth = 28
                 const gameButtonsHeight = 69
 
-                const boardHeight = window.innerHeight - ((statusBarHeight * 2) + (gapHeight * 3) + (paddingWidth * 2) + gameButtonsHeight)
-                const maxWidth = window.innerWidth - (navWidth + paddingWidth + evalWidth + gapHeight + gapWidth + boardMenuWidth + paddingWidth)
+                const boardHeight = window.innerHeight - ((statusBarHeight * 2) + (gapHeight * 3) + (paddingWidth * 2) + gameButtonsHeight + gapHeight)
+                const maxWidth = window.innerWidth - (navWidth + paddingWidth + evalWidth + gapHeight + paddingWidth)
 
                 const newBoardSize = roundBoardSize(Math.min(boardHeight, maxWidth))
 
@@ -620,7 +639,7 @@ export default function Game() {
             }
 
             const boardHeight = componentHeight - ((statusBarHeight * 2) + (gapHeight * 2))
-            const maxWidth = window.innerWidth - (navWidth + paddingWidth + evalWidth + gapHeight + gapWidth + boardMenuWidth + gapWidth + menuWidth + paddingWidth)
+            const maxWidth = window.innerWidth - (navWidth + paddingWidth + evalWidth + gapHeight + gapWidth + menuWidth + paddingWidth)
 
             const newBoardSize = roundBoardSize(Math.min(boardHeight, maxWidth))
 
@@ -649,7 +668,7 @@ export default function Game() {
         return newArrows
     }
 
-    async function analyzeMove(previousFen: string, movement: { from: string, to: string, promotion?: PieceSymbol }, previousSacrifice: boolean, previousStaticEvals: string[][], animation: boolean, previousBestMoveSan?: string) {
+    async function analyzeMove(previousFen: string, movement: { from: string, to: string, promotion?: PieceSymbol }, previousSacrifice: boolean, previousStaticEvals: string[][], animation: boolean, previousBestMoveSan?: string, branchParentId?: string) {
         if (engineStatus !== 'ready') {
             pushPageError(setErrors, ENGINE_NOT_READY_ERROR[0], ENGINE_NOT_READY_ERROR[1])
             setPageState('default')
@@ -699,7 +718,7 @@ export default function Game() {
             if (pageState === 'playBots') {
                 appendOriginalMove(move)
             } else {
-                addVariationChild(activeNodeId, move, "user")
+                addVariationChild(branchParentId ?? activeNodeId, move, "user")
             }
         } catch (e) {
             if (e instanceof EngineJobError) {
@@ -775,13 +794,41 @@ export default function Game() {
         return formatTime(time)
     }
 
+    function handlePlayBestMove() {
+        if (!canPlayBestMove || !bestMoveInput || !bestMoveFen || !bestMovePosition) return
+
+        setPlaying(false)
+        analyzeMove(bestMoveFen, bestMoveInput, bestMovePosition.sacrifice ?? false, bestMovePosition.previousStaticEvals ?? [], true, bestMovePosition.bestMoveSan, bestMoveParentId)
+    }
+
+    function handleContinueGame() {
+        if (!isBranchNode) return
+        returnToOriginalGame()
+    }
+
+    playBestMoveRef.current = handlePlayBestMove
+    continueGameRef.current = handleContinueGame
+
+    const registeredBestMoveSan = bestMovePosition?.bestMoveSan
+
+    useEffect(() => {
+        setGameActions({
+            playBestMove: () => playBestMoveRef.current(),
+            canPlayBestMove,
+            bestMoveSan: registeredBestMoveSan,
+            continueGame: isBranchNode ? () => continueGameRef.current() : null,
+        })
+    }, [setGameActions, canPlayBestMove, registeredBestMoveSan, isBranchNode])
+
     return (
     <div className="flex flex-col gap-[6px]">
         {engineStatus === "error" && (
             <div role="alert" className="w-full rounded-borderRoundness bg-backgroundBox border border-error p-4 flex flex-col items-start gap-3">
                 <h2 className="text-xl font-extrabold text-error">Engine Error</h2>
                 <p className="text-foreground">The chess engine could not be started. Retry the engine to continue the analysis.</p>
-                <button type="button" onClick={retryEngine} className="rounded-borderRoundness bg-foreground text-background px-4 py-2 font-bold">Retry engine</button>
+                <Button variant="danger" size="sm" onClick={retryEngine} className="px-4 py-2 font-bold">
+                  Retry engine
+                </Button>
             </div>
         )}
         <div ref={gameRef} tabIndex={0} data-game-region="true" aria-label="Chess game" style={{ gap: gap }} className="h-full flex navTop:flex-row flex-col outline-none">
@@ -825,6 +872,7 @@ export default function Game() {
                     setDrag={setDrag}
                     bestMoveSan={move?.bestMoveSan}
                     playBots={pageState === 'playBots'}
+                    onStatusChange={setPositionStatus}
                 />
                 <div style={{ width: boardSize }} className="flex flex-row justify-between">
                     <Name materialAdvantage={materialAdvantage} captured={captured[white ? 'white' : 'black']} white={white}>{`${players[white ? 0 : 1].name} ${players[white ? 0 : 1].elo !== 'NOELO' ? `(${players[white ? 0 : 1].elo})` : ''}`}</Name>

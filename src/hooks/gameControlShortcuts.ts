@@ -1,4 +1,4 @@
-export type GameShortcut = "back" | "forward" | "first" | "last" | "togglePlay" | null
+export type GameShortcut = "back" | "forward" | "first" | "last" | "togglePlay" | "flip" | null
 
 export type GameShortcutEvent = {
     key: string
@@ -42,6 +42,8 @@ const SHORTCUTS: Record<string, Exclude<GameShortcut, null>> = {
     ArrowUp: "first",
     ArrowDown: "last",
     " ": "togglePlay",
+    f: "flip",
+    F: "flip",
 }
 
 export function resolveGameShortcut(event: GameShortcutEvent): GameShortcut {

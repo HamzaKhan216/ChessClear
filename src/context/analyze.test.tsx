@@ -178,6 +178,35 @@ describe("AnalyzeContext variation tree", () => {
         expect(context.moveNumber[0]).toBe(0)
     })
 
+    it("returns from a variation branch to the original game continuation", () => {
+        setup()
+        loadGame([M0, M1, M2])
+
+        let branchId = ""
+        act(() => {
+            branchId = context.addVariationChild("original-1", M3, "user")
+        })
+        expect(context.activeNodeId).toBe(branchId)
+        expect(context.activeMoves.map(move => move.san)).toEqual(["e4", "Nc6"])
+
+        act(() => context.returnToOriginalGame())
+
+        expect(context.activeNodeId).toBe("original-2")
+        expect(context.activeMoves.map(move => move.san)).toEqual(["e4", "e5"])
+        expect(context.moveNumber[0]).toBe(1)
+    })
+
+    it("keeps the original position when continue is triggered outside a branch", () => {
+        setup()
+        loadGame([M0, M1])
+        act(() => context.selectNode("original-2"))
+
+        act(() => context.returnToOriginalGame())
+
+        expect(context.activeNodeId).toBe("original-2")
+        expect(context.activeMoves.map(move => move.san)).toEqual(["e4", "e5"])
+    })
+
     it("updates node arrows and branch moves through the context", () => {
         setup()
         loadGame([M0, M1])

@@ -218,15 +218,13 @@ export default function BlitzPuzzlesPage() {
 
           <div className="flex flex-col w-full gap-2">
             <span className="text-xs font-bold text-foregroundGrey uppercase tracking-widest px-1">Difficulty</span>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="segmented">
               {(['beginner', 'intermediate', 'expert'] as Difficulty[]).map((d) => (
                 <button
                   key={d}
                   onClick={() => setDifficulty(d)}
-                  className={`py-3 rounded-borderRoundness font-bold transition-all border outline-none active:scale-[0.97] ${difficulty === d
-                      ? 'bg-backgroundBoxBoxHighlighted border-borderHighlighted text-onAccent shadow-md'
-                      : 'bg-backgroundBoxBox border-border text-foregroundGrey hover:bg-backgroundBoxBoxHover hover:text-white'
-                    }`}
+                  aria-pressed={difficulty === d}
+                  className="segment py-3 font-bold active:scale-[0.97]"
                 >
                   {DIFFICULTY_MAP[d].label}
                 </button>
@@ -344,6 +342,9 @@ export default function BlitzPuzzlesPage() {
                 drag={drag}
                 setDrag={setDrag}
                 setPlaying={() => { }}
+                showTactics={false}
+                showPins={false}
+                showThreats={false}
               />
 
               {flash === 'green' && <div className="absolute inset-0 bg-green-500/30 z-[110] pointer-events-none animate-pulse" />}

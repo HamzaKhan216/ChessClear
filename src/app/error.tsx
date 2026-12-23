@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import Link from 'next/link'
+import { Button } from '@/components/ui/Button'
 
 interface ErrorProps {
   error: Error & { digest?: string }
@@ -26,12 +27,12 @@ export default function GlobalError({ error, reset }: ErrorProps) {
         An unexpected error occurred. This has been noted. Please try again or return to the home page.
       </p>
       <div className="flex flex-wrap justify-center gap-3 mt-2">
-        <button onClick={reset} className="btn-primary h-11 px-6 text-sm">
+        <Button variant="primary" size="md" onClick={reset}>
           Try Again
-        </button>
-        <Link href="/" className="btn-secondary h-11 px-6 text-sm">
-          Go Home
-        </Link>
+        </Button>
+        <Button asChild variant="secondary" size="md">
+          <Link href="/">Go Home</Link>
+        </Button>
       </div>
     </main>
   )

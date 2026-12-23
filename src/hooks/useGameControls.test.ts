@@ -3,7 +3,7 @@ import { createElement, useRef } from "react"
 import { fireEvent, render } from "@testing-library/react"
 import { useGameControls } from "./useGameControls"
 
-function Harness(props: { onBack: () => void; onForward: () => void; onTogglePlay: () => void; canControl?: boolean }) {
+function Harness(props: { onBack: () => void; onForward: () => void; onTogglePlay: () => void; onFlip?: () => void; canControl?: boolean }) {
     const regionRef = useRef<HTMLDivElement>(null)
 
     useGameControls({
@@ -12,6 +12,7 @@ function Harness(props: { onBack: () => void; onForward: () => void; onTogglePla
         onFirst: vi.fn(),
         onLast: vi.fn(),
         onTogglePlay: props.onTogglePlay,
+        onFlip: props.onFlip,
         canControl: props.canControl ?? true,
     })
 
@@ -55,5 +56,21 @@ describe("useGameControls", () => {
 
         fireEvent.keyDown(getByTestId("region"), { key: "ArrowLeft" })
         expect(onBack).not.toHaveBeenCalled()
+    })
+
+    it("flips the board on f and prevents the default action", () => {
+        const onFlip = vi.fn()
+        const { getByTestId } = render(createElement(Harness, { onBack: vi.fn(), onForward: vi.fn(), onTogglePlay: vi.fn(), onFlip }))
+
+        expect(fireEvent.keyDown(getByTestId("region"), { key: "f" })).toBe(false)
+        expect(onFlip).toHaveBeenCalledTimes(1)
+    })
+
+    it("does not flip the board when focused on an interactive element", () => {
+        const onFlip = vi.fn()
+        const { getByRole } = render(createElement(Harness, { onBack: vi.fn(), onForward: vi.fn(), onTogglePlay: vi.fn(), onFlip }))
+
+        expect(fireEvent.keyDown(getByRole("button"), { key: "f" })).toBe(true)
+        expect(onFlip).not.toHaveBeenCalled()
     })
 })
